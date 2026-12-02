@@ -64,14 +64,3 @@ Patternia is a modern C++ pattern-matching DSL designed to make dispatch logic c
 ```powershell
 py -3 scripts/bench_single_report.py --input build/variant_all.json --include "Variant" --outdir build/bench/single --prefix variant_single
 ```
-
----
-
-<div align="center">
-
-<b>Make logical structure explicit, make C++ code more elegant</b>
-
-</div>
-
-
-
