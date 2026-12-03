@@ -32,10 +32,8 @@ Feedback on any item is welcome in
 
 | Version | Main additions |
 |---|---|
-| v0.10 | Explicit result types, `to<T>` construction and pipe handlers |
-| v0.11 | Exhaustiveness, checked intervals, and complete enum domains |
-| v0.12 | Nested patterns, multiple subjects, and structural coverage |
-| v0.13 | Broader performance work, reflection, and positional constructor patterns |
+| v0.10 | Explicit result types, `to<T>` / `| f` / `bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, and complete enum domains |
+| v0.11 | Broader performance work, reflection, and positional constructor patterns |
 
 Move-aware binding comes before the handler sugar; finite-domain
 coverage comes before the nested pattern-matrix analysis. These are
@@ -43,12 +41,14 @@ delivery dependencies, not claims that the planned APIs exist today.
 
 ---
 
-## v0.10 — Result types and handler sugar { data-toc-label="v0.10" }
+## v0.10 — Result types, nested patterns, and exhaustiveness { data-toc-label="v0.10" }
 
 **Status:** In progress
 
-Reduce repeated result wrappers and single-expression lambdas without
-hiding complex business operations inside the DSL.
+This release combines the handler sugar already on `main` with a
+smaller, more uniform binding surface, nested and multi-subject
+patterns, and compile-time exhaustiveness checking with explicit value
+domains.
 
 ### Explicit result type
 
@@ -94,17 +94,137 @@ This replaces the earlier `make<T>(expressions...)` and
 `call(build)` with no arguments was never needed: `p >> build`, a
 callable handler, already waits until its case is selected.
 
----
+### Standard binding spelling: `bnd`
 
-## v0.11 — Exhaustiveness checking { data-toc-label="v0.11" }
+**Implemented.** See [`bnd`](api.md#bnd).
 
-**Status:** Planned
+`bnd` is the standard C++ spelling of `$` for builds that enable
+`-pedantic` or `-fno-dollars-in-identifiers`. Defining `PTN_NO_DOLLAR`
+before including Patternia omits `$` completely and leaves `bnd` as the
+only spelling.
 
-The goal of this release is to let the compiler check that a match
-covers every case, and to reject cases that can never be selected.
-Two distinct pipeline stages provide domains that cannot be inferred
-from the subject type: `within<L, H>` for an integer interval and
-`domain<E>` for a complete enum value set.
+### Narrowed values for non-binding patterns
+
+When a pattern binds nothing, a handler can accept the narrowed value
+directly without wrapping the pattern in `$(...)`:
+
+```cpp
+is<Circle> >> [](const Circle &c) { return c.r; }
+is<Circle> >> [](const auto &c) { return c.r; }
+```
+
+Resolution for a pattern with no explicit bindings:
+
+- A handler callable with no arguments is called with none, as today.
+  Constant handlers and variadic handlers such as `[](auto &&...xs)`
+  stay unchanged.
+- Otherwise, a handler callable with the narrowed value receives it:
+  the alternative for `is<T>` / `alt<I>` (including when given a
+  subpattern), the pointee for `some`, and the subject for any other
+  pattern. Generic lambdas follow the same rule.
+- Otherwise, the existing handler-signature diagnostic is reported.
+
+A combinator such as `any(is<A>, is<B>)` passes the subject itself, not
+`A` or `B`, because C++ has no `A | B` type to narrow to. `$` / `bnd`
+now has one job: selecting parts of a value to bind.
+
+### Subpatterns on members
+
+`has<...>` takes one subpattern per listed member, including single
+members, so no separate projection pattern is needed:
+
+```cpp
+match(p) | on(
+  has<&Point::x, &Point::y>(0, 0) >> "origin",
+  has<&Point::x, &Point::y>(_, 0) >> "on x axis",
+  has<&Point::y>(0)               >> "on x axis",   // same as above
+  _                               >> "elsewhere"
+);
+```
+
+Patterns nest to any depth, and the bindings of the subpatterns are
+concatenated in the order they are written. The new nested and
+multi-subject patterns ship as an experimental API for one minor
+version before their syntax is frozen.
+
+### Subpattern bindings and inline guards
+
+`$` (or `bnd`) can appear at any subpattern position. Each `$` binds
+the value at its position, and handlers receive bindings from left to
+right.
+
+A condition on a single field attaches directly at that slot as
+`$[...]`. A guard or handler that combines multiple bindings uses a
+lambda:
+
+```cpp
+constexpr auto pt    = has<&Point::x, &Point::y>;
+constexpr auto order = has<&Order::sku, &Order::qty, &Order::unit>;
+
+match(p) | on(
+  pt(0, 0)                                      >> "origin",
+  pt($[_ > 0], 0)                               >> "positive x axis",
+  pt($, $)[[](int x, int y) { return x == y; }] >> "diagonal",
+  _                                             >> "elsewhere"
+);
+
+match(e) | on(
+  is<Order>(order(_, 0, _))          >> 0,
+  is<Order>(order($, $[_ > 100], $)) >> [](const std::string &s, int q, int u) {
+                                          log_bulk(s);
+                                          return q * u * 9 / 10;
+                                        },
+  is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
+  is<Refund>                         >> 0
+);
+```
+
+Single-binding cases continue to work with `_` in guards and expression
+handlers, such as `some(is<Circle>(has<&Circle::r>($)))[_ > 0.0]`.
+
+### Tuple patterns and multiple subjects
+
+`tup(...)` matches a tuple-like subject element by element, and
+`match(a, b, ...)` matches several subjects together:
+
+```cpp
+for (int i = 1; i <= 100; ++i) {
+  match(i % 3, i % 5) | on(
+    tup(0, 0) >> [] { std::puts("fizzbuzz"); },
+    tup(0, _) >> [] { std::puts("fizz"); },
+    tup(_, 0) >> [] { std::puts("buzz"); },
+    _         >> [i] { std::printf("%d\n", i); }
+  );
+}
+```
+
+Multiple subjects extend the ownership rules introduced in v0.9.6:
+each lvalue is borrowed and each rvalue is owned for the duration of
+the match. Nested bindings preserve that policy. Failed subpatterns
+and guards must leave owned values available to later cases.
+
+### `some` / `none`
+
+Patterns for the two states of `std::optional`, raw pointers and smart
+pointers:
+
+```cpp
+std::optional<int> v = find(id);
+
+match(v) | on(
+  some(0)        >> 0,
+  some($[_ < 0]) >> [](int x) { return -x; },
+  some           >> [](int x) { return x; },
+  none           >> -1
+);
+```
+
+### Exhaustiveness checking
+
+The compiler checks that a match covers every case, and rejects cases
+that can never be selected. Two distinct pipeline stages provide
+domains that cannot be inferred from the subject type: `within<L, H>`
+for an integer interval and `domain<E>` for a complete enum value set.
 
 A match no longer needs a trailing `_` when its cases cover every
 possible value of the subject:
@@ -114,21 +234,19 @@ using Shape = std::variant<Circle, Square, Triangle>;
 
 double area(const Shape &s) {
   return match(s) | on(
-    $(is<Circle>)   >> [](const Circle &c) { return c.area(); },
-    $(is<Square>)   >> [](const Square &q) { return q.area(); },
-    $(is<Triangle>) >> [](const Triangle &t) { return t.area(); }
+    is<Circle>   >> [](const Circle &c) { return c.area(); },
+    is<Square>   >> [](const Square &q) { return q.area(); },
+    is<Triangle> >> [](const Triangle &t) { return t.area(); }
   );   // no `_` needed
 }
 ```
 
-If a case is missing, for example the `Triangle` one, the match no
-longer compiles, and the error names what is missing:
-
-```text
-[Patternia.on]: non-exhaustive match on std::variant<Circle, Square, Triangle>.
-Missing alternatives: Triangle.
-Tip: add the missing cases, or end the list with '_ >> handler'.
-```
+If a case is missing, for example `Triangle`, the match does not
+compile. Because C++17 `static_assert` messages are fixed strings, the
+missing case is surfaced through a template argument in the diagnostic
+(for example by failing inside `missing_case<Triangle>`), alongside a
+message explaining how to fix it. C++26 user-generated `static_assert`
+messages (P2741) can improve the presentation later.
 
 A trailing `_` or `$` after a complete list stays allowed, so existing
 code keeps compiling.
@@ -141,6 +259,8 @@ code keeps compiling.
 | `bool` | `val<true>` and `val<false>` |
 | Enumeration with complete compile-time metadata | `val<E::x>` for every distinct enumerator value |
 | Integer constrained by `within<L, H>` | static literals/ranges covering every value in `[L, H)` |
+| `std::optional` / pointer | `some` (with a total subpattern) and `none` |
+| Tuple / multi-subject / nested patterns | pattern-matrix coverage across all positions |
 | Any subject | a case that matches every value, such as `_` or `$` |
 
 An enumeration can be checked when it has a fixed underlying type of
@@ -191,7 +311,7 @@ An explicit list is a completeness contract maintained by its author;
 C++17 cannot detect a newly declared enumerator omitted from that
 list. Automatic detection and reflection avoid that maintenance gap.
 With C++26 reflection, complete metadata no longer needs registration;
-see [v0.13](#v013-performance-and-c26-reflection).
+see [v0.11](#v011-performance-and-c26-reflection).
 
 Without reliable metadata, an ordinary enum match still needs a
 fallback, and requesting `domain<E>` is a compile-time error naming
@@ -226,11 +346,9 @@ match(score) | within<0, 101> | on(
 ```
 
 `within` constrains the input; `range` is a case pattern. Both use
-half-open bounds. Existing `rng(lo, hi)` remains a runtime predicate
-with its existing range modes and does not prove static coverage.
-Coverage uses interval operations, not one template instantiation
-per integer. Signedness and boundary checks must not narrow or wrap
-values before deciding whether they are in range.
+half-open bounds. Coverage uses interval operations, not one template
+instantiation per integer. Signedness and boundary checks must not
+narrow or wrap values before deciding whether they are in range.
 
 ### Complete enum domains: `domain<E>`
 
@@ -288,6 +406,7 @@ hidden by `_`, and that guards do not create false coverage proofs.
 - `is<T>(p)` and `alt<I>(p)` when `p` matches every value of that
   alternative, such as `_`, `$`, or `has<...>` with no member
   subpatterns or with member subpatterns that all match every value.
+- `some` / `some(p)` (when `p` is total) and `none`.
 - `val<V>` for `bool` and for enumerations that can be checked.
 - `val<V>` and `range<L, H>` cover integer values inside a domain
   established by `within`. Interval unions can prove full coverage.
@@ -295,10 +414,17 @@ hidden by `_`, and that guards do not create false coverage proofs.
   `(is<Square> || is<Triangle>)` covers both alternatives.
 
 Cases with a guard, and patterns whose result is only known at run
-time, such as `lit(...)`, `pred(...)` and `rng(...)`, never count as
-coverage. A plain value on the left of `>>`, as in `Coin::Penny >> 1`,
-is a runtime literal, so it does not count either; write
-`val<Coin::Penny>` instead.
+time, such as `lit(...)`, `pred(...)` and plain values in subpatterns
+(like `has<&Point::x>(0)` or `Coin::Penny >> 1`), never count as
+coverage. When a match is not exhaustive and contains a runtime literal
+that would have closed the gap, the diagnostic suggests `val<...>`.
+
+### Exhaustiveness for nested and multi-subject matches
+
+Exhaustiveness checking extends to `tup(...)`, `some` / `none`,
+`has<...>(...)`, and nested variants using a pattern-matrix algorithm.
+A missing combination is reported at compile time. For very large
+matches the check stops at a fixed limit and asks for `_` instead.
 
 ### Redundant cases
 
@@ -340,98 +466,17 @@ enumerators. With
 combined value such as `Read | Write` is one of them, so match
 flag-style enumerations with `_`.
 
----
+### Deprecations
 
-## v0.12 — Nested and multi-subject matching { data-toc-label="v0.12" }
-
-**Status:** Planned
-
-The goal of this release is to match on the shape of data: members
-with their own patterns, tuple elements, optional values, and several
-subjects at once. The new patterns ship as an experimental API for one
-minor version before their syntax is frozen.
-
-### Patterns on members and elements
-
-`has<...>` takes one subpattern per listed member, and `at<...>`
-projects a single member or element before matching it:
-
-```cpp
-match(p) | on(
-  has<&Point::x, &Point::y>(0, 0) >> "origin",
-  has<&Point::x, &Point::y>(_, 0) >> "on x axis",
-  at<&Point::y>(0)                >> "on x axis",   // same as above
-  _                               >> "elsewhere"
-);
-```
-
-`at<I>(p)` does the same for the `I`-th element of a tuple, pair or
-array. Patterns nest to any depth, and the bindings of the
-subpatterns are concatenated in the order they are written.
-
-### Tuple patterns and multiple subjects
-
-`tup(...)` matches a tuple-like subject element by element, and
-`match(a, b, ...)` matches several subjects together:
-
-```cpp
-for (int i = 1; i <= 100; ++i) {
-  match(i % 3, i % 5) | on(
-    tup(0, 0) >> [] { std::puts("fizzbuzz"); },
-    tup(0, _) >> [] { std::puts("fizz"); },
-    tup(_, 0) >> [] { std::puts("buzz"); },
-    _         >> [i] { std::printf("%d\n", i); }
-  );
-}
-```
-
-Multiple subjects extend the ownership rules introduced in v0.9.6:
-each lvalue is borrowed and each rvalue is owned for the duration of
-the match. Nested bindings preserve that policy. Failed subpatterns
-and guards must leave owned values available to later cases.
-
-### `some` / `none`
-
-Patterns for the two states of `std::optional`, raw pointers and smart
-pointers:
-
-```cpp
-std::optional<int> v = find(id);
-
-match(v) | on(
-  some(0)        >> 0,
-  $(some)[_ < 0] >> [](int x) { return -x; },
-  $(some)        >> [](int x) { return x; },
-  none           >> -1
-);
-```
-
-### Names for nested positions
-
-Structured-binding names extend to nested patterns. A name is anchored
-to its full path, so the same member appearing twice gets two
-different names:
-
-```cpp
-constexpr auto start = at<&Line::a>($(has<&Point::x, &Point::y>));
-auto [x, y] = start;
-
-match(line) | on(
-  start[x * x + y * y == 25] >> "starts on the circle",
-  _                          >> "elsewhere"
-);
-```
-
-### Exhaustiveness for nested and multi-subject matches
-
-Exhaustiveness checking extends to `tup(...)`, `some` / `none` and
-nested variants, using a pattern-matrix algorithm. A missing
-combination is reported at compile time. For very large matches the
-check stops at a fixed limit and asks for `_` instead.
+- `rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
+  `open_closed`, `closed_open`) are deprecated in v0.10 and scheduled
+  for removal before v1.0. Guard expressions (`$[_ >= 0 && _ <= 10]`)
+  already express runtime interval checks, and `range<L, H>` covers
+  static intervals that participate in exhaustiveness.
 
 ---
 
-## v0.13 — Performance and C++26 reflection { data-toc-label="v0.13" }
+## v0.11 — Performance and C++26 reflection { data-toc-label="v0.11" }
 
 **Status:** Planned
 
@@ -499,6 +544,8 @@ whose single subpattern continues to match the whole alternative.
 **Status:** Planned
 
 - API freeze, with a migration guide from 0.x.
+- Removal of `rng(lo, hi, mode)` and its mode tags (deprecated in
+  v0.10).
 - Removal of the deprecated `PTN_BIND`, or a final decision to keep
   it.
 - Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
@@ -571,7 +618,7 @@ Recent releases. Earlier versions are in the
   `alt<I>`, `val<V>`), not function templates that return
   default-constructed objects.
 - Function forms are reserved for patterns that take runtime arguments
-  or subpatterns (`lit(value)`, `rng(lo, hi)`, `is<T>(p)`).
+  or subpatterns (`lit(value)`, `pred(f)`, `is<T>(p)`).
 - Names are short, lowercase, and read naturally in the DSL.
 - No new macros. `PTN_ON` is the only macro meant to stay.
 - C++17 is the baseline. Newer language features are optional
@@ -606,8 +653,22 @@ they are not re-proposed without new motivation.
   C++ has no `operator.` overloading, so `.size()` cannot become an
   expression node. Use `pred` with a lambda.
 - **Chained comparisons** (`1 <= _ <= 10`): breaks predicate
-  semantics and produces unreadable diagnostics. Use `rng(lo, hi)`
-  with explicit range modes.
+  semantics and produces unreadable diagnostics. Use a guard
+  expression such as `_ >= 1 && _ <= 10`, or `range<L, H>` for static
+  coverage.
+- **`at<...>` single-member / element projection**: once `has<...>`
+  takes subpatterns, `has<&Point::y>(0)` covers single-member
+  projection and `tup(_, p)` covers tuple elements. Only a single
+  element deep inside a long tuple gets longer, which does not justify
+  another public pattern.
+- **`names<N>` (position-placed name packs)**: declaring
+  `auto [x, y] = names<2>;` forces users to count `N` manually, lets
+  same-size declarations share underlying types and silently alias
+  across guards, and cannot be declared `static` at block scope in
+  C++17 for `PTN_ON`. Placing `$` / `bnd` and inline slot guards
+  (`$[_ > 0]`) directly in subpattern positions, with lambdas when a
+  guard or handler combines multiple bindings, covers these cases
+  without adding another binding system.
 - **`PTN_BIND` `Type` validation**: resolved without reflection —
   names now expand to `member_t<&Type::name>`, so member checking
   happens at declaration time (shipped in v0.9.4).
