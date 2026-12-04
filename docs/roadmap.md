@@ -105,6 +105,8 @@ only spelling.
 
 ### Narrowed values for non-binding patterns
 
+**Implemented.** See [`pattern >> handler`](api.md#pattern-handler).
+
 When a pattern binds nothing, a handler can accept the narrowed value
 directly without wrapping the pattern in `$(...)`:
 

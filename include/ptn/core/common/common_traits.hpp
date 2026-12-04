@@ -9,6 +9,7 @@
 // pattern matching, including case expression detection, handler
 // invocability checks, and result type deduction.
 
+#include "ptn/pattern/base/binding_traits.hpp"
 #include "ptn/pattern/base/fwd.h"
 #include <cstddef>
 #include <type_traits>
@@ -225,16 +226,37 @@ namespace ptn::core::traits {
     // "Value-like" is everything that is not "handler-like".
     template <typename T>
     inline constexpr bool is_value_like_v = !is_handler_like_v<T>;
+
+    // Lazily checks narrowed-value invocability only when a pattern
+    // binds nothing and the handler is not callable with zero args.
+    template <bool ZeroBind,
+              bool NullaryInvocable,
+              typename Handler,
+              typename Pattern,
+              typename Subject>
+    struct is_narrowed_handler_invocable : std::false_type {};
+
+    template <typename Handler, typename Pattern, typename Subject>
+    struct is_narrowed_handler_invocable<true,
+                                         false,
+                                         Handler,
+                                         Pattern,
+                                         Subject>
+        : std::is_invocable<
+              Handler,
+              pat::base::narrowed_subject_t<
+                  Pattern,
+                  const std::remove_reference_t<Subject> &>> {};
   } // namespace detail
 
   // Checks whether a case's handler is invocable for a given subject
   // type.
   //
-  // NOTE (Design A):
-  //   Handler arguments are exactly the pattern's bound values:
-  //   handler( pattern.bind(subject)... )
-  //   The subject itself is NOT passed as a separate first argument.
-  //   A handler that accepts no arguments ignores the bindings.
+  // Resolution:
+  // - When the pattern binds values: invoke with the bound values,
+  //   or with no arguments if the handler ignores them.
+  // - When the pattern binds nothing: invoke with no arguments if
+  //   possible; otherwise invoke with the pattern's narrowed value.
   template <typename Case, typename Subject>
   struct is_handler_invocable {
   private:
@@ -243,16 +265,25 @@ namespace ptn::core::traits {
     using bound_args_tuple = pat::base::binding_args_t<pattern_type,
                                                        Subject>;
 
-    // Under Design A, the full argument tuple is exactly the bound
-    // args tuple.
-    using full_invoke_args_tuple = bound_args_tuple;
+    static constexpr bool
+        zero_bind = std::tuple_size_v<bound_args_tuple> == 0;
+    static constexpr bool
+        nullary_ok = std::is_invocable_v<handler_type>;
+    static constexpr bool
+        bound_ok = !zero_bind
+                   && detail::is_invocable_with_tuple<
+                       handler_type,
+                       bound_args_tuple>::value;
+    static constexpr bool narrowed_ok = detail::
+        is_narrowed_handler_invocable<zero_bind,
+                                      nullary_ok,
+                                      handler_type,
+                                      pattern_type,
+                                      Subject>::value;
 
   public:
-    static constexpr bool
-        value = detail::is_invocable_with_tuple<
-                    handler_type,
-                    full_invoke_args_tuple>::value
-                || std::is_invocable_v<handler_type>;
+    static constexpr bool value = bound_ok || nullary_ok
+                                  || narrowed_ok;
   };
 
   template <typename Case, typename Subject>
@@ -274,48 +305,63 @@ namespace ptn::core::traits {
     using bound_args_tuple = pat::base::binding_args_t<pattern_type,
                                                        Subject>;
 
-    // Under Design A, handler is invoked with exactly the bound
-    // arguments.
-    using full_invoke_args_tuple = bound_args_tuple;
-
   public:
     // Keep result deduction type-only. Select lazily so invalid
     // handlers report the same diagnostic before match validation
     // on every compiler, without forming an invalid invoke_result.
-    template <bool Invocable, typename H>
-    struct nullary_result {
+    template <bool Invocable, typename H, typename... Args>
+    struct invoke_result_or_assert {
       static_assert(Invocable,
                     "[Patternia.match] Handler signature does not "
                     "match the pattern's binding result.");
       using type = void;
     };
 
+    template <typename H, typename... Args>
+    struct invoke_result_or_assert<true, H, Args...>
+        : std::invoke_result<H, Args...> {};
+
+    template <bool NullaryInvocable, typename H>
+    struct zero_bind_result {
+      using narrowed_t = pat::base::narrowed_subject_t<
+          pattern_type,
+          const std::remove_reference_t<Subject> &>;
+      using type = typename invoke_result_or_assert<
+          std::is_invocable_v<H, narrowed_t>,
+          H,
+          narrowed_t>::type;
+    };
+
     template <typename H>
-    struct nullary_result<true, H> : std::invoke_result<H> {};
+    struct zero_bind_result<true, H> : std::invoke_result<H> {};
 
     template <bool BoundInvocable, typename H, typename... Args>
     struct select_result
-        : nullary_result<std::is_invocable_v<H>, H> {};
+        : invoke_result_or_assert<std::is_invocable_v<H>, H> {};
 
     template <typename H, typename... Args>
     struct select_result<true, H, Args...>
         : std::invoke_result<H, Args...> {};
 
-    template <typename H, typename Tuple, std::size_t... Is>
-    static auto get_case_result_impl(std::index_sequence<Is...>)
-        -> select_result<
-            std::is_invocable_v<H,
-                                std::tuple_element_t<Is, Tuple>...>,
-            H,
-            std::tuple_element_t<Is, Tuple>...>;
+    template <bool ZeroBind, typename H, typename Tuple>
+    struct dispatch_result;
+
+    template <typename H, typename Tuple>
+    struct dispatch_result<true, H, Tuple>
+        : zero_bind_result<std::is_invocable_v<H>, H> {};
+
+    template <typename H, typename... Args>
+    struct dispatch_result<false, H, std::tuple<Args...>>
+        : select_result<std::is_invocable_v<H, Args...>,
+                        H,
+                        Args...> {};
 
   public:
     // The result type when the handler is invoked.
-    using type = typename decltype(get_case_result_impl<
-                                   handler_type,
-                                   full_invoke_args_tuple>(
-        std::make_index_sequence<
-            std::tuple_size_v<full_invoke_args_tuple>>{}))::type;
+    using type = typename dispatch_result<
+        std::tuple_size_v<bound_args_tuple> == 0,
+        handler_type,
+        bound_args_tuple>::type;
   };
 
   template <typename Subject, typename Case>

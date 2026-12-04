@@ -349,19 +349,47 @@ namespace ptn::core::common::detail {
     }
   };
 
-  template <typename Case, typename Bound, std::size_t... I>
+  template <typename Case,
+            typename S,
+            typename Bound,
+            std::size_t... I>
   PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
   invoke_owned_handler(Case  &&current,
+                       S      &subject,
                        Bound &&bound,
                        std::index_sequence<I...>) {
     auto &&handler  = std::forward<Case>(current).handler;
     using handler_t = decltype(handler);
-    if constexpr (std::is_invocable_v<
-                      handler_t,
-                      decltype(forward_bound_element<I, Bound>(
-                          bound))...>) {
-      return std::invoke(std::forward<handler_t>(handler),
-                         forward_bound_element<I, Bound>(bound)...);
+    if constexpr (sizeof...(I) == 0) {
+      if constexpr (std::is_invocable_v<handler_t>) {
+        return invoke_callable(std::forward<handler_t>(handler));
+      }
+      else {
+        using pattern_t = traits::case_pattern_t<std::decay_t<Case>>;
+        using narrowed_t = pat::base::narrowed_subject_t<pattern_t,
+                                                         S &&>;
+        constexpr bool
+            narrowed_ok = std::is_invocable_v<handler_t, narrowed_t>;
+        static_assert(
+            narrowed_ok,
+            "[Patternia.match]: handler cannot accept the owned "
+            "bindings. Preserve constness and use an rvalue case "
+            "pack for a consuming handler.");
+        if constexpr (narrowed_ok) {
+          return invoke_callable(std::forward<handler_t>(handler),
+                                 pat::base::narrowed_subject<
+                                     std::decay_t<pattern_t>,
+                                     S &&>::get(std::move(subject)));
+        }
+      }
+    }
+    else if constexpr (std::is_invocable_v<
+                           handler_t,
+                           decltype(forward_bound_element<I, Bound>(
+                               bound))...>) {
+      return invoke_callable(
+          std::forward<handler_t>(handler),
+          forward_bound_element<I, Bound>(bound)...);
     }
     else {
       static_assert(
@@ -370,7 +398,7 @@ namespace ptn::core::common::detail {
           "bindings. Preserve constness and use an rvalue case "
           "pack for a consuming handler.");
       if constexpr (std::is_invocable_v<handler_t>) {
-        return std::invoke(std::forward<handler_t>(handler));
+        return invoke_callable(std::forward<handler_t>(handler));
       }
     }
   }
@@ -382,6 +410,7 @@ namespace ptn::core::common::detail {
   template <typename Case, typename S>
   using owned_case_result_t = decltype(invoke_owned_handler(
       std::declval<Case>(),
+      std::declval<S &>(),
       std::declval<owned_case_bindings_t<Case, S>>(),
       std::make_index_sequence<
           std::tuple_size_v<std::remove_reference_t<
@@ -578,6 +607,7 @@ namespace ptn::core::common::detail {
         return static_cast<Result>(invoke_owned_handler(
             ptn::core::dsl::detail::case_get<I>(
                 std::forward<Cases>(cases)),
+            subject,
             std::forward<decltype(bound)>(bound),
             std::make_index_sequence<std::tuple_size_v<
                 std::remove_reference_t<decltype(bound)>>>{}));
@@ -589,8 +619,31 @@ namespace ptn::core::common::detail {
       };
       if constexpr (owned_case_takes_known_alt<Filter, pattern, S>::
                         value) {
-        return owned_visit_known_alt<Filter::known_alt>(
-            current.pattern, subject, on_hit, on_miss);
+        using alt_only_t = variant_alt_only_pattern<
+            variant_tested_pattern_t<std::decay_t<pattern>>,
+            std::remove_cv_t<S>>;
+        if constexpr (!alt_only_t::binds
+                      && !is_guarded_pattern_v<
+                          std::decay_t<pattern>>) {
+          auto &&handler = ptn::core::dsl::detail::case_get<I>(
+                               std::forward<Cases>(cases))
+                               .handler;
+          using handler_t = decltype(handler);
+          if constexpr (std::is_invocable_v<handler_t>) {
+            return static_cast<Result>(
+                invoke_callable(std::forward<handler_t>(handler)));
+          }
+          else {
+            return static_cast<Result>(invoke_callable(
+                std::forward<handler_t>(handler),
+                std::move(variant_known_alt_get<Filter::known_alt>(
+                    subject))));
+          }
+        }
+        else {
+          return owned_visit_known_alt<Filter::known_alt>(
+              current.pattern, subject, on_hit, on_miss);
+        }
       }
       else {
         return owned_pattern<pattern>::visit(
@@ -668,6 +721,7 @@ namespace ptn::core::common::detail {
         return static_cast<Result>(invoke_owned_handler(
             ptn::core::dsl::detail::case_get<CaseIndex>(
                 std::forward<Cases>(cases)),
+            subject,
             std::tuple<>{},
             std::index_sequence<>{}));
       }
@@ -696,6 +750,7 @@ namespace ptn::core::common::detail {
           return static_cast<Result>(invoke_owned_handler(
               ptn::core::dsl::detail::case_get<I>(
                   std::forward<Cases>(*pack)),
+              *owned,
               std::tuple<>{},
               std::index_sequence<>{}));
         }

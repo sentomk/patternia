@@ -14,6 +14,7 @@
 #include "ptn/meta/query/index.hpp"
 #include "ptn/meta/query/template_info.hpp"
 #include "ptn/pattern/bind.hpp"
+#include "ptn/pattern/base/binding_traits.hpp"
 #include "ptn/pattern/base/fwd.h"
 #include "ptn/pattern/base/binding_base.hpp"
 #include "ptn/pattern/base/pattern_base.hpp"
@@ -302,6 +303,79 @@ namespace ptn::pat::base {
   struct binding_args<ptn::pat::detail::alt_factory<I>, Subject> {
     using type = std::tuple<>;
   };
+
+  // Narrowed values for variant type/index patterns. When a type or
+  // index pattern wraps a non-binding subpattern, narrowing recurses
+  // into the selected alternative so nested narrowing patterns keep
+  // working.
+  template <typename T, typename SubPattern, typename Subject>
+  struct narrowed_subject<
+      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+      Subject> {
+    using raw_subject = std::remove_reference_t<Subject>;
+
+    static constexpr decltype(auto) get(Subject subject) {
+      ptn::core::common::static_assert_variant_alt_unique<
+          ptn::meta::remove_cvref_t<T>,
+          raw_subject>();
+      constexpr std::size_t idx = ptn::pat::detail::type_is_pattern<
+          T>::template alt_index<raw_subject>();
+      if constexpr (std::is_same_v<
+                        SubPattern,
+                        ptn::pat::detail::no_subpattern>) {
+        return std::get<idx>(static_cast<Subject>(subject));
+      }
+      else {
+        decltype(auto) alt_val = std::get<idx>(
+            static_cast<Subject>(subject));
+        return narrowed_subject<std::decay_t<SubPattern>,
+                                decltype(alt_val)>::
+            get(static_cast<decltype(alt_val)>(alt_val));
+      }
+    }
+
+    using type = decltype(get(std::declval<Subject>()));
+  };
+
+  template <std::size_t I, typename SubPattern, typename Subject>
+  struct narrowed_subject<
+      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+      Subject> {
+    using raw_subject = std::remove_reference_t<Subject>;
+
+    static constexpr decltype(auto) get(Subject subject) {
+      ptn::core::common::
+          static_assert_variant_alt_index<I, raw_subject>();
+      if constexpr (std::is_same_v<
+                        SubPattern,
+                        ptn::pat::detail::no_subpattern>) {
+        return std::get<I>(static_cast<Subject>(subject));
+      }
+      else {
+        decltype(auto) alt_val = std::get<I>(
+            static_cast<Subject>(subject));
+        return narrowed_subject<std::decay_t<SubPattern>,
+                                decltype(alt_val)>::
+            get(static_cast<decltype(alt_val)>(alt_val));
+      }
+    }
+
+    using type = decltype(get(std::declval<Subject>()));
+  };
+
+  template <typename T, typename Subject>
+  struct narrowed_subject<ptn::pat::detail::is_factory<T>, Subject>
+      : narrowed_subject<ptn::pat::detail::type_is_pattern<
+                             T,
+                             ptn::pat::detail::no_subpattern>,
+                         Subject> {};
+
+  template <std::size_t I, typename Subject>
+  struct narrowed_subject<ptn::pat::detail::alt_factory<I>, Subject>
+      : narrowed_subject<ptn::pat::detail::type_alt_pattern<
+                             I,
+                             ptn::pat::detail::no_subpattern>,
+                         Subject> {};
 
 } // namespace ptn::pat::base
 

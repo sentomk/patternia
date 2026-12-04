@@ -171,7 +171,7 @@ This is the core case-expression form.
 
 ```cpp
 lit(1) >> 42
-$(is<int>) >> [](int v) { return v * 2; }
+is<int> >> [](int v) { return v * 2; }
 $(has<&Point::x, &Point::y>) >> [](int x, int y) { return x + y; }
 ```
 
@@ -181,9 +181,21 @@ Handler forms:
 - `pattern >> callable`
 - `pattern >> expression`
 
-Bindings are determined entirely by the pattern. A callable handler
-that cannot take them but can be called with no arguments ignores
-them: `$ >> [] { return 1; }` is valid.
+Handler argument resolution:
+
+- When a pattern binds values, the handler receives those bindings. A
+  callable handler that cannot take them but can be called with no
+  arguments ignores them: `$ >> [] { return 1; }` is valid.
+- When a pattern binds nothing, a handler callable with no arguments is
+  called with none (this keeps value handlers, `[] { ... }`, `to<T>`,
+  and variadic handlers such as `[](auto &&...xs)` unchanged).
+  Otherwise, a handler callable with the pattern's narrowed value
+  receives it: the matched alternative for `is<T>` / `alt<I>` (also
+  with non-binding subpatterns such as `is<Circle>(has<&Circle::r>)`),
+  and the subject itself for any other pattern (including combinators
+  such as `any(is<A>, is<B>)`). Generic lambdas follow the same rule.
+  Borrowed subjects pass a `const` reference; owned subjects pass an
+  rvalue reference.
 
 A value handler stores its value when the case is built and returns a
 copy each time the case is selected, because the case pack can be
@@ -228,10 +240,9 @@ match(p) | on(
 );
 ```
 
-- `_` refers to the first bound value. Use `$ >> _` to return the
-  subject, or `$(is<int>) >> _ * 2` to compute from an alternative.
-  An expression needs bindings: `_ >> _ + 1` is invalid because the
-  wildcard on the left binds nothing.
+- `_` refers to the first bound value (or the narrowed value when the
+  pattern binds nothing, such as `is<int> >> (_ * 2)` or
+  `_ >> (_ + 1)`). Use `$ >> _` or `_ >> _` to return the subject.
 - Member names resolve against the handler's pattern, including when
   it has guards. Reordering the listed members does not change what a
   name refers to. A member absent from the pattern is a compile error.
@@ -646,7 +657,7 @@ Type-based `std::variant` match.
 ```cpp
 match(v) | on(
   is<int> >> "int",
-  $(is<std::string>) >> [](const std::string &s) {
+  is<std::string> >> [](const std::string &s) {
     return "str:" + s;
   },
   _ >> [] { return std::string("other"); }
@@ -660,7 +671,7 @@ Index-based `std::variant` match.
 ```cpp
 match(v) | on(
   alt<0> >> "first",
-  $(alt<1>) >> [](const std::string &s) {
+  alt<1> >> [](const std::string &s) {
     return "second:" + s;
   },
   _ >> "other"
@@ -671,11 +682,11 @@ Rules:
 
 - `is<T>` requires `T` to appear exactly once.
 - `alt<I>` requires `I` to be in range.
-- Use `$(...)` when you want the alternative value bound into the handler.
-  `$(is<T>)` and `$(alt<I>)` both bind the alternative, not the variant.
-  To bind the members of a struct alternative instead, put `$` on the
-  `has<...>`: `is<T>($(has<...>))`. See
-  [Structured-binding member names](#structured-binding-member-names).
+- A handler taking one argument on `is<T>` or `alt<I>` receives the
+  matched alternative directly without `$(...)`. Use `$(is<T>)` or
+  `$(alt<I>)` when attaching a guard (`$(is<int>)[_ > 0]`), or put `$`
+  on a nested `has<...>` to bind its members (`is<T>($(has<...>))`).
+  See [Structured-binding member names](#structured-binding-member-names).
 - `is<T>(p)` and `alt<I>(p)` also match the alternative against `p`. A plain
   value is treated as `lit(value)`: `is<int>(0)`, `alt<1>("hi")`.
 

@@ -832,4 +832,8 @@ namespace ptn::pat::base {
   struct binding_args<mod::guarded_pattern<Inner, Pred>, Subject> {
     using type = typename binding_args<Inner, Subject>::type;
   };
+
+  template <typename Inner, typename Pred, typename Subject>
+  struct narrowed_subject<mod::guarded_pattern<Inner, Pred>, Subject>
+      : narrowed_subject<std::decay_t<Inner>, Subject> {};
 } // namespace ptn::pat::base
