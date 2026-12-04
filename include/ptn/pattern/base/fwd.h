@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <type_traits>
 
 // Forward declarations for Patternia Pattern Base Layer.
 
@@ -23,6 +24,14 @@ namespace ptn::pat::base {
   template <typename Pattern, typename Subject>
   using binding_args_t = typename binding_args<Pattern,
                                                Subject>::type;
+
+  template <typename Pattern, typename Subject>
+  struct narrowed_subject;
+
+  template <typename Pattern, typename Subject>
+  using narrowed_subject_t = typename narrowed_subject<
+      std::decay_t<Pattern>,
+      Subject>::type;
 
   template <typename Derived>
   struct binding_pattern_base;

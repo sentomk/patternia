@@ -37,6 +37,7 @@ set(PTN_TEST_SOURCES
   tests_member_names.cpp
   tests_header_first.cpp
   tests_bnd.cpp
+  tests_narrowed_handler.cpp
 )
 
 add_executable(ptn_tests ${PTN_TEST_SOURCES})
@@ -158,12 +159,14 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/to_cv_type.cpp
   compile_fail/to_function_type.cpp
   compile_fail/to_abstract_type.cpp
-  compile_fail/expression_handler_requires_binding.cpp
-  compile_fail/expression_handler_result_requires_binding.cpp
+  compile_fail/case_result_invalid_handler.cpp
+  compile_fail/narrowed_handler_type_mismatch.cpp
+  compile_fail/narrowed_handler_owned_mismatch.cpp
+  compile_fail/narrowed_handler_borrowed_cannot_move.cpp
+  compile_fail/narrowed_handler_combinator_keeps_subject.cpp
   compile_fail/expression_handler_foreign_member.cpp
   compile_fail/expression_handler_non_structural_member.cpp
   compile_fail/expression_handler_out_of_range.cpp
-  compile_fail/expression_handler_comparison_requires_binding.cpp
   compile_fail/chained_when_removed.cpp
   compile_fail/chained_otherwise_removed.cpp
   compile_fail/chained_end_removed.cpp
@@ -284,6 +287,8 @@ set(PTN_CODEGEN_PROBES
   variant_simple_16:max-branches=3
   variant_bind_16:max-branches=3
   variant_owned_16:max-branches=3
+  variant_narrowed_16:max-branches=3
+  variant_narrowed_owned_16:max-branches=3
   variant_guarded_2:reference=ptn_codegen_reference:reference-slack=14
   variant_cached_16:max-branches=3:reference=ptn_codegen_reference
   literal_cached_64:max-branches=4:reference=ptn_codegen_reference:reference-slack=6

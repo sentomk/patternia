@@ -616,9 +616,63 @@ namespace ptn::meta {
 // invocability checks, and result type deduction.
 
 
+// ---- begin ptn/pattern/base/binding_traits.hpp ----
+
+// Binding contract registration for Patternia patterns.
+//
+// This file provides the default binding contract that all patterns
+// can optionally specialize. Each pattern implementation file should
+// define its binding_args specialization to declare what values it
+// binds.
+//
+// Default: patterns bind no values (empty tuple).
+
+#include <tuple>
+#include <type_traits>
+
+namespace ptn::pat::base {
+
+  // Default binding contract: patterns bind nothing.
+  template <typename Pattern, typename Subject>
+  struct binding_args {
+    using type = std::tuple<>;
+  };
+
+  // Convenience alias template for binding_args<Pattern,
+  // Subject>::type.
+  template <typename Pattern, typename Subject>
+  using binding_args_t = typename binding_args<Pattern,
+                                               Subject>::type;
+
+  // Narrowed value passed to a handler when a pattern binds nothing
+  // and the handler is not callable with zero arguments.
+  //
+  // Callers supply `const T &` for a borrowed subject and `T &&` (or
+  // `const T &&`) for an owned subject. By default the narrowed
+  // value is the subject itself; narrowing patterns such as `is<T>`
+  // and `alt<I>` specialize this trait to expose the matched
+  // alternative.
+  template <typename Pattern, typename Subject>
+  struct narrowed_subject {
+    using type = Subject;
+
+    static constexpr Subject get(Subject subject) noexcept {
+      return static_cast<Subject>(subject);
+    }
+  };
+
+  template <typename Pattern, typename Subject>
+  using narrowed_subject_t = typename narrowed_subject<
+      std::decay_t<Pattern>,
+      Subject>::type;
+
+} // namespace ptn::pat::base
+// ---- end ptn/pattern/base/binding_traits.hpp ----
+
 // ---- begin ptn/pattern/base/fwd.h ----
 
 #include <cstdint>
+#include <type_traits>
 
 // Forward declarations for Patternia Pattern Base Layer.
 
@@ -641,6 +695,14 @@ namespace ptn::pat::base {
   template <typename Pattern, typename Subject>
   using binding_args_t = typename binding_args<Pattern,
                                                Subject>::type;
+
+  template <typename Pattern, typename Subject>
+  struct narrowed_subject;
+
+  template <typename Pattern, typename Subject>
+  using narrowed_subject_t = typename narrowed_subject<
+      std::decay_t<Pattern>,
+      Subject>::type;
 
   template <typename Derived>
   struct binding_pattern_base;
@@ -862,16 +924,37 @@ namespace ptn::core::traits {
     // "Value-like" is everything that is not "handler-like".
     template <typename T>
     inline constexpr bool is_value_like_v = !is_handler_like_v<T>;
+
+    // Lazily checks narrowed-value invocability only when a pattern
+    // binds nothing and the handler is not callable with zero args.
+    template <bool ZeroBind,
+              bool NullaryInvocable,
+              typename Handler,
+              typename Pattern,
+              typename Subject>
+    struct is_narrowed_handler_invocable : std::false_type {};
+
+    template <typename Handler, typename Pattern, typename Subject>
+    struct is_narrowed_handler_invocable<true,
+                                         false,
+                                         Handler,
+                                         Pattern,
+                                         Subject>
+        : std::is_invocable<
+              Handler,
+              pat::base::narrowed_subject_t<
+                  Pattern,
+                  const std::remove_reference_t<Subject> &>> {};
   } // namespace detail
 
   // Checks whether a case's handler is invocable for a given subject
   // type.
   //
-  // NOTE (Design A):
-  //   Handler arguments are exactly the pattern's bound values:
-  //   handler( pattern.bind(subject)... )
-  //   The subject itself is NOT passed as a separate first argument.
-  //   A handler that accepts no arguments ignores the bindings.
+  // Resolution:
+  // - When the pattern binds values: invoke with the bound values,
+  //   or with no arguments if the handler ignores them.
+  // - When the pattern binds nothing: invoke with no arguments if
+  //   possible; otherwise invoke with the pattern's narrowed value.
   template <typename Case, typename Subject>
   struct is_handler_invocable {
   private:
@@ -880,16 +963,25 @@ namespace ptn::core::traits {
     using bound_args_tuple = pat::base::binding_args_t<pattern_type,
                                                        Subject>;
 
-    // Under Design A, the full argument tuple is exactly the bound
-    // args tuple.
-    using full_invoke_args_tuple = bound_args_tuple;
+    static constexpr bool
+        zero_bind = std::tuple_size_v<bound_args_tuple> == 0;
+    static constexpr bool
+        nullary_ok = std::is_invocable_v<handler_type>;
+    static constexpr bool
+        bound_ok = !zero_bind
+                   && detail::is_invocable_with_tuple<
+                       handler_type,
+                       bound_args_tuple>::value;
+    static constexpr bool narrowed_ok = detail::
+        is_narrowed_handler_invocable<zero_bind,
+                                      nullary_ok,
+                                      handler_type,
+                                      pattern_type,
+                                      Subject>::value;
 
   public:
-    static constexpr bool
-        value = detail::is_invocable_with_tuple<
-                    handler_type,
-                    full_invoke_args_tuple>::value
-                || std::is_invocable_v<handler_type>;
+    static constexpr bool value = bound_ok || nullary_ok
+                                  || narrowed_ok;
   };
 
   template <typename Case, typename Subject>
@@ -911,48 +1003,63 @@ namespace ptn::core::traits {
     using bound_args_tuple = pat::base::binding_args_t<pattern_type,
                                                        Subject>;
 
-    // Under Design A, handler is invoked with exactly the bound
-    // arguments.
-    using full_invoke_args_tuple = bound_args_tuple;
-
   public:
     // Keep result deduction type-only. Select lazily so invalid
     // handlers report the same diagnostic before match validation
     // on every compiler, without forming an invalid invoke_result.
-    template <bool Invocable, typename H>
-    struct nullary_result {
+    template <bool Invocable, typename H, typename... Args>
+    struct invoke_result_or_assert {
       static_assert(Invocable,
                     "[Patternia.match] Handler signature does not "
                     "match the pattern's binding result.");
       using type = void;
     };
 
+    template <typename H, typename... Args>
+    struct invoke_result_or_assert<true, H, Args...>
+        : std::invoke_result<H, Args...> {};
+
+    template <bool NullaryInvocable, typename H>
+    struct zero_bind_result {
+      using narrowed_t = pat::base::narrowed_subject_t<
+          pattern_type,
+          const std::remove_reference_t<Subject> &>;
+      using type = typename invoke_result_or_assert<
+          std::is_invocable_v<H, narrowed_t>,
+          H,
+          narrowed_t>::type;
+    };
+
     template <typename H>
-    struct nullary_result<true, H> : std::invoke_result<H> {};
+    struct zero_bind_result<true, H> : std::invoke_result<H> {};
 
     template <bool BoundInvocable, typename H, typename... Args>
     struct select_result
-        : nullary_result<std::is_invocable_v<H>, H> {};
+        : invoke_result_or_assert<std::is_invocable_v<H>, H> {};
 
     template <typename H, typename... Args>
     struct select_result<true, H, Args...>
         : std::invoke_result<H, Args...> {};
 
-    template <typename H, typename Tuple, std::size_t... Is>
-    static auto get_case_result_impl(std::index_sequence<Is...>)
-        -> select_result<
-            std::is_invocable_v<H,
-                                std::tuple_element_t<Is, Tuple>...>,
-            H,
-            std::tuple_element_t<Is, Tuple>...>;
+    template <bool ZeroBind, typename H, typename Tuple>
+    struct dispatch_result;
+
+    template <typename H, typename Tuple>
+    struct dispatch_result<true, H, Tuple>
+        : zero_bind_result<std::is_invocable_v<H>, H> {};
+
+    template <typename H, typename... Args>
+    struct dispatch_result<false, H, std::tuple<Args...>>
+        : select_result<std::is_invocable_v<H, Args...>,
+                        H,
+                        Args...> {};
 
   public:
     // The result type when the handler is invoked.
-    using type = typename decltype(get_case_result_impl<
-                                   handler_type,
-                                   full_invoke_args_tuple>(
-        std::make_index_sequence<
-            std::tuple_size_v<full_invoke_args_tuple>>{}))::type;
+    using type = typename dispatch_result<
+        std::tuple_size_v<bound_args_tuple> == 0,
+        handler_type,
+        bound_args_tuple>::type;
   };
 
   template <typename Subject, typename Case>
@@ -2796,6 +2903,10 @@ namespace ptn::pat::base {
   struct binding_args<mod::guarded_pattern<Inner, Pred>, Subject> {
     using type = typename binding_args<Inner, Subject>::type;
   };
+
+  template <typename Inner, typename Pred, typename Subject>
+  struct narrowed_subject<mod::guarded_pattern<Inner, Pred>, Subject>
+      : narrowed_subject<std::decay_t<Inner>, Subject> {};
 } // namespace ptn::pat::base
 // ---- end ptn/pattern/modifiers/guard.hpp ----
 
@@ -5171,6 +5282,21 @@ namespace ptn::core::common {
       }
     }
 
+    // Calls `f(args...)`, using std::invoke only for pointers to
+    // members so plain callables stay usable in C++17 constant
+    // evaluation.
+    template <typename F, typename... Args>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
+    invoke_callable(F &&f, Args &&...args) {
+      if constexpr (std::is_member_pointer_v<std::decay_t<F>>) {
+        return std::invoke(std::forward<F>(f),
+                           std::forward<Args>(args)...);
+      }
+      else {
+        return std::forward<F>(f)(std::forward<Args>(args)...);
+      }
+    }
+
     // Calls a case's handler with its pattern's bindings, or with no
     // arguments when it accepts only that: such a handler ignores
     // the bindings, as on the owned path.
@@ -5178,11 +5304,11 @@ namespace ptn::core::common {
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     invoke_case_handler(F &&f, Args &&...args) {
       if constexpr (std::is_invocable_v<F, Args...>) {
-        return std::invoke(std::forward<F>(f),
-                           std::forward<Args>(args)...);
+        return invoke_callable(std::forward<F>(f),
+                               std::forward<Args>(args)...);
       }
       else {
-        return std::invoke(std::forward<F>(f));
+        return invoke_callable(std::forward<F>(f));
       }
     }
 
@@ -5214,25 +5340,41 @@ namespace ptn::core::common {
 
   } // namespace detail
 
-  // Invokes a handler with the values bound by its pattern
-  //
-  // Design A: handler receives only the bound values from pattern
-  // matching
-  //   handler( pattern.bind(subject)... )
-  //   The subject itself is not passed as an extra first argument
+  // Invokes a handler with the values bound by its pattern. When a
+  // pattern binds nothing, calls the handler with no arguments if
+  // possible; otherwise passes the pattern's narrowed value.
   template <typename Case, typename Subject>
   constexpr decltype(auto) invoke_handler(Case    &c,
                                           Subject &subject) {
-    using pattern_type = traits::case_pattern_t<Case>;
+    using case_type    = std::remove_reference_t<Case>;
+    using pattern_type = traits::case_pattern_t<case_type>;
+    using handler_type = traits::case_handler_t<case_type>;
+    using bound_args_t = pat::base::binding_args_t<pattern_type,
+                                                   Subject>;
 
     ptn::core::common::static_assert_pattern_has_bind<
         detail::has_bind_member_v<pattern_type, Subject &>>();
 
-    // Extract bound values from the pattern
-    auto &&bound_values = std::as_const(c.pattern).bind(subject);
-    return detail::invoke_handler_from_tuple(
-        c.handler,
-        std::forward<decltype(bound_values)>(bound_values));
+    if constexpr (std::tuple_size_v<bound_args_t> == 0) {
+      if constexpr (std::is_invocable_v<handler_type>) {
+        return detail::invoke_callable(c.handler);
+      }
+      else {
+        return detail::invoke_callable(
+            c.handler,
+            pat::base::narrowed_subject<
+                std::decay_t<pattern_type>,
+                const std::remove_reference_t<Subject>
+                    &>::get(std::as_const(subject)));
+      }
+    }
+    else {
+      // Extract bound values from the pattern
+      auto &&bound_values = std::as_const(c.pattern).bind(subject);
+      return detail::invoke_handler_from_tuple(
+          c.handler,
+          std::forward<decltype(bound_values)>(bound_values));
+    }
   }
 
   // Case-sequence evaluation.
@@ -5571,16 +5713,36 @@ namespace ptn::core::common {
       }
 
       if constexpr (detail::is_guarded_pattern_v<pattern_t>) {
-        return eval_guarded_case(
-            current_case,
-            subject,
-            [&](auto &&bound) -> Result {
-              return static_cast<Result>(
-                  detail::invoke_handler_from_tuple(
-                      current_case.handler,
-                      std::forward<decltype(bound)>(bound)));
-            },
-            std::forward<OnMiss>(on_miss));
+        using bound_args_t = pat::base::binding_args_t<pattern_t,
+                                                       Subject>;
+        if constexpr (std::tuple_size_v<bound_args_t> == 0
+                      && !std::is_invocable_v<
+                          traits::case_handler_t<case_t>>) {
+          return eval_guarded_case(
+              current_case,
+              subject,
+              [&](auto &&) -> Result {
+                return static_cast<Result>(detail::invoke_callable(
+                    current_case.handler,
+                    pat::base::narrowed_subject<
+                        std::decay_t<pattern_t>,
+                        const std::remove_reference_t<Subject>
+                            &>::get(std::as_const(subject))));
+              },
+              std::forward<OnMiss>(on_miss));
+        }
+        else {
+          return eval_guarded_case(
+              current_case,
+              subject,
+              [&](auto &&bound) -> Result {
+                return static_cast<Result>(
+                    detail::invoke_handler_from_tuple(
+                        current_case.handler,
+                        std::forward<decltype(bound)>(bound)));
+              },
+              std::forward<OnMiss>(on_miss));
+        }
       }
       else if (case_matcher<case_t, Subject>::matches(current_case,
                                                       subject)) {
@@ -5680,6 +5842,25 @@ namespace ptn::core::common {
     template <std::size_t ActiveIndex, typename Subject>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     variant_known_alt_get(Subject &subject) {
+      // GCC/libstdc++ rejects `std::get_if(&tmp)` on a temporary in
+      // constant evaluation because `get_if` tests the pointer
+      // against null. Use `std::get` during constant evaluation and
+      // keep the unchecked `get_if` path at run time.
+#if defined(__cpp_lib_is_constant_evaluated)
+      if (std::is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#elif defined(__GNUC__) || defined(_MSC_VER)
+      if (__builtin_is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#elif defined(__has_builtin)
+#if __has_builtin(__builtin_is_constant_evaluated)
+      if (__builtin_is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#endif
+#endif
       auto *alt = std::get_if<ActiveIndex>(&subject);
 #if defined(__GNUC__) || defined(__clang__)
       if (alt == nullptr) {
@@ -5732,9 +5913,15 @@ namespace ptn::core::common {
           return eval_typed_case_or_else<Result>(
               current_case, subject, std::forward<OnMiss>(on_miss));
         }
+        else if constexpr (std::is_invocable_v<
+                               traits::case_handler_t<case_t>>) {
+          return static_cast<Result>(current_case.handler());
+        }
         else {
-          return invoke_typed_case_handler<Result>(current_case,
-                                                   subject);
+          return static_cast<Result>(detail::invoke_callable(
+              current_case.handler,
+              variant_known_alt_get<ActiveIndex>(
+                  std::as_const(subject))));
         }
       }
       else {
@@ -7684,6 +7871,79 @@ namespace ptn::pat::base {
     using type = std::tuple<>;
   };
 
+  // Narrowed values for variant type/index patterns. When a type or
+  // index pattern wraps a non-binding subpattern, narrowing recurses
+  // into the selected alternative so nested narrowing patterns keep
+  // working.
+  template <typename T, typename SubPattern, typename Subject>
+  struct narrowed_subject<
+      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+      Subject> {
+    using raw_subject = std::remove_reference_t<Subject>;
+
+    static constexpr decltype(auto) get(Subject subject) {
+      ptn::core::common::static_assert_variant_alt_unique<
+          ptn::meta::remove_cvref_t<T>,
+          raw_subject>();
+      constexpr std::size_t idx = ptn::pat::detail::type_is_pattern<
+          T>::template alt_index<raw_subject>();
+      if constexpr (std::is_same_v<
+                        SubPattern,
+                        ptn::pat::detail::no_subpattern>) {
+        return std::get<idx>(static_cast<Subject>(subject));
+      }
+      else {
+        decltype(auto) alt_val = std::get<idx>(
+            static_cast<Subject>(subject));
+        return narrowed_subject<std::decay_t<SubPattern>,
+                                decltype(alt_val)>::
+            get(static_cast<decltype(alt_val)>(alt_val));
+      }
+    }
+
+    using type = decltype(get(std::declval<Subject>()));
+  };
+
+  template <std::size_t I, typename SubPattern, typename Subject>
+  struct narrowed_subject<
+      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+      Subject> {
+    using raw_subject = std::remove_reference_t<Subject>;
+
+    static constexpr decltype(auto) get(Subject subject) {
+      ptn::core::common::
+          static_assert_variant_alt_index<I, raw_subject>();
+      if constexpr (std::is_same_v<
+                        SubPattern,
+                        ptn::pat::detail::no_subpattern>) {
+        return std::get<I>(static_cast<Subject>(subject));
+      }
+      else {
+        decltype(auto) alt_val = std::get<I>(
+            static_cast<Subject>(subject));
+        return narrowed_subject<std::decay_t<SubPattern>,
+                                decltype(alt_val)>::
+            get(static_cast<decltype(alt_val)>(alt_val));
+      }
+    }
+
+    using type = decltype(get(std::declval<Subject>()));
+  };
+
+  template <typename T, typename Subject>
+  struct narrowed_subject<ptn::pat::detail::is_factory<T>, Subject>
+      : narrowed_subject<ptn::pat::detail::type_is_pattern<
+                             T,
+                             ptn::pat::detail::no_subpattern>,
+                         Subject> {};
+
+  template <std::size_t I, typename Subject>
+  struct narrowed_subject<ptn::pat::detail::alt_factory<I>, Subject>
+      : narrowed_subject<ptn::pat::detail::type_alt_pattern<
+                             I,
+                             ptn::pat::detail::no_subpattern>,
+                         Subject> {};
+
 } // namespace ptn::pat::base
 
 namespace ptn::pat::base {
@@ -8312,19 +8572,47 @@ namespace ptn::core::common::detail {
     }
   };
 
-  template <typename Case, typename Bound, std::size_t... I>
+  template <typename Case,
+            typename S,
+            typename Bound,
+            std::size_t... I>
   PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
   invoke_owned_handler(Case  &&current,
+                       S      &subject,
                        Bound &&bound,
                        std::index_sequence<I...>) {
     auto &&handler  = std::forward<Case>(current).handler;
     using handler_t = decltype(handler);
-    if constexpr (std::is_invocable_v<
-                      handler_t,
-                      decltype(forward_bound_element<I, Bound>(
-                          bound))...>) {
-      return std::invoke(std::forward<handler_t>(handler),
-                         forward_bound_element<I, Bound>(bound)...);
+    if constexpr (sizeof...(I) == 0) {
+      if constexpr (std::is_invocable_v<handler_t>) {
+        return invoke_callable(std::forward<handler_t>(handler));
+      }
+      else {
+        using pattern_t = traits::case_pattern_t<std::decay_t<Case>>;
+        using narrowed_t = pat::base::narrowed_subject_t<pattern_t,
+                                                         S &&>;
+        constexpr bool
+            narrowed_ok = std::is_invocable_v<handler_t, narrowed_t>;
+        static_assert(
+            narrowed_ok,
+            "[Patternia.match]: handler cannot accept the owned "
+            "bindings. Preserve constness and use an rvalue case "
+            "pack for a consuming handler.");
+        if constexpr (narrowed_ok) {
+          return invoke_callable(std::forward<handler_t>(handler),
+                                 pat::base::narrowed_subject<
+                                     std::decay_t<pattern_t>,
+                                     S &&>::get(std::move(subject)));
+        }
+      }
+    }
+    else if constexpr (std::is_invocable_v<
+                           handler_t,
+                           decltype(forward_bound_element<I, Bound>(
+                               bound))...>) {
+      return invoke_callable(
+          std::forward<handler_t>(handler),
+          forward_bound_element<I, Bound>(bound)...);
     }
     else {
       static_assert(
@@ -8333,7 +8621,7 @@ namespace ptn::core::common::detail {
           "bindings. Preserve constness and use an rvalue case "
           "pack for a consuming handler.");
       if constexpr (std::is_invocable_v<handler_t>) {
-        return std::invoke(std::forward<handler_t>(handler));
+        return invoke_callable(std::forward<handler_t>(handler));
       }
     }
   }
@@ -8345,6 +8633,7 @@ namespace ptn::core::common::detail {
   template <typename Case, typename S>
   using owned_case_result_t = decltype(invoke_owned_handler(
       std::declval<Case>(),
+      std::declval<S &>(),
       std::declval<owned_case_bindings_t<Case, S>>(),
       std::make_index_sequence<
           std::tuple_size_v<std::remove_reference_t<
@@ -8541,6 +8830,7 @@ namespace ptn::core::common::detail {
         return static_cast<Result>(invoke_owned_handler(
             ptn::core::dsl::detail::case_get<I>(
                 std::forward<Cases>(cases)),
+            subject,
             std::forward<decltype(bound)>(bound),
             std::make_index_sequence<std::tuple_size_v<
                 std::remove_reference_t<decltype(bound)>>>{}));
@@ -8552,8 +8842,31 @@ namespace ptn::core::common::detail {
       };
       if constexpr (owned_case_takes_known_alt<Filter, pattern, S>::
                         value) {
-        return owned_visit_known_alt<Filter::known_alt>(
-            current.pattern, subject, on_hit, on_miss);
+        using alt_only_t = variant_alt_only_pattern<
+            variant_tested_pattern_t<std::decay_t<pattern>>,
+            std::remove_cv_t<S>>;
+        if constexpr (!alt_only_t::binds
+                      && !is_guarded_pattern_v<
+                          std::decay_t<pattern>>) {
+          auto &&handler = ptn::core::dsl::detail::case_get<I>(
+                               std::forward<Cases>(cases))
+                               .handler;
+          using handler_t = decltype(handler);
+          if constexpr (std::is_invocable_v<handler_t>) {
+            return static_cast<Result>(
+                invoke_callable(std::forward<handler_t>(handler)));
+          }
+          else {
+            return static_cast<Result>(invoke_callable(
+                std::forward<handler_t>(handler),
+                std::move(variant_known_alt_get<Filter::known_alt>(
+                    subject))));
+          }
+        }
+        else {
+          return owned_visit_known_alt<Filter::known_alt>(
+              current.pattern, subject, on_hit, on_miss);
+        }
       }
       else {
         return owned_pattern<pattern>::visit(
@@ -8631,6 +8944,7 @@ namespace ptn::core::common::detail {
         return static_cast<Result>(invoke_owned_handler(
             ptn::core::dsl::detail::case_get<CaseIndex>(
                 std::forward<Cases>(cases)),
+            subject,
             std::tuple<>{},
             std::index_sequence<>{}));
       }
@@ -8659,6 +8973,7 @@ namespace ptn::core::common::detail {
           return static_cast<Result>(invoke_owned_handler(
               ptn::core::dsl::detail::case_get<I>(
                   std::forward<Cases>(*pack)),
+              *owned,
               std::tuple<>{},
               std::index_sequence<>{}));
         }

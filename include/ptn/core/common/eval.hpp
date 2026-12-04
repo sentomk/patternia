@@ -126,6 +126,21 @@ namespace ptn::core::common {
       }
     }
 
+    // Calls `f(args...)`, using std::invoke only for pointers to
+    // members so plain callables stay usable in C++17 constant
+    // evaluation.
+    template <typename F, typename... Args>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
+    invoke_callable(F &&f, Args &&...args) {
+      if constexpr (std::is_member_pointer_v<std::decay_t<F>>) {
+        return std::invoke(std::forward<F>(f),
+                           std::forward<Args>(args)...);
+      }
+      else {
+        return std::forward<F>(f)(std::forward<Args>(args)...);
+      }
+    }
+
     // Calls a case's handler with its pattern's bindings, or with no
     // arguments when it accepts only that: such a handler ignores
     // the bindings, as on the owned path.
@@ -133,11 +148,11 @@ namespace ptn::core::common {
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     invoke_case_handler(F &&f, Args &&...args) {
       if constexpr (std::is_invocable_v<F, Args...>) {
-        return std::invoke(std::forward<F>(f),
-                           std::forward<Args>(args)...);
+        return invoke_callable(std::forward<F>(f),
+                               std::forward<Args>(args)...);
       }
       else {
-        return std::invoke(std::forward<F>(f));
+        return invoke_callable(std::forward<F>(f));
       }
     }
 
@@ -169,25 +184,41 @@ namespace ptn::core::common {
 
   } // namespace detail
 
-  // Invokes a handler with the values bound by its pattern
-  //
-  // Design A: handler receives only the bound values from pattern
-  // matching
-  //   handler( pattern.bind(subject)... )
-  //   The subject itself is not passed as an extra first argument
+  // Invokes a handler with the values bound by its pattern. When a
+  // pattern binds nothing, calls the handler with no arguments if
+  // possible; otherwise passes the pattern's narrowed value.
   template <typename Case, typename Subject>
   constexpr decltype(auto) invoke_handler(Case    &c,
                                           Subject &subject) {
-    using pattern_type = traits::case_pattern_t<Case>;
+    using case_type    = std::remove_reference_t<Case>;
+    using pattern_type = traits::case_pattern_t<case_type>;
+    using handler_type = traits::case_handler_t<case_type>;
+    using bound_args_t = pat::base::binding_args_t<pattern_type,
+                                                   Subject>;
 
     ptn::core::common::static_assert_pattern_has_bind<
         detail::has_bind_member_v<pattern_type, Subject &>>();
 
-    // Extract bound values from the pattern
-    auto &&bound_values = std::as_const(c.pattern).bind(subject);
-    return detail::invoke_handler_from_tuple(
-        c.handler,
-        std::forward<decltype(bound_values)>(bound_values));
+    if constexpr (std::tuple_size_v<bound_args_t> == 0) {
+      if constexpr (std::is_invocable_v<handler_type>) {
+        return detail::invoke_callable(c.handler);
+      }
+      else {
+        return detail::invoke_callable(
+            c.handler,
+            pat::base::narrowed_subject<
+                std::decay_t<pattern_type>,
+                const std::remove_reference_t<Subject>
+                    &>::get(std::as_const(subject)));
+      }
+    }
+    else {
+      // Extract bound values from the pattern
+      auto &&bound_values = std::as_const(c.pattern).bind(subject);
+      return detail::invoke_handler_from_tuple(
+          c.handler,
+          std::forward<decltype(bound_values)>(bound_values));
+    }
   }
 
   // Case-sequence evaluation.
@@ -526,16 +557,36 @@ namespace ptn::core::common {
       }
 
       if constexpr (detail::is_guarded_pattern_v<pattern_t>) {
-        return eval_guarded_case(
-            current_case,
-            subject,
-            [&](auto &&bound) -> Result {
-              return static_cast<Result>(
-                  detail::invoke_handler_from_tuple(
-                      current_case.handler,
-                      std::forward<decltype(bound)>(bound)));
-            },
-            std::forward<OnMiss>(on_miss));
+        using bound_args_t = pat::base::binding_args_t<pattern_t,
+                                                       Subject>;
+        if constexpr (std::tuple_size_v<bound_args_t> == 0
+                      && !std::is_invocable_v<
+                          traits::case_handler_t<case_t>>) {
+          return eval_guarded_case(
+              current_case,
+              subject,
+              [&](auto &&) -> Result {
+                return static_cast<Result>(detail::invoke_callable(
+                    current_case.handler,
+                    pat::base::narrowed_subject<
+                        std::decay_t<pattern_t>,
+                        const std::remove_reference_t<Subject>
+                            &>::get(std::as_const(subject))));
+              },
+              std::forward<OnMiss>(on_miss));
+        }
+        else {
+          return eval_guarded_case(
+              current_case,
+              subject,
+              [&](auto &&bound) -> Result {
+                return static_cast<Result>(
+                    detail::invoke_handler_from_tuple(
+                        current_case.handler,
+                        std::forward<decltype(bound)>(bound)));
+              },
+              std::forward<OnMiss>(on_miss));
+        }
       }
       else if (case_matcher<case_t, Subject>::matches(current_case,
                                                       subject)) {
@@ -635,6 +686,25 @@ namespace ptn::core::common {
     template <std::size_t ActiveIndex, typename Subject>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     variant_known_alt_get(Subject &subject) {
+      // GCC/libstdc++ rejects `std::get_if(&tmp)` on a temporary in
+      // constant evaluation because `get_if` tests the pointer
+      // against null. Use `std::get` during constant evaluation and
+      // keep the unchecked `get_if` path at run time.
+#if defined(__cpp_lib_is_constant_evaluated)
+      if (std::is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#elif defined(__GNUC__) || defined(_MSC_VER)
+      if (__builtin_is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#elif defined(__has_builtin)
+#if __has_builtin(__builtin_is_constant_evaluated)
+      if (__builtin_is_constant_evaluated()) {
+        return std::get<ActiveIndex>(subject);
+      }
+#endif
+#endif
       auto *alt = std::get_if<ActiveIndex>(&subject);
 #if defined(__GNUC__) || defined(__clang__)
       if (alt == nullptr) {
@@ -687,9 +757,15 @@ namespace ptn::core::common {
           return eval_typed_case_or_else<Result>(
               current_case, subject, std::forward<OnMiss>(on_miss));
         }
+        else if constexpr (std::is_invocable_v<
+                               traits::case_handler_t<case_t>>) {
+          return static_cast<Result>(current_case.handler());
+        }
         else {
-          return invoke_typed_case_handler<Result>(current_case,
-                                                   subject);
+          return static_cast<Result>(detail::invoke_callable(
+              current_case.handler,
+              variant_known_alt_get<ActiveIndex>(
+                  std::as_const(subject))));
         }
       }
       else {
