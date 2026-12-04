@@ -2809,7 +2809,7 @@ a pack with an explicit result type.</p>
 <h3 id="pattern-handler"><code>pattern &gt;&gt; handler</code><a class="headerlink" href="#pattern-handler" title="Permanent link">&para;</a></h3>
 <p>This is the core case-expression form.</p>
 <div class="highlight"><pre><span></span><code><span class="n">lit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">42</span>
-<span class="n">$</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <span class="n">$</span><span class="p">(</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>Handler forms:</p>
@@ -2818,9 +2818,22 @@ a pack with an explicit result type.</p>
 <li><code>pattern &gt;&gt; callable</code></li>
 <li><code>pattern &gt;&gt; expression</code></li>
 </ul>
-<p>Bindings are determined entirely by the pattern. A callable handler
-that cannot take them but can be called with no arguments ignores
-them: <code>$ &gt;&gt; [] { return 1; }</code> is valid.</p>
+<p>Handler argument resolution:</p>
+<ul>
+<li>When a pattern binds values, the handler receives those bindings. A
+  callable handler that cannot take them but can be called with no
+  arguments ignores them: <code>$ &gt;&gt; [] { return 1; }</code> is valid.</li>
+<li>When a pattern binds nothing, a handler callable with no arguments is
+  called with none (this keeps value handlers, <code>[] { ... }</code>, <code>to&lt;T&gt;</code>,
+  and variadic handlers such as <code>[](auto &amp;&amp;...xs)</code> unchanged).
+  Otherwise, a handler callable with the pattern's narrowed value
+  receives it: the matched alternative for <code>is&lt;T&gt;</code> / <code>alt&lt;I&gt;</code> (also
+  with non-binding subpatterns such as <code>is&lt;Circle&gt;(has&lt;&amp;Circle::r&gt;)</code>),
+  and the subject itself for any other pattern (including combinators
+  such as <code>any(is&lt;A&gt;, is&lt;B&gt;)</code>). Generic lambdas follow the same rule.
+  Borrowed subjects pass a <code>const</code> reference; owned subjects pass an
+  rvalue reference.</li>
+</ul>
 <p>A value handler stores its value when the case is built and returns a
 copy each time the case is selected, because the case pack can be
 matched again. For integers, enums and string literals the copy is
@@ -2857,10 +2870,9 @@ binding.</p>
 <span class="p">);</span>
 </code></pre></div>
 <ul>
-<li><code>_</code> refers to the first bound value. Use <code>$ &gt;&gt; _</code> to return the
-  subject, or <code>$(is&lt;int&gt;) &gt;&gt; _ * 2</code> to compute from an alternative.
-  An expression needs bindings: <code>_ &gt;&gt; _ + 1</code> is invalid because the
-  wildcard on the left binds nothing.</li>
+<li><code>_</code> refers to the first bound value (or the narrowed value when the
+  pattern binds nothing, such as <code>is&lt;int&gt; &gt;&gt; (_ * 2)</code> or
+  <code>_ &gt;&gt; (_ + 1)</code>). Use <code>$ &gt;&gt; _</code> or <code>_ &gt;&gt; _</code> to return the subject.</li>
 <li>Member names resolve against the handler's pattern, including when
   it has guards. Reordering the listed members does not change what a
   name refers to. A member absent from the pattern is a compile error.</li>
@@ -3175,7 +3187,7 @@ Wrap it with <code>$(...)</code> to extract values.</p>
 <p>Type-based <code>std::variant</code> match.</p>
 <div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"int"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">$</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"str:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"other"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
@@ -3185,7 +3197,7 @@ Wrap it with <code>$(...)</code> to extract values.</p>
 <p>Index-based <code>std::variant</code> match.</p>
 <div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">  </span><span class="n">alt</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"first"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">$</span><span class="p">(</span><span class="n">alt</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">alt</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"second:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"other"</span>
@@ -3195,11 +3207,11 @@ Wrap it with <code>$(...)</code> to extract values.</p>
 <ul>
 <li><code>is&lt;T&gt;</code> requires <code>T</code> to appear exactly once.</li>
 <li><code>alt&lt;I&gt;</code> requires <code>I</code> to be in range.</li>
-<li>Use <code>$(...)</code> when you want the alternative value bound into the handler.
-  <code>$(is&lt;T&gt;)</code> and <code>$(alt&lt;I&gt;)</code> both bind the alternative, not the variant.
-  To bind the members of a struct alternative instead, put <code>$</code> on the
-  <code>has&lt;...&gt;</code>: <code>is&lt;T&gt;($(has&lt;...&gt;))</code>. See
-  <a href="#structured-binding-member-names">Structured-binding member names</a>.</li>
+<li>A handler taking one argument on <code>is&lt;T&gt;</code> or <code>alt&lt;I&gt;</code> receives the
+  matched alternative directly without <code>$(...)</code>. Use <code>$(is&lt;T&gt;)</code> or
+  <code>$(alt&lt;I&gt;)</code> when attaching a guard (<code>$(is&lt;int&gt;)[_ &gt; 0]</code>), or put <code>$</code>
+  on a nested <code>has&lt;...&gt;</code> to bind its members (<code>is&lt;T&gt;($(has&lt;...&gt;))</code>).
+  See <a href="#structured-binding-member-names">Structured-binding member names</a>.</li>
 <li><code>is&lt;T&gt;(p)</code> and <code>alt&lt;I&gt;(p)</code> also match the alternative against <code>p</code>. A plain
   value is treated as <code>lit(value)</code>: <code>is&lt;int&gt;(0)</code>, <code>alt&lt;1&gt;("hi")</code>.</li>
 </ul>

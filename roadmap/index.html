@@ -2395,6 +2395,7 @@ callable handler, already waits until its case is selected.</p>
 before including Patternia omits <code>$</code> completely and leaves <code>bnd</code> as the
 only spelling.</p>
 <h3 id="narrowed-values-for-non-binding-patterns">Narrowed values for non-binding patterns<a class="headerlink" href="#narrowed-values-for-non-binding-patterns" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented.</strong> See <a href="../api/#pattern-handler"><code>pattern &gt;&gt; handler</code></a>.</p>
 <p>When a pattern binds nothing, a handler can accept the narrowed value
 directly without wrapping the pattern in <code>$(...)</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
