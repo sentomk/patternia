@@ -2721,7 +2721,23 @@ flag-style enumerations with <code>_</code>.</p>
   for removal before v1.0. Guard expressions (<code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code>)
   already express runtime interval checks, and <code>range&lt;L, H&gt;</code> covers
   static intervals that participate in exhaustiveness.</li>
+<li>Member names through a tuple-like <code>has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
+  and <code>PTN_BIND</code> are deprecated in v0.10, once member subpatterns
+  ship, and scheduled for removal before v1.0. A name declared this
+  way picks its member by position, so writing <code>auto [y, x] = pt</code> or
+  reordering the members of <code>pt</code> swaps the names without a
+  diagnostic. <code>$</code> and <code>$[...]</code> in subpattern positions bind the slot
+  they are written in and need no block-scope declaration, so they
+  also work in <code>PTN_ON</code>:</li>
 </ul>
+<div class="highlight"><pre><span></span><code><span class="n">pt</span><span class="p">[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w">   </span><span class="c1">// deprecated</span>
+<span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">               </span><span class="c1">// subpattern literals</span>
+
+<span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w">                                  </span><span class="c1">// deprecated</span>
+<span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">}]</span><span class="w">  </span><span class="c1">// lambda guard</span>
+</code></pre></div>
+<p>An expression handler that combines several member names, such as
+  <code>$(pt) &gt;&gt; x * 10 + y</code>, becomes a lambda handler.</p>
 <hr />
 <h2 id="v011-performance-and-c26-reflection">v0.11 — Performance and C++26 reflection<a class="headerlink" href="#v011-performance-and-c26-reflection" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Planned</p>
@@ -2740,7 +2756,7 @@ flag-style enumerations with <code>_</code>.</p>
 <p>When the compiler supports C++26 static reflection, the same structural
 API accepts reflections in place of pointers to members:</p>
 <div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;^^</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">^^</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
-<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pt</span><span class="p">;</span>
+<span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 </code></pre></div>
 <p>Reflection mode also enables:</p>
 <ul>
@@ -2777,8 +2793,8 @@ whose single subpattern continues to match the whole alternative.</p>
 <li>API freeze, with a migration guide from 0.x.</li>
 <li>Removal of <code>rng(lo, hi, mode)</code> and its mode tags (deprecated in
   v0.10).</li>
-<li>Removal of the deprecated <code>PTN_BIND</code>, or a final decision to keep
-  it.</li>
+<li>Removal of <code>PTN_BIND</code> and of member names through a tuple-like
+  <code>has&lt;...&gt;</code> (deprecated in v0.10).</li>
 <li>Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
   C++17 configuration and macOS with Apple Clang.</li>
 <li>No benchmarked <code>std::variant</code> scenario slower than <code>std::visit</code>.</li>
