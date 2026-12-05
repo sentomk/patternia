@@ -692,6 +692,44 @@ Rules:
 
 ---
 
+## Predicate Pattern {#predicate-pattern}
+
+### `pred(f)` {#pred}
+
+Matches when `f(subject)` returns a value that converts to `true`. Use it for
+conditions that no other pattern expresses.
+
+```cpp
+constexpr auto even = pred([](int v) { return v % 2 == 0; });
+
+match(x) | on(
+  even >> "even",
+  _ >> "odd"
+);
+```
+
+Properties:
+
+- Non-binding. A handler that takes no arguments is called with none; a
+  handler that takes the value receives it, as for any non-binding pattern:
+  `even >> [](int v) { return v / 2; }`. Use `$(pred(f))` to bind the value
+  explicitly.
+- `f` is called during matching, with the value at the pattern's position:
+  the subject, or the alternative or member when `pred` is nested, as in
+  `is<Circle>(pred([](const Circle &c) { return c.r > 0; }))`.
+- `f` receives the value as a `const` lvalue, so it takes it by `const`
+  reference or by copy. This also holds for an owned subject
+  (`match(std::move(x))`): `pred` never moves from it, and a failed match
+  leaves it available for later cases.
+- Because `pred` is a pattern, it works where a guard cannot: inside `any`,
+  `all` and `neg` (`(even || 3)`, `!even`) and at nested positions.
+
+Prefer a guard when the condition reads naturally as an expression over `_`:
+`$[_ % 2 == 0]` and `pred([](int v) { return v % 2 == 0; })` match the same
+values, but the guard is a condition on the case and the `pred` is a pattern.
+
+---
+
 ## Pattern Combinators {#pattern-combinators}
 
 ### `any(ps...)`
@@ -844,6 +882,7 @@ below:
 - `_`, `rng`
 - `has`
 - `is`, `alt`
+- `pred`
 - `any`, `all`, `neg`
 - `PTN_ON` (macro)
 - `PTN_BIND` (deprecated compatibility macro)
