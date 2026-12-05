@@ -475,6 +475,25 @@ flag-style enumerations with `_`.
   for removal before v1.0. Guard expressions (`$[_ >= 0 && _ <= 10]`)
   already express runtime interval checks, and `range<L, H>` covers
   static intervals that participate in exhaustiveness.
+- Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
+  and `PTN_BIND` are deprecated in v0.10, once member subpatterns
+  ship, and scheduled for removal before v1.0. A name declared this
+  way picks its member by position, so writing `auto [y, x] = pt` or
+  reordering the members of `pt` swaps the names without a
+  diagnostic. `$` and `$[...]` in subpattern positions bind the slot
+  they are written in and need no block-scope declaration, so they
+  also work in `PTN_ON`:
+
+  ```cpp
+  pt[x == 0 && y == 0]   // deprecated
+  pt(0, 0)               // subpattern literals
+
+  $(pt)[x == y]                                  // deprecated
+  pt($, $)[[](int x, int y) { return x == y; }]  // lambda guard
+  ```
+
+  An expression handler that combines several member names, such as
+  `$(pt) >> x * 10 + y`, becomes a lambda handler.
 
 ---
 
@@ -501,7 +520,7 @@ API accepts reflections in place of pointers to members:
 
 ```cpp
 constexpr auto pt = has<^^Point::x, ^^Point::y>;
-auto [x, y] = pt;
+match(p) | on(pt($, 0) >> [](int x) { return x; }, _ >> 0);
 ```
 
 Reflection mode also enables:
@@ -548,8 +567,8 @@ whose single subpattern continues to match the whole alternative.
 - API freeze, with a migration guide from 0.x.
 - Removal of `rng(lo, hi, mode)` and its mode tags (deprecated in
   v0.10).
-- Removal of the deprecated `PTN_BIND`, or a final decision to keep
-  it.
+- Removal of `PTN_BIND` and of member names through a tuple-like
+  `has<...>` (deprecated in v0.10).
 - Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
   C++17 configuration and macOS with Apple Clang.
 - No benchmarked `std::variant` scenario slower than `std::visit`.
