@@ -1292,6 +1292,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#predicate-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predicate Pattern
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Predicate Pattern">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pred" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pred(f)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pattern-combinators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2535,6 +2563,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#predicate-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predicate Pattern
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Predicate Pattern">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pred" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pred(f)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pattern-combinators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3216,6 +3272,37 @@ Wrap it with <code>$(...)</code> to extract values.</p>
   value is treated as <code>lit(value)</code>: <code>is&lt;int&gt;(0)</code>, <code>alt&lt;1&gt;("hi")</code>.</li>
 </ul>
 <hr />
+<h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
+<h3 id="pred"><code>pred(f)</code><a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
+<p>Matches when <code>f(subject)</code> returns a value that converts to <code>true</code>. Use it for
+conditions that no other pattern expresses.</p>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">even</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="p">([](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+
+<span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">even</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"even"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"odd"</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>Properties:</p>
+<ul>
+<li>Non-binding. A handler that takes no arguments is called with none; a
+  handler that takes the value receives it, as for any non-binding pattern:
+  <code>even &gt;&gt; [](int v) { return v / 2; }</code>. Use <code>$(pred(f))</code> to bind the value
+  explicitly.</li>
+<li><code>f</code> is called during matching, with the value at the pattern's position:
+  the subject, or the alternative or member when <code>pred</code> is nested, as in
+  <code>is&lt;Circle&gt;(pred([](const Circle &amp;c) { return c.r &gt; 0; }))</code>.</li>
+<li><code>f</code> receives the value as a <code>const</code> lvalue, so it takes it by <code>const</code>
+  reference or by copy. This also holds for an owned subject
+  (<code>match(std::move(x))</code>): <code>pred</code> never moves from it, and a failed match
+  leaves it available for later cases.</li>
+<li>Because <code>pred</code> is a pattern, it works where a guard cannot: inside <code>any</code>,
+  <code>all</code> and <code>neg</code> (<code>(even || 3)</code>, <code>!even</code>) and at nested positions.</li>
+</ul>
+<p>Prefer a guard when the condition reads naturally as an expression over <code>_</code>:
+<code>$[_ % 2 == 0]</code> and <code>pred([](int v) { return v % 2 == 0; })</code> match the same
+values, but the guard is a condition on the case and the <code>pred</code> is a pattern.</p>
+<hr />
 <h2 id="pattern-combinators">Pattern Combinators<a class="headerlink" href="#pattern-combinators" title="Permanent link">&para;</a></h2>
 <h3 id="anyps"><code>any(ps...)</code><a class="headerlink" href="#anyps" title="Permanent link">&para;</a></h3>
 <p>Matches when at least one sub-pattern matches (OR semantics). Short-circuits
@@ -3334,6 +3421,7 @@ below:</p>
 <li><code>_</code>, <code>rng</code></li>
 <li><code>has</code></li>
 <li><code>is</code>, <code>alt</code></li>
+<li><code>pred</code></li>
 <li><code>any</code>, <code>all</code>, <code>neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
