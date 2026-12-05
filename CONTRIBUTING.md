@@ -175,8 +175,8 @@ release that can break code or change what it does bumps the minor.
   waits for the next minor release.
 - One new feature is enough to make a release minor. Do not ship
   features in a patch because the release is small.
-- Remove API in two steps: deprecate it in one minor release (with a
-  replacement and a migration note) and remove it in a later one.
+- Remove API in two steps: deprecate it in one minor release and
+  remove it in a later one. See [Deprecation](#deprecation).
 - From 1.0 on, the usual rules apply: breaking changes bump the major
   version, new API bumps the minor, fixes bump the patch.
 - The roadmap names planned releases by minor version (`v0.10`,
@@ -184,6 +184,31 @@ release that can break code or change what it does bumps the minor.
 
 Releases up to v0.9.7 predate this policy: several 0.9.x patch releases
 added features and v0.9.4 removed API. The policy applies from v0.10.0.
+
+### Deprecation
+
+Deprecated API must warn at compile time where it is used. Mark the
+declaration the user's code reaches with
+`[[deprecated("...")]]`: the function, the variable a macro
+declares, or the `get` overload behind a structured binding. The
+message follows this form:
+
+```text
+[Patternia.<name>]: deprecated in vX.Y, removed in vX.Z. Use <replacement> instead, e.g. <short example>.
+```
+
+- Name the release that removes the API. Use `v1.0` when removal is
+  planned for 1.0.
+- Give the replacement spelling. When no replacement exists, say so
+  and point to the documentation.
+- Mark the API as deprecated in `docs/api.md`, with the same removal
+  release and a before/after example, and list it in the release
+  notes.
+- Tests that still cover the deprecated API silence the warning for
+  their own target (`-Wno-deprecated-declarations`), so the warning
+  stays visible everywhere else. Add a test that the warning fires.
+- Introduce the replacement in the same release or earlier, never
+  later.
 
 ---
 
