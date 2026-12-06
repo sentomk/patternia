@@ -132,6 +132,9 @@ now has one job: selecting parts of a value to bind.
 
 ### Subpatterns on members
 
+**Implemented (experimental).** See
+[`has<...>(p...)`](api.md#has-subpatterns).
+
 `has<...>` takes one subpattern per listed member, including single
 members, so no separate projection pattern is needed:
 
@@ -151,6 +154,9 @@ version before their syntax is frozen.
 
 ### Subpattern bindings and inline guards
 
+**Implemented (experimental)** for member subpatterns. See
+[`has<...>(p...)`](api.md#has-subpatterns).
+
 `$` (or `bnd`) can appear at any subpattern position. Each `$` binds
 the value at its position, and handlers receive bindings from left to
 right.
@@ -164,10 +170,10 @@ constexpr auto pt    = has<&Point::x, &Point::y>;
 constexpr auto order = has<&Order::sku, &Order::qty, &Order::unit>;
 
 match(p) | on(
-  pt(0, 0)                                      >> "origin",
-  pt($[_ > 0], 0)                               >> "positive x axis",
-  pt($, $)[[](int x, int y) { return x == y; }] >> "diagonal",
-  _                                             >> "elsewhere"
+  pt(0, 0)                                        >> "origin",
+  pt($[_ > 0], 0)                                 >> "positive x axis",
+  pt($, $)[([](int x, int y) { return x == y; })] >> "diagonal",
+  _                                               >> "elsewhere"
 );
 
 match(e) | on(
@@ -493,7 +499,7 @@ flag-style enumerations with `_`.
   pt(0, 0)               // subpattern literals
 
   $(pt)[x == y]                                  // deprecated
-  pt($, $)[[](int x, int y) { return x == y; }]  // lambda guard
+  pt($, $)[([](int x, int y) { return x == y; })]  // lambda guard
   ```
 
   An expression handler that combines several member names, such as

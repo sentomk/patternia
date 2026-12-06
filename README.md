@@ -362,6 +362,7 @@ deprecated `PTN_BIND` in C++17. See
 | `$`, `$(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
 | `has<&T::m...>` | Structural pattern over the listed data members; tuple-like for named placeholders. |
+| `has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental in v0.10. |
 | `is<T>`, `alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `any`, `all`, `neg` | Pattern combinators (`\|\|`, `&&`, `!`). |
 | `static_on`, `PTN_ON` | Cached case packs. |
