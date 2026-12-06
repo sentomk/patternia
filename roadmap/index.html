@@ -2721,6 +2721,10 @@ flag-style enumerations with <code>_</code>.</p>
   for removal before v1.0. Guard expressions (<code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code>)
   already express runtime interval checks, and <code>range&lt;L, H&gt;</code> covers
   static intervals that participate in exhaustiveness.</li>
+<li><code>lit_ci(value)</code> is deprecated in v0.10 and scheduled for removal
+  before v1.0. Its ASCII-only case folding is a domain choice;
+  <code>pred(f)</code> with a comparison the caller writes expresses it and any
+  other folding rule.</li>
 <li>Member names through a tuple-like <code>has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
   and <code>PTN_BIND</code> are deprecated in v0.10, once member subpatterns
   ship, and scheduled for removal before v1.0. A name declared this
@@ -2793,6 +2797,7 @@ whose single subpattern continues to match the whole alternative.</p>
 <li>API freeze, with a migration guide from 0.x.</li>
 <li>Removal of <code>rng(lo, hi, mode)</code> and its mode tags (deprecated in
   v0.10).</li>
+<li>Removal of <code>lit_ci</code> (deprecated in v0.10).</li>
 <li>Removal of <code>PTN_BIND</code> and of member names through a tuple-like
   <code>has&lt;...&gt;</code> (deprecated in v0.10).</li>
 <li>Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
