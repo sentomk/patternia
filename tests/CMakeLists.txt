@@ -39,6 +39,7 @@ set(PTN_TEST_SOURCES
   tests_bnd.cpp
   tests_narrowed_handler.cpp
   tests_lit_ci_deprecated.cpp
+  tests_rng_deprecated.cpp
 )
 
 # Tests of deprecated API silence the deprecation warning for their
@@ -49,7 +50,10 @@ if(MSVC)
 else()
   set(_ptn_no_deprecation_warning -Wno-deprecated-declarations)
 endif()
-set_source_files_properties(tests_lit_ci_deprecated.cpp PROPERTIES
+set_source_files_properties(
+  tests_lit_ci_deprecated.cpp
+  tests_rng_deprecated.cpp
+  PROPERTIES
   COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
 
 add_executable(ptn_tests ${PTN_TEST_SOURCES})
@@ -222,6 +226,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/has_tuple_element_empty.cpp
   compile_fail/has_tuple_element_ignored.cpp
   compile_fail/lit_ci_deprecated.cpp
+  compile_fail/rng_deprecated.cpp
+  compile_fail/rng_mode_deprecated.cpp
 )
 
 if(CMAKE_CXX_STANDARD LESS 20)

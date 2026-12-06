@@ -408,8 +408,7 @@ namespace ptn::core::common {
     constexpr bool unary_guard_requires_one_binding = N == 1;
     static_assert(
         unary_guard_requires_one_binding,
-        "[Patternia.guard]: Unary guard predicates (_ / "
-        "rng / && / ||) "
+        "[Patternia.guard]: Unary guard predicates (_ / && / ||) "
         "require the pattern to bind exactly ONE value. "
         "For multi-value guards, name the members with `auto [x, y] "
         "= has<...>;` or use a callable predicate (lambda).");
