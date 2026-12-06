@@ -1198,10 +1198,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rnglo-hi-mode" class="md-nav__link">
+  <a href="#rnglo-hi-mode-deprecated" class="md-nav__link">
     <span class="md-ellipsis">
       
-        rng(lo, hi, mode)
+        rng(lo, hi, mode) (deprecated)
       
     </span>
   </a>
@@ -2469,10 +2469,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rnglo-hi-mode" class="md-nav__link">
+  <a href="#rnglo-hi-mode-deprecated" class="md-nav__link">
     <span class="md-ellipsis">
       
-        rng(lo, hi, mode)
+        rng(lo, hi, mode) (deprecated)
       
     </span>
   </a>
@@ -3213,11 +3213,44 @@ non-static data members:</p>
 <p>Declarations are valid at namespace or block scope. Their static storage
 duration allows block-scope names inside <code>PTN_ON</code> even in C++17. A misspelled
 member name fails at the <code>PTN_BIND</code> line.</p>
-<h3 id="rnglo-hi-mode"><code>rng(lo, hi, mode)</code><a class="headerlink" href="#rnglo-hi-mode" title="Permanent link">&para;</a></h3>
-<p>Range helper for single-bound-value guards.</p>
-<div class="highlight"><pre><span></span><code><span class="n">$</span><span class="p">[</span><span class="n">rng</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)]</span>
-<span class="n">$</span><span class="p">[</span><span class="n">rng</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">pat</span><span class="o">::</span><span class="n">mod</span><span class="o">::</span><span class="n">open</span><span class="p">)]</span>
-</code></pre></div>
+<h3 id="rnglo-hi-mode-deprecated"><code>rng(lo, hi, mode)</code> (deprecated)<a class="headerlink" href="#rnglo-hi-mode-deprecated" title="Permanent link">&para;</a></h3>
+<p>Deprecated in v0.10, removed in v1.0, together with its mode tags
+<code>pat::mod::closed</code>, <code>open</code>, <code>open_closed</code> and <code>closed_open</code>. Using any of them
+warns at compile time.</p>
+<p><code>rng</code> was a range helper for single-bound-value guards. Write the comparison
+as a guard expression instead:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$[rng(0, 10)]</code></td>
+<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code></td>
+</tr>
+<tr>
+<td><code>$[rng(0, 10, pat::mod::open)]</code></td>
+<td><code>$[_ &gt; 0 &amp;&amp; _ &lt; 10]</code></td>
+</tr>
+<tr>
+<td><code>$[rng(0, 10, pat::mod::open_closed)]</code></td>
+<td><code>$[_ &gt; 0 &amp;&amp; _ &lt;= 10]</code></td>
+</tr>
+<tr>
+<td><code>$[rng(0, 10, pat::mod::closed_open)]</code></td>
+<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt; 10]</code></td>
+</tr>
+<tr>
+<td><code>$ &gt;&gt; rng(0, 10)</code></td>
+<td><code>$ &gt;&gt; (_ &gt;= 0 &amp;&amp; _ &lt;= 10)</code></td>
+</tr>
+</tbody>
+</table>
+<p>A guard does not count as coverage for exhaustiveness checking. For a static
+interval that does, the roadmap plans <code>range&lt;L, H&gt;</code>.</p>
 <p>Use callables for domain logic that does not read naturally as <code>_</code> or a short
 named-placeholder expression.</p>
 <h3 id="migration-from-positional-guard-apis">Migration from positional guard APIs<a class="headerlink" href="#migration-from-positional-guard-apis" title="Permanent link">&para;</a></h3>
@@ -3436,7 +3469,7 @@ below:</p>
 <li><code>to&lt;T&gt;</code>, <code>case | f</code></li>
 <li><code>lit</code>, <code>val</code>, <code>lit_ci</code> (deprecated)</li>
 <li><code>$</code>, <code>bnd</code></li>
-<li><code>_</code>, <code>rng</code></li>
+<li><code>_</code>, <code>rng</code> (deprecated)</li>
 <li><code>has</code></li>
 <li><code>is</code>, <code>alt</code></li>
 <li><code>pred</code></li>
