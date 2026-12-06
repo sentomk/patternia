@@ -167,13 +167,6 @@ TEST(ExpressionHandler, StructuralLogicalExpressions) {
                | on($(point) >> (px > 0 && py > 0), _ >> false));
 }
 
-TEST(ExpressionHandler, RangePredicatesUseBoundValue) {
-  int n = 4;
-  EXPECT_TRUE(match(n) | on($ >> rng(1, 5)));
-  n = 6;
-  EXPECT_FALSE(match(n) | on($ >> rng(1, 5)));
-}
-
 TEST(ExpressionHandler, VariantBindingAndFallback) {
   std::variant<int, std::string> value = 3;
   auto cases = on($(is<int>) >> _ * 2 + 1, _ >> -1);

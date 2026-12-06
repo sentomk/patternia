@@ -361,7 +361,6 @@ deprecated `PTN_BIND` in C++17. See
 | `lit(v)`, `val<V>` | Runtime and compile-time literals. A plain value inside a pattern means `lit(value)`. |
 | `$`, `$(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
-| `rng(lo, hi[, mode])` | Range guard helper. |
 | `has<&T::m...>` | Structural pattern over the listed data members; tuple-like for named placeholders. |
 | `is<T>`, `alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `any`, `all`, `neg` | Pattern combinators (`\|\|`, `&&`, `!`). |

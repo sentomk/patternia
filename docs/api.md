@@ -608,14 +608,25 @@ Declarations are valid at namespace or block scope. Their static storage
 duration allows block-scope names inside `PTN_ON` even in C++17. A misspelled
 member name fails at the `PTN_BIND` line.
 
-### `rng(lo, hi, mode)`
+### `rng(lo, hi, mode)` (deprecated)
 
-Range helper for single-bound-value guards.
+Deprecated in v0.10, removed in v1.0, together with its mode tags
+`pat::mod::closed`, `open`, `open_closed` and `closed_open`. Using any of them
+warns at compile time.
 
-```cpp
-$[rng(0, 10)]
-$[rng(0, 10, pat::mod::open)]
-```
+`rng` was a range helper for single-bound-value guards. Write the comparison
+as a guard expression instead:
+
+| Before | After |
+|---|---|
+| `$[rng(0, 10)]` | `$[_ >= 0 && _ <= 10]` |
+| `$[rng(0, 10, pat::mod::open)]` | `$[_ > 0 && _ < 10]` |
+| `$[rng(0, 10, pat::mod::open_closed)]` | `$[_ > 0 && _ <= 10]` |
+| `$[rng(0, 10, pat::mod::closed_open)]` | `$[_ >= 0 && _ < 10]` |
+| `$ >> rng(0, 10)` | `$ >> (_ >= 0 && _ <= 10)` |
+
+A guard does not count as coverage for exhaustiveness checking. For a static
+interval that does, the roadmap plans `range<L, H>`.
 
 Use callables for domain logic that does not read naturally as `_` or a short
 named-placeholder expression.
@@ -898,7 +909,7 @@ below:
 - `to<T>`, `case | f`
 - `lit`, `val`, `lit_ci` (deprecated)
 - `$`, `bnd`
-- `_`, `rng`
+- `_`, `rng` (deprecated)
 - `has`
 - `is`, `alt`
 - `pred`

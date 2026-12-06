@@ -30,12 +30,12 @@ match(x) | on(
 );
 ```
 
-Use `rng(...)` when a range reads better than two comparisons:
+Write a range as two comparisons joined with `&&`:
 
 ```cpp
 match(x) | on(
-  $[rng(0, 10)] >> "closed",
-  $[rng(0, 10, pat::mod::open)] >> "open",
+  $[_ >= 0 && _ <= 10] >> "closed",
+  $[_ > 0 && _ < 10] >> "open",
   _ >> "other"
 );
 ```

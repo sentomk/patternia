@@ -57,23 +57,6 @@ TEST(Guard, WildcardPatternKeepsItsValueTypeProperties) {
   static_assert(sizeof(wildcard_t) == 1);
 }
 
-TEST(Guard, RangeHelperModes) {
-  int boundary = 10;
-
-  int closed_result = ptn::match(boundary)
-                      | ptn::on(ptn::$[ptn::rng(0, 10)] >> 1,
-                                ptn::_ >> 0);
-
-  int open_result = ptn::match(boundary)
-                    | ptn::on(
-                        ptn::$[ptn::rng(0, 10, ptn::pat::mod::open)]
-                            >> 1,
-                        ptn::_ >> 0);
-
-  EXPECT_EQ(closed_result, 1);
-  EXPECT_EQ(open_result, 0);
-}
-
 TEST(Guard, NamedMultiValueExpressionPredicate) {
   Point point{3, 4};
 
@@ -190,16 +173,6 @@ TEST(GuardExpression, AllComparisonOperatorsOnMembers) {
                    >> 1,
                ptn::_ >> 0);
   EXPECT_EQ(r, 1);
-}
-
-TEST(Guard, HalfOpenRangeEndpointsAndOutsideValues) {
-  using namespace ptn::pat::mod;
-  auto left_open  = on($[rng(0, 10, open_closed)] >> 1, _ >> 0);
-  auto right_open = on($[rng(0, 10, closed_open)] >> 1, _ >> 0);
-  for (int value : {-1, 0, 1, 9, 10, 11}) {
-    EXPECT_EQ(match(value) | left_open, value > 0 && value <= 10);
-    EXPECT_EQ(match(value) | right_open, value >= 0 && value < 10);
-  }
 }
 
 TEST(Guard, ComposedGuardSkipsPredicateWhenInnerPatternRejects) {

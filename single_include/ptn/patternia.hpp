@@ -1600,8 +1600,7 @@ namespace ptn::core::common {
     constexpr bool unary_guard_requires_one_binding = N == 1;
     static_assert(
         unary_guard_requires_one_binding,
-        "[Patternia.guard]: Unary guard predicates (_ / "
-        "rng / && / ||) "
+        "[Patternia.guard]: Unary guard predicates (_ / && / ||) "
         "require the pattern to bind exactly ONE value. "
         "For multi-value guards, name the members with `auto [x, y] "
         "= has<...>;` or use a callable predicate (lambda).");
@@ -2763,10 +2762,26 @@ namespace ptn::pat::mod {
   struct open_closed_t {};
   struct closed_open_t {};
 
-  // Range mode constants.
-  inline constexpr closed_t      closed{};
-  inline constexpr open_t        open{};
+  // Range mode constants. Deprecated in v0.10 together with rng.
+  [[deprecated(
+      "[Patternia.rng]: range mode tags are deprecated in "
+      "v0.10, removed in v1.0, together with rng. Use a "
+      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
+  inline constexpr closed_t closed{};
+  [[deprecated(
+      "[Patternia.rng]: range mode tags are deprecated in "
+      "v0.10, removed in v1.0, together with rng. Use a "
+      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
+  inline constexpr open_t open{};
+  [[deprecated(
+      "[Patternia.rng]: range mode tags are deprecated in "
+      "v0.10, removed in v1.0, together with rng. Use a "
+      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr open_closed_t open_closed{};
+  [[deprecated(
+      "[Patternia.rng]: range mode tags are deprecated in "
+      "v0.10, removed in v1.0, together with rng. Use a "
+      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr closed_open_t closed_open{};
 
   // Range predicate for interval checking.
@@ -2793,7 +2808,12 @@ namespace ptn::pat::mod {
   };
 
   // Creates closed range predicate [lo, hi].
+  // Deprecated in v0.10.
   template <typename T>
+  [[deprecated(
+      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "Use a guard expression instead, e.g. $[_ >= lo && _ <= "
+      "hi].")]]
   constexpr auto rng(T lo, T hi) {
     return range_predicate<std::decay_t<T>>{{},
                                             std::forward<T>(lo),
@@ -2802,7 +2822,11 @@ namespace ptn::pat::mod {
   }
 
   // Creates open range predicate (lo, hi).
+  // Deprecated in v0.10.
   template <typename T>
+  [[deprecated(
+      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "Use a guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, open_t) {
     return range_predicate<std::decay_t<T>>{{},
                                             std::forward<T>(lo),
@@ -2811,7 +2835,11 @@ namespace ptn::pat::mod {
   }
 
   // Creates open-closed range predicate (lo, hi].
+  // Deprecated in v0.10.
   template <typename T>
+  [[deprecated(
+      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "Use a guard expression instead, e.g. $[_ > lo && _ <= hi].")]]
   constexpr auto rng(T lo, T hi, open_closed_t) {
     return range_predicate<std::decay_t<T>>{{},
                                             std::forward<T>(lo),
@@ -2820,7 +2848,11 @@ namespace ptn::pat::mod {
   }
 
   // Creates closed-open range predicate [lo, hi).
+  // Deprecated in v0.10.
   template <typename T>
+  [[deprecated(
+      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "Use a guard expression instead, e.g. $[_ >= lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, closed_open_t) {
     return range_predicate<std::decay_t<T>>{{},
                                             std::forward<T>(lo),
