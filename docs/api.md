@@ -382,13 +382,32 @@ match(x) | on(
 );
 ```
 
-### `lit_ci(value)`
+### `lit_ci(value)` (deprecated)
 
-Runtime ASCII case-insensitive string match.
+Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+
+Runtime ASCII case-insensitive string match. It folds only `A`-`Z`, which
+is rarely the comparison a program needs for text, so the comparison is left
+to the caller. Use [`pred(f)`](#pred) with your own comparison instead:
 
 ```cpp
+// Before
 match(s) | on(
   lit_ci("hello") >> 1,
+  _ >> 0
+);
+
+// After
+bool iequals(std::string_view a, std::string_view b) {
+  return a.size() == b.size()
+      && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+           return std::tolower(static_cast<unsigned char>(x))
+               == std::tolower(static_cast<unsigned char>(y));
+         });
+}
+
+match(s) | on(
+  pred([](std::string_view v) { return iequals(v, "hello"); }) >> 1,
   _ >> 0
 );
 ```
@@ -877,7 +896,7 @@ below:
 - `match`
 - `on`, `on<R>`
 - `to<T>`, `case | f`
-- `lit`, `val`, `lit_ci`
+- `lit`, `val`, `lit_ci` (deprecated)
 - `$`, `bnd`
 - `_`, `rng`
 - `has`

@@ -475,6 +475,10 @@ flag-style enumerations with `_`.
   for removal before v1.0. Guard expressions (`$[_ >= 0 && _ <= 10]`)
   already express runtime interval checks, and `range<L, H>` covers
   static intervals that participate in exhaustiveness.
+- `lit_ci(value)` is deprecated in v0.10 and scheduled for removal
+  before v1.0. Its ASCII-only case folding is a domain choice;
+  `pred(f)` with a comparison the caller writes expresses it and any
+  other folding rule.
 - Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
   and `PTN_BIND` are deprecated in v0.10, once member subpatterns
   ship, and scheduled for removal before v1.0. A name declared this
@@ -567,6 +571,7 @@ whose single subpattern continues to match the whole alternative.
 - API freeze, with a migration guide from 0.x.
 - Removal of `rng(lo, hi, mode)` and its mode tags (deprecated in
   v0.10).
+- Removal of `lit_ci` (deprecated in v0.10).
 - Removal of `PTN_BIND` and of member names through a tuple-like
   `has<...>` (deprecated in v0.10).
 - Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC

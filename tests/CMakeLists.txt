@@ -38,7 +38,19 @@ set(PTN_TEST_SOURCES
   tests_header_first.cpp
   tests_bnd.cpp
   tests_narrowed_handler.cpp
+  tests_lit_ci_deprecated.cpp
 )
+
+# Tests of deprecated API silence the deprecation warning for their
+# own file only, so it stays visible everywhere else. A source file
+# property applies to every target built from the file.
+if(MSVC)
+  set(_ptn_no_deprecation_warning /wd4996)
+else()
+  set(_ptn_no_deprecation_warning -Wno-deprecated-declarations)
+endif()
+set_source_files_properties(tests_lit_ci_deprecated.cpp PROPERTIES
+  COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
 
 add_executable(ptn_tests ${PTN_TEST_SOURCES})
 
@@ -209,6 +221,7 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/has_tuple_element_out_of_range.cpp
   compile_fail/has_tuple_element_empty.cpp
   compile_fail/has_tuple_element_ignored.cpp
+  compile_fail/lit_ci_deprecated.cpp
 )
 
 if(CMAKE_CXX_STANDARD LESS 20)

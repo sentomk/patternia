@@ -203,14 +203,6 @@ TEST(LiteralPattern, LitPtnOnMacroSelectsDenseCases) {
   EXPECT_EQ(other_result, 0);
 }
 
-TEST(LiteralPattern, LitCiMatchesAsciiCaseInsensitive) {
-  std::string s      = "HeLLo";
-  int         result = ptn::match(s)
-               | ptn::on(ptn::lit_ci("hello") >> 1, ptn::_ >> 0);
-
-  EXPECT_EQ(result, 1);
-}
-
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
     || __cplusplus >= 202002L
 TEST(LiteralPattern, ValSupportsFloatingPointInCpp20) {
@@ -221,49 +213,6 @@ TEST(LiteralPattern, ValSupportsFloatingPointInCpp20) {
   EXPECT_EQ(hit, 7);
 }
 #endif
-
-// --- lit_ci branch coverage: non-letter chars, size mismatch,
-// and the generic convertible-to-string_view comparison path. ---
-
-TEST(LiteralPattern, LitCiNonLetterCharacters) {
-  // Exercises tolower_ascii's non-letter branch (digits/symbols).
-  std::string s = "ABC-123_XYZ";
-  auto        r = ptn::match(s)
-           | ptn::on(ptn::lit_ci("abc-123_xyz") >> 1, ptn::_ >> 0);
-  EXPECT_EQ(r, 1);
-}
-
-TEST(LiteralPattern, LitCiSizeMismatch) {
-  // Different lengths hit the early-return false in iequal_ascii.
-  std::string s = "ab";
-  auto        r = ptn::match(s)
-           | ptn::on(ptn::lit_ci("abc") >> 1, ptn::_ >> 0);
-  EXPECT_EQ(r, 0);
-}
-
-TEST(LiteralPattern, LitCiAgainstStringViewSubject) {
-  // Subject as std::string_view exercises the comparison through
-  // the string_view overload.
-  std::string_view s = "HeLLo";
-  auto             r = ptn::match(s)
-           | ptn::on(ptn::lit_ci("hello") >> 1, ptn::_ >> 0);
-  EXPECT_EQ(r, 1);
-}
-
-TEST(LiteralPattern, LitCiCharLiteralSubject) {
-  // const char* subject forces the templated convertible overload
-  // of iequal_ascii::operator().
-  const char *s = "World";
-  auto        r = ptn::match(s)
-           | ptn::on(ptn::lit_ci("WORLD") >> 1, ptn::_ >> 0);
-  EXPECT_EQ(r, 1);
-}
-
-TEST(LiteralPattern, LitCiRejectsSameLengthMismatch) {
-  for (std::string value : {"xBC", "AxC", "ABx"}) {
-    EXPECT_EQ(match(value) | on(lit_ci("abc") >> 1, _ >> 0), 0);
-  }
-}
 
 TEST(LiteralPattern,
      DenseIndexTableKeepsFirstDuplicateAndEmptySlots) {

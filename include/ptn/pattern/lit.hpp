@@ -3,9 +3,10 @@
 // Public API and implementation for literal value patterns (`lit()`,
 // `val<>`, and `lit_ci()`).
 //
-// This file provides factory functions to create patterns that match against
-// specific literal values. It includes both public API and internal
-// implementation details, keeping the module self-contained.
+// This file provides factory functions to create patterns that match
+// against specific literal values. It includes both public API and
+// internal implementation details, keeping the module
+// self-contained.
 
 #include <functional>
 #include <string_view>
@@ -24,8 +25,8 @@ namespace ptn::pat {
     // Selects internal storage type for value-like runtime patterns.
     template <typename V>
     using literal_store_t = std::conditional_t<
-        std::is_array_v<std::remove_reference_t<V>> ||
-            std::is_same_v<std::decay_t<V>, const char *>,
+        std::is_array_v<std::remove_reference_t<V>>
+            || std::is_same_v<std::decay_t<V>, const char *>,
         std::string_view,
         std::decay_t<V>>;
 
@@ -45,8 +46,8 @@ namespace ptn::pat {
         return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
       }
 
-      constexpr bool
-      operator()(std::string_view a, std::string_view b) const noexcept {
+      constexpr bool operator()(std::string_view a,
+                                std::string_view b) const noexcept {
         if (a.size() != b.size()) {
           return false;
         }
@@ -58,25 +59,28 @@ namespace ptn::pat {
         return true;
       }
 
-      template <
-          typename A,
-          typename B,
-          typename = std::enable_if_t<
-              std::is_convertible_v<A, std::string_view> &&
-              std::is_convertible_v<B, std::string_view>>>
-      constexpr bool operator()(A const &a, B const &b) const noexcept {
+      template <typename A,
+                typename B,
+                typename = std::enable_if_t<
+                    std::is_convertible_v<A, std::string_view>
+                    && std::is_convertible_v<B, std::string_view>>>
+      constexpr bool operator()(A const &a,
+                                B const &b) const noexcept {
         return (*this)(std::string_view(a), std::string_view(b));
       }
     };
 
-    // A pattern that matches a subject by comparing it with a stored value.
+    // A pattern that matches a subject by comparing it with a stored
+    // value.
     template <typename V, typename Cmp = std::equal_to<>>
-    struct literal_pattern : base::pattern_base<literal_pattern<V, Cmp>> {
+    struct literal_pattern
+        : base::pattern_base<literal_pattern<V, Cmp>> {
       using store_t = detail::literal_store_t<V>;
 
       store_t v;
 
-#if defined(__cpp_no_unique_address) && __cpp_no_unique_address >= 201803L
+#if defined(__cpp_no_unique_address)                                \
+    && __cpp_no_unique_address >= 201803L
       [[no_unique_address]] Cmp cmp{};
 #else
       Cmp cmp{};
@@ -87,7 +91,8 @@ namespace ptn::pat {
       }
 
       template <typename X>
-      constexpr bool match(X const &x) const noexcept(noexcept(cmp(x, v))) {
+      constexpr bool match(X const &x) const
+          noexcept(noexcept(cmp(x, v))) {
         return cmp(x, v);
       }
 
@@ -106,7 +111,8 @@ namespace ptn::pat {
 
       inline static constexpr store_t value = value_traits::value;
 
-#if defined(__cpp_no_unique_address) && __cpp_no_unique_address >= 201803L
+#if defined(__cpp_no_unique_address)                                \
+    && __cpp_no_unique_address >= 201803L
       [[no_unique_address]] Cmp cmp{};
 #else
       Cmp cmp{};
@@ -117,8 +123,8 @@ namespace ptn::pat {
       }
 
       template <typename X>
-      constexpr bool match(X const &x) const noexcept(
-          noexcept(cmp(x, value))) {
+      constexpr bool match(X const &x) const
+          noexcept(noexcept(cmp(x, value))) {
         return cmp(x, value);
       }
 
@@ -137,18 +143,26 @@ namespace ptn::pat {
     using store_t = detail::literal_store_t<V>;
     ptn::core::common::static_assert_literal_store_type<store_t>();
 
-    return detail::literal_pattern<store_t>(store_t(std::forward<V>(v)));
+    return detail::literal_pattern<store_t>(
+        store_t(std::forward<V>(v)));
   }
 
   template <auto V>
   inline constexpr auto val = [] {
-    using store_t =
-        typename detail::static_literal_value_traits<V>::store_t;
+    using store_t = typename detail::static_literal_value_traits<
+        V>::store_t;
     ptn::core::common::static_assert_literal_store_type<store_t>();
     return detail::static_literal_pattern<V>{};
   }();
 
+  // Deprecated in v0.10: ASCII-only case folding is a domain choice
+  // that `pred` lets the caller make explicitly.
   template <typename V>
+  [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
+               "v1.0. Use "
+               "pred with your own comparison instead, e.g. "
+               "pred([](std::string_view s) { return iequals(s, "
+               "\"hello\"); }).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
     ptn::core::common::static_assert_literal_store_type<store_t>();
@@ -164,13 +178,15 @@ namespace ptn::pat {
 namespace ptn::pat::base {
 
   template <typename V, typename Cmp, typename Subject>
-  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>, Subject> {
+  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>,
+                      Subject> {
     using type = std::tuple<>;
   };
 
   template <auto V, typename Cmp, typename Subject>
-  struct binding_args<ptn::pat::detail::static_literal_pattern<V, Cmp>,
-                      Subject> {
+  struct binding_args<
+      ptn::pat::detail::static_literal_pattern<V, Cmp>,
+      Subject> {
     using type = std::tuple<>;
   };
 
