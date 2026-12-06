@@ -225,15 +225,6 @@ TEST(CombinatorPattern, NestedAnyMissOuterAllHit) {
   EXPECT_EQ(result, 0);
 }
 
-TEST(CombinatorPattern, AnyWithLitCi) {
-  std::string s      = "HeLLo";
-  int         result = match(s)
-               | on(any(lit_ci("hello"), lit_ci("world")) >> 1,
-                    _ >> 0);
-
-  EXPECT_EQ(result, 1);
-}
-
 TEST(CombinatorPattern, AnyReusedAcrossMatches) {
   auto pattern = any(val<1>, val<2>, val<3>);
 

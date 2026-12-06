@@ -152,8 +152,8 @@ int operand_count(int opcode) {
 
 bool is_greeting(const std::string &s) {
   return match(s) | on(
-    lit_ci("hello") >> true,   // ASCII case-insensitive
-    _               >> false
+    lit("hello") >> true,   // runtime literal
+    _            >> false
   );
 }
 ```
@@ -358,7 +358,7 @@ deprecated `PTN_BIND` in C++17. See
 | `on(cases...)` | Ordered case list. The last case must be `_` or an unguarded `$`. |
 | `pattern >> handler` | One case. The handler is a value, a callable, or an expression over the bound values. |
 | `_` | Wildcard and fallback; inside guards and expression handlers, the first bound value. |
-| `lit(v)`, `val<V>`, `lit_ci(s)` | Runtime, compile-time and ASCII case-insensitive literals. A plain value inside a pattern means `lit(value)`. |
+| `lit(v)`, `val<V>` | Runtime and compile-time literals. A plain value inside a pattern means `lit(value)`. |
 | `$`, `$(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
 | `rng(lo, hi[, mode])` | Range guard helper. |
