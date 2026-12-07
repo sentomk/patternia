@@ -139,7 +139,7 @@ subject. Coverage is checked at compile time for:
 |---|---|
 | `std::variant<Ts...>` | every alternative: `is<T>` or `alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
 | `bool` | `val<true>` and `val<false>` |
-| `std::optional<T>` or a supported pointer | `none` and either `some` or `some(p)` with a total subpattern |
+| `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
 | any subject | a last case that matches every value, such as `_`, `$` or `has<...>(_, _)` |
 
 ```cpp
@@ -235,7 +235,7 @@ Handler argument resolution:
   Otherwise, a handler callable with the pattern's narrowed value
   receives it: the matched alternative for `is<T>` / `alt<I>` (also
   with non-binding subpatterns such as `is<Circle>(has<&Circle::r>)`),
-  the contained value or pointee for `some`,
+  the contained value or pointee for `ptn::some`,
   and the subject itself for any other pattern (including combinators
   such as `any(is<A>, is<B>)`). Generic lambdas follow the same rule.
   Borrowed subjects pass a `const` reference; owned subjects pass an
@@ -498,19 +498,19 @@ Binding rules:
 - Handler parameters follow binding order.
 - Patterns that do not bind produce zero-argument handlers.
 
-### `bnd` and `PTN_NO_DOLLAR` {#bnd}
+### `ptn::bnd` and `PTN_NO_DOLLAR` {#bnd}
 
-`bnd` is the same binding pattern as `$`, spelled in standard C++:
-`bnd >> h`, `bnd[g]` and `bnd(p)` mean exactly what `$ >> h`, `$[g]`
-and `$(p)` mean, and an unguarded `bnd` ends a case list like `$`.
+`ptn::bnd` is the same binding pattern as `$`, spelled in standard C++:
+`ptn::bnd >> h`, `ptn::bnd[g]` and `ptn::bnd(p)` mean exactly what `$ >> h`, `$[g]`
+and `$(p)` mean, and an unguarded `ptn::bnd` ends a case list like `$`.
 
 ```cpp
 std::variant<int, double> v = 2.5;
 
-match(v) | on(
-  bnd(is<int>)[_ > 0] >> [](int i) { return i; },
-  bnd(is<double>)     >> [](double d) { return static_cast<int>(d); },
-  _                   >> 0
+ptn::match(v) | ptn::on(
+  ptn::bnd(ptn::is<int>)[ptn::_ > 0] >> [](int i) { return i; },
+  ptn::bnd(ptn::is<double>) >> [](double d) { return static_cast<int>(d); },
+  ptn::_ >> 0
 );
 ```
 
@@ -521,7 +521,7 @@ and `-fno-dollars-in-identifiers` rejects it on GCC and Clang. The
 warning is raised in your code, so Patternia cannot silence it.
 
 For such builds, define `PTN_NO_DOLLAR` before including Patternia,
-for example with `-DPTN_NO_DOLLAR`, and write `bnd`. The headers then
+for example with `-DPTN_NO_DOLLAR`, and write `ptn::bnd`. The headers then
 declare no `$` identifier.
 
 ```cmake
@@ -697,7 +697,7 @@ match(p) | on(
 );
 ```
 
-`$` (or `bnd`) at a subpattern position binds the member there. Handlers
+`$` (or `ptn::bnd`) at a subpattern position binds the member there. Handlers
 receive the bindings left to right, in the order they are written. A
 condition on one member attaches at its slot as `$[...]`; a guard that
 combines several bindings is a lambda:
@@ -797,32 +797,31 @@ Rules:
 
 ## Optional and pointer matching {#some-none}
 
-`none` matches an empty optional or a null pointer. `some` matches the
-present state. `some(p)` also matches the contained value against `p`
+`ptn::none` matches an empty optional or a null pointer. `ptn::some` matches the
+present state. `ptn::some(p)` also matches the contained value against `p`
 and forwards its bindings. A plain value in that position is a literal.
 
 ```cpp
 int classify(const std::optional<int> &value) {
-  using namespace ptn;
-  return match(value) | on(
-    some(0)        >> 0,
-    some($[_ < 0]) >> -1,
-    some           >> [](int n) { return n; },
-    none           >> -2
+  return ptn::match(value) | ptn::on(
+    ptn::some(0)                       >> 0,
+    ptn::some(ptn::bnd[ptn::_ < 0])    >> -1,
+    ptn::some                          >> [](int n) { return n; },
+    ptn::none                          >> -2
   );
 }
 ```
 
 The two states cover the whole subject. A guarded or partial case such
-as `some(0)` can reject a present value, so it still needs another
+as `ptn::some(0)` can reject a present value, so it still needs another
 case for that state. An engaged `std::optional<int *>` containing a
-null pointer matches `some(none)`.
+null pointer matches `ptn::some(ptn::none)`.
 
 Supported subjects are `std::optional<T>`, raw object pointers, and
 single-object `std::unique_ptr` and `std::shared_ptr`. A borrowed
 optional exposes its value by const reference. Matching an owned
 optional lets the selected handler move its value, including through
-`some($)`. All supported pointers expose their pointee by const
+`ptn::some(ptn::bnd)`. All supported pointers expose their pointee by const
 reference, including when the pointer itself is passed as an rvalue.
 
 ---
@@ -1009,23 +1008,23 @@ reference.
 The public surface is available through `namespace ptn`, plus the macros listed
 below:
 
-- `match`
-- `on`, `on<R>`
-- `to<T>`, `case | f`
-- `lit`, `val`, `lit_ci` (deprecated)
-- `$`, `bnd`
-- `_`, `rng` (deprecated)
-- `has` (structured-binding member names deprecated)
-- `is`, `alt`
-- `some`, `none`
-- `pred`
-- `any`, `all`, `neg`
+- `ptn::match`
+- `ptn::on`, `ptn::on<R>`
+- `ptn::to<T>`, `case | f`
+- `ptn::lit`, `ptn::val`, `ptn::lit_ci` (deprecated)
+- `ptn::$`, `ptn::bnd`
+- `ptn::_`, `ptn::rng` (deprecated)
+- `ptn::has` (structured-binding member names deprecated)
+- `ptn::is`, `ptn::alt`
+- `ptn::some`, `ptn::none`
+- `ptn::pred`
+- `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)
 - `PTN_BIND` (deprecated compatibility macro)
 
 Configuration switch, defined by the user before including Patternia:
 
-- `PTN_NO_DOLLAR`: leave out `$`; see [`bnd`](#bnd).
+- `PTN_NO_DOLLAR`: leave out `$`; see [`ptn::bnd`](#bnd).
 
 ---
 
