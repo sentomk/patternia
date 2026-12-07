@@ -74,9 +74,9 @@ code as a hand-written `switch`.
 - **Owning matches**: `match(std::move(x))` moves the subject into the
   match. Patterns and guards only look at it; the selected handler can
   take it over, so move-only types such as `std::unique_ptr` work.
-- **Compile-time checks**: a missing fallback, unreachable cases,
-  out-of-range `has<...>` indices, invalid member names and malformed
-  cases are diagnosed at compile time.
+- **Compile-time checks**: a missing fallback or variant alternative,
+  unreachable cases, out-of-range `has<...>` indices, invalid member
+  names and malformed cases are diagnosed at compile time.
 - **Costs what hand-written code costs**: no RTTI, no virtual dispatch,
   no heap allocation. Literal and variant matches compile to a `switch`
   on GCC and Clang, and a codegen check in CI keeps them that way.
@@ -355,7 +355,7 @@ deprecated `PTN_BIND` in C++17. See
 | Construct | Meaning |
 |---|---|
 | `match(subject)` | Starts a match. An lvalue subject is borrowed; an rvalue is moved in and owned. |
-| `on(cases...)` | Ordered case list. The last case must be `_` or an unguarded `$`. |
+| `on(cases...)` | Ordered case list. It must cover every value: end with `_` or an unguarded `$`, or cover every alternative of a variant or both `bool` values. |
 | `pattern >> handler` | One case. The handler is a value, a callable, or an expression over the bound values. |
 | `_` | Wildcard and fallback; inside guards and expression handlers, the first bound value. |
 | `lit(v)`, `val<V>` | Runtime and compile-time literals. A plain value inside a pattern means `lit(value)`. |

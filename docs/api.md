@@ -118,7 +118,10 @@ match(x) | on(
 
 Rules:
 
-- The last case must be `_`, `$` or `$()` without a guard.
+- The cases must cover every value of the subject. The last case can be
+  `_`, `$` or `$()` without a guard, or any case that matches every value;
+  see [Exhaustive matches](#exhaustive-matches) for the subjects whose
+  coverage is checked without one.
 - Each entry must be a `pattern >> handler` case expression.
 - Unreachable wildcard/alt ordering errors are diagnosed at compile time.
 
@@ -126,6 +129,45 @@ With two integer operands, `0 >> 1` is C++'s built-in bit shift,
 not a case expression. `on(...)` rejects its result and suggests
 `lit(0) >> 1`. Use `lit(0) >> func` for a function-pointer handler
 as well: C++ rejects `0 >> func` before Patternia can validate it.
+
+### Exhaustive matches {#exhaustive-matches}
+
+A match needs no trailing `_` when its cases cover every value of the
+subject. Coverage is checked at compile time for:
+
+| Subject | Covered when the cases include |
+|---|---|
+| `std::variant<Ts...>` | every alternative: `is<T>` or `alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
+| `bool` | `val<true>` and `val<false>` |
+| any subject | a last case that matches every value, such as `_`, `$` or `has<...>(_, _)` |
+
+```cpp
+using Shape = std::variant<Circle, Square, Triangle>;
+
+double area(const Shape &s) {
+  return match(s) | on(
+    is<Circle>                  >> [](const Circle &c) { return c.area(); },
+    (is<Square> || is<Triangle>) >> 0.0
+  );   // complete: no `_` needed
+}
+```
+
+- `any(...)` and `||` cover the union of their operands.
+- A case with a guard never counts, and neither does a subpattern that
+  can fail at run time, such as `lit(...)`, `pred(...)` or a plain value:
+  `is<Point>(has<&Point::x>(0))` does not cover `Point`.
+- An incomplete list does not compile. The diagnostic names what is
+  missing as template arguments of `ptn::exhaustiveness::missing_case`,
+  for example `missing_case<alternative<2, Triangle>>` or
+  `missing_case<value<false>>`.
+- A trailing `_` or `$` after a complete list stays allowed.
+- A variant that is `valueless_by_exception()` matches no case. A match
+  without a fallback then throws `std::bad_variant_access`, as
+  `std::visit` does, or calls `std::abort` when exceptions are disabled.
+  A match with `_` sends it to `_`.
+
+Other subjects, such as integers, enumerations and strings, still need a
+fallback.
 
 ### `on<R>(case1, case2, ...)` {#on-result}
 

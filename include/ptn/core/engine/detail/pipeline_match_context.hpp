@@ -14,6 +14,7 @@
 #include "ptn/core/common/diagnostics.hpp"
 #include "ptn/core/common/inline.hpp"
 #include "ptn/core/common/owned_eval.hpp"
+#include "ptn/core/common/exhaustiveness.hpp"
 #include "ptn/core/dsl/detail/case_expr_impl.hpp"
 #include "ptn/core/engine/detail/match_impl.hpp"
 
@@ -201,13 +202,31 @@ namespace ptn::core::engine::detail {
               traits::case_pattern_t<last_case>>;
         }
       }();
-      static_assert(
-          has_pattern_fallback_in_on || ends_with_binding_fallback,
-          "[Patternia.on]: missing fallback. "
-          "Tip: add '_ >> handler' or '$ >> handler' "
-          "as the last case (without a guard).");
+      using decayed_subject = ptn::meta::remove_cvref_t<
+          subject_type>;
+      using coverage_t = core::common::detail::coverage::
+          case_list<decayed_subject, Cases...>;
+      constexpr bool checkable = core::common::detail::coverage::
+                                     is_checkable_v<decayed_subject>
+                                 && coverage_t::analysable;
+      constexpr bool complete = has_pattern_fallback_in_on
+                                || ends_with_binding_fallback
+                                || coverage_t::complete;
+      static_assert(complete || checkable,
+                    "[Patternia.on]: missing fallback. "
+                    "Tip: add '_ >> handler' or '$ >> handler' "
+                    "as the last case (without a guard).");
 
-      if constexpr (!is_deduced_result_v<Result>) {
+      if constexpr (!complete) {
+        if constexpr (checkable) {
+          // Names the uncovered alternatives or values.
+          static_cast<void>(sizeof(
+              typename core::common::detail::coverage::
+                  missing<decayed_subject, coverage_t>::type));
+        }
+        return traits::detail::unreachable_t{};
+      }
+      else if constexpr (!is_deduced_result_v<Result>) {
         return std::move(*this)
             .template eval_explicit_result_cases<Result, Cases...>(
                 std::forward<CasesStorage>(pipeline_cases));

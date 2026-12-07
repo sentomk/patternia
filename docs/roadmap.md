@@ -229,6 +229,12 @@ match(v) | on(
 
 ### Exhaustiveness checking
 
+**Partly implemented:** `std::variant` and `bool` subjects, and a last
+case that matches every value. See
+[Exhaustive matches](api.md#exhaustive-matches). Enumerations, domains,
+`some` / `none`, nested and multi-subject coverage, and redundant cases
+follow.
+
 The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
 domains that cannot be inferred from the subject type: `within<L, H>`
@@ -451,6 +457,8 @@ same value as `E::A`, then `val<E::A>` and `val<E::Alias>` match the
 same value: either one covers it, and writing both is a redundant case.
 
 ### When no case matches at run time
+
+**Implemented** for valueless variants.
 
 Two kinds of values can reach a complete match without matching any of
 its cases:
