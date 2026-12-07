@@ -206,18 +206,22 @@ namespace ptn::core::engine::detail {
           subject_type>;
       using coverage_t = core::common::detail::coverage::
           case_list<decayed_subject, Cases...>;
-      constexpr bool checkable = core::common::detail::coverage::
-                                     is_checkable_v<decayed_subject>
-                                 && coverage_t::analysable;
-      constexpr bool complete = has_pattern_fallback_in_on
-                                || ends_with_binding_fallback
-                                || coverage_t::complete;
-      static_assert(complete || checkable,
-                    "[Patternia.on]: missing fallback. "
-                    "Tip: add '_ >> handler' or '$ >> handler' "
-                    "as the last case (without a guard).");
+      // A list with a fallback is complete without being analysed.
+      constexpr bool complete = std::disjunction<
+          std::bool_constant<has_pattern_fallback_in_on
+                             || ends_with_binding_fallback>,
+          core::common::detail::coverage::list_complete<
+              coverage_t>>::value;
 
       if constexpr (!complete) {
+        constexpr bool
+            checkable = core::common::detail::coverage::
+                            is_checkable_v<decayed_subject>
+                        && coverage_t::analysable;
+        static_assert(checkable,
+                      "[Patternia.on]: missing fallback. "
+                      "Tip: add '_ >> handler' or '$ >> handler' "
+                      "as the last case (without a guard).");
         if constexpr (checkable) {
           // Names the uncovered alternatives or values.
           static_cast<void>(sizeof(
