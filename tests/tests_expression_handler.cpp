@@ -16,7 +16,8 @@ namespace {
   };
 
   constexpr auto point = has<&Point::x, &Point::y>;
-  auto [px, py]        = point;
+  constexpr pat::mod::member_t<&Point::x> px{};
+  constexpr pat::mod::member_t<&Point::y> py{};
 
   // This pattern owns its bound string in a temporary tuple rather
   // than borrowing storage from the subject.

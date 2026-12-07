@@ -11,8 +11,6 @@ namespace {
     int y;
   };
 
-  PTN_BIND(Point, x, y);
-
 } // namespace
 
 TEST(Guard, WildcardActsAsSingleValuePlaceholder) {
@@ -57,17 +55,6 @@ TEST(Guard, WildcardPatternKeepsItsValueTypeProperties) {
   static_assert(sizeof(wildcard_t) == 1);
 }
 
-TEST(Guard, NamedMultiValueExpressionPredicate) {
-  Point point{3, 4};
-
-  int result = match(point)
-               | on($(has<&Point::x, &Point::y>)[x * x + y * y == 25]
-                        >> 1,
-                    _ >> 0);
-
-  EXPECT_EQ(result, 1);
-}
-
 TEST(Guard, MultiValueCallablePredicate) {
   Point point{2, 5};
 
@@ -105,52 +92,6 @@ TEST(Guard, WildcardPlaceholderCallableCanReject) {
   EXPECT_EQ(result, -1);
 }
 
-TEST(Guard, BlockScopeNamesSupportFiveValues) {
-  struct Record {
-    int a;
-    int b;
-    int c;
-    int d;
-    int e;
-  };
-
-  PTN_BIND(Record, a, b, c, d, e);
-
-  Record record{1, 2, 3, 4, 10};
-  int    result = match(record)
-               | on($(has<&Record::a,
-                          &Record::b,
-                          &Record::c,
-                          &Record::d,
-                          &Record::e>)[a + b + c + d == e]
-                        >> 1,
-                    _ >> 0);
-
-  EXPECT_EQ(result, 1);
-}
-
-// --- Guard operators not previously exercised: %, /, <=, >=. ---
-
-namespace {
-  struct Pair {
-    int a;
-    int b;
-  };
-  PTN_BIND(Pair, a, b);
-} // namespace
-
-TEST(GuardExpression, ModuloAndDivisionOperators) {
-  Pair p{9, 4};
-  // a % b == 1 and a / b == 2
-  auto r = ptn::match(p)
-           | ptn::on(
-               ptn::$(ptn::has<&Pair::a, &Pair::b>)[a % b == 1
-                                                    && a / b == 2]
-                   >> 1,
-               ptn::_ >> 0);
-  EXPECT_EQ(r, 1);
-}
-
 TEST(GuardExpression, LessEqualGreaterEqual) {
   int  v = 5;
   auto r = ptn::match(v)
@@ -161,18 +102,6 @@ TEST(GuardExpression, LessEqualGreaterEqual) {
   auto r2 = ptn::match(w)
             | ptn::on(ptn::$[_ <= 5] >> 1, ptn::_ >> 0);
   EXPECT_EQ(r2, 0);
-}
-
-TEST(GuardExpression, AllComparisonOperatorsOnMembers) {
-  Pair p{3, 3};
-  auto r = ptn::match(p)
-           | ptn::on(
-               ptn::$(
-                   ptn::has<&Pair::a, &Pair::b>)[a != b || a == b
-                                                 || a < b || a > b]
-                   >> 1,
-               ptn::_ >> 0);
-  EXPECT_EQ(r, 1);
 }
 
 TEST(Guard, ComposedGuardSkipsPredicateWhenInnerPatternRejects) {

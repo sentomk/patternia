@@ -34,22 +34,17 @@ const char *classify(const Vec3 &p) {
 
 ## Refining the Constraint
 
-You can combine a named predicate with a structured-binding member name for
-simple extra checks:
+Guard the z coordinate at its slot and pass all three coordinates to the
+sphere predicate:
 
 ```cpp
 const char *classify_upper(const Vec3 &p) {
   using namespace ptn;
   constexpr auto xyz = has<&Vec3::x, &Vec3::y, &Vec3::z>;
-  auto [x, y, z] = xyz;
 
   return match(p) | on(
-    $(xyz)[z >= 0 && inside_unit_sphere] >> "inside",
+    xyz($, $, $[_ >= 0])[inside_unit_sphere] >> "inside",
     _ >> "outside"
   );
 }
 ```
-
-For multi-value guards, prefer structured-binding member names or a callable
-that accepts all bound values. Only `z` is used here; unused names such as `x`
-and `y` are fine.

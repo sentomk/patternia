@@ -494,11 +494,10 @@ flag-style enumerations with `_`.
   `pred(f)` with a comparison the caller writes expresses it and any
   other folding rule.
 - Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
-  and `PTN_BIND` are deprecated in v0.10, once member subpatterns
-  ship, and scheduled for removal before v1.0. A name declared this
-  way picks its member by position, so writing `auto [y, x] = pt` or
-  reordering the members of `pt` swaps the names without a
-  diagnostic. `$` and `$[...]` in subpattern positions bind the slot
+  and `PTN_BIND` warn in v0.10 and will be removed in v1.0. A
+  structured binding picks its member by position. Writing
+  `auto [y, x] = pt` or reordering the members of `pt` silently
+  swaps the names. `$` and `$[...]` in subpattern positions bind the slot
   they are written in and need no block-scope declaration, so they
   also work in `PTN_ON`:
 

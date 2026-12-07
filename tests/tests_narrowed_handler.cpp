@@ -201,10 +201,9 @@ TEST(NarrowedHandler, TypeAndIndexWithNonBindingSubpatterns) {
   Shape big_c   = Circle{5.0};
 
   auto check = [&](const Shape &s) {
-    auto [r] = circle;
     return match(s)
            | on(
-               is<Circle>(circle[r > 2.0]) >>
+               is<Circle>(circle[_ > 2.0]) >>
                    [](const Circle &c) { return c.r; },
                is<Circle>(circle) >>
                    [](const Circle &c) { return -c.r; },
@@ -272,11 +271,13 @@ TEST(NarrowedHandler, NonVariantPatternsReceiveSubject) {
   EXPECT_EQ(match(value) | on(_ >> [](int x) { return x + 2; }), 9);
 
   constexpr auto pt = has<&Point::x, &Point::y>;
-  auto [px, py]     = pt;
-  Point p{3, 4};
+  Point          p{3, 4};
   EXPECT_EQ(match(p)
                 | on(
-                    pt[px < py] >>
+                    pt[([](const auto &members) {
+                      const auto &[x, y] = members;
+                      return x < y;
+                    })] >>
                         [](const Point &q) { return q.x + q.y; },
                     _ >> 0),
             7);

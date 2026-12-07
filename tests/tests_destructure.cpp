@@ -18,9 +18,6 @@ struct Packet {
   std::string payload;
 };
 
-PTN_BIND(Point, x, y);
-PTN_BIND(Packet, type, length);
-
 // -- $(has<>) destructure binding --
 
 TEST(Destructure, BasicMemberBinding) {
@@ -40,8 +37,9 @@ TEST(Destructure, WithGuard) {
 
   int result = match(p)
                | on(
-                   $(has<&Point::x, &Point::y>)[x > 0 && y > 0] >>
-                       [](int x, int y) { return x * y; },
+                   $(has<&Point::x, &Point::y>)[(
+                       [](int x, int y) { return x > 0 && y > 0; })]
+                       >> [](int x, int y) { return x * y; },
                    _ >> -1);
 
   EXPECT_EQ(result, 50);
@@ -52,8 +50,9 @@ TEST(Destructure, GuardRejects) {
 
   int result = match(p)
                | on(
-                   $(has<&Point::x, &Point::y>)[x > 0 && y > 0] >>
-                       [](int x, int y) { return x * y; },
+                   $(has<&Point::x, &Point::y>)[(
+                       [](int x, int y) { return x > 0 && y > 0; })]
+                       >> [](int x, int y) { return x * y; },
                    _ >> -1);
 
   EXPECT_EQ(result, -1);
@@ -134,8 +133,11 @@ TEST(HasGuard, MultiMemberGuard) {
 
   int result = match(pkt)
                | on(
-                   has<&Packet::type,
-                       &Packet::length>[type == 0x01 && length == 0]
+                   has<&Packet::type, &Packet::length>[(
+                       [](const auto &members) {
+                         const auto &[type, length] = members;
+                         return type == 0x01 && length == 0;
+                       })]
                        >> [] { return 1; },
                    _ >> 0);
 

@@ -32,8 +32,6 @@ void reject_packet() {
 
 // Protocol parser.
 void parse_packet(const Packet &pkt) {
-  PTN_BIND(Packet, type, length);
-
   // Predicate for valid data payload packets.
   auto is_valid_payload =
       [&pkt](const std::vector<std::uint8_t> &payload) {
@@ -51,9 +49,8 @@ void parse_packet(const Packet &pkt) {
   match(pkt)
       | on(
           // Handles ping packets.
-          $(has<&Packet::type, &Packet::length>)[type == 0x01
-                                                 && length == 0]
-              >> [](auto &&...) { handle_ping(); },
+          has<&Packet::type, &Packet::length>(0x01, 0)
+              >> handle_ping,
 
           // Handles data packets.
           $(has<&Packet::payload>)[is_valid_payload] >>

@@ -59,10 +59,9 @@ Without native language destructuring, Patternia uses explicit member pointers:
 
 ```cpp
 constexpr auto u = has<&User::age, &User::active>;
-auto [age, active] = u;
 
 auto label = match(user) | on(
-  $(u)[age < 18 && active == true] >> "minor",
+  u($[_ < 18], true) >> "minor",
   _ >> "adult"
 );
 ```

@@ -287,22 +287,26 @@ namespace {
 
   int structural_borrowed(const Point &p) {
     constexpr auto pt = has<&Point::x, &Point::y>;
-    auto [x, y]       = pt;
     return match(p)
-           | on($(pt)[x > 0 && y > 0] >> x + y,
-                $(pt)[x > 0] >> x - y,
-                $(pt) >> x * x + y * y,
-                _ >> 0);
+           | on(
+               pt($[_ > 0], $[_ > 0]) >>
+                   [](int x, int y) { return x + y; },
+               pt($[_ > 0], $) >> [](int x, int y) { return x - y; },
+               pt($, $) >>
+                   [](int x, int y) { return x * x + y * y; },
+               _ >> 0);
   }
 
   int structural_owned(const Point &p) {
     constexpr auto pt = has<&Point::x, &Point::y>;
-    auto [x, y]       = pt;
     return match(Point(p))
-           | on($(pt)[x > 0 && y > 0] >> x + y,
-                $(pt)[x > 0] >> x - y,
-                $(pt) >> x * x + y * y,
-                _ >> 0);
+           | on(
+               pt($[_ > 0], $[_ > 0]) >>
+                   [](int x, int y) { return x + y; },
+               pt($[_ > 0], $) >> [](int x, int y) { return x - y; },
+               pt($, $) >>
+                   [](int x, int y) { return x * x + y * y; },
+               _ >> 0);
   }
 
   int structural_manual(const Point &p) {

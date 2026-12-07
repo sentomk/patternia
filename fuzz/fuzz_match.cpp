@@ -22,7 +22,7 @@ namespace {
     int y;
   };
 
-  PTN_BIND(Point, x, y);
+  constexpr auto point = has<&Point::x, &Point::y>;
 
   [[noreturn]] void diverged(const char *battery) {
     // Print then trap: libFuzzer reports the input on abnormal
@@ -89,9 +89,10 @@ namespace {
   int struct_match(const Point &p) {
     return match(p)
            | on( //
-               $(has<&Point::x, &Point::y>)[x * x + y * y == 25] >>
-                   [](int a, int b) { return a + b; },
-               has<&Point::x, &Point::y>[x == 0 && y == 0] >> 0,
+               point($, $)[(
+                   [](int x, int y) { return x * x + y * y == 25; })]
+                   >> [](int a, int b) { return a + b; },
+               point(0, 0) >> 0,
                _ >> -1);
   }
 
