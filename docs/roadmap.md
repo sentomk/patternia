@@ -213,8 +213,9 @@ and guards must leave owned values available to later cases.
 
 ### `some` / `none`
 
-Patterns for the two states of `std::optional`, raw pointers and smart
-pointers:
+**Implemented:** patterns for the two states of `std::optional`, raw
+object pointers, and single-object `std::unique_ptr` and `std::shared_ptr`.
+See [optional and pointer matching](api.md#some-none).
 
 ```cpp
 std::optional<int> v = find(id);
@@ -229,10 +230,10 @@ match(v) | on(
 
 ### Exhaustiveness checking
 
-**Partly implemented:** `std::variant` and `bool` subjects, and a last
-case that matches every value. See
+**Partly implemented:** `std::variant`, `bool`, optional and pointer
+subjects, and a last case that matches every value. See
 [Exhaustive matches](api.md#exhaustive-matches). Enumerations, domains,
-`some` / `none`, nested and multi-subject coverage, and redundant cases
+nested and multi-subject coverage, and redundant cases
 follow.
 
 The compiler checks that a match covers every case, and rejects cases
