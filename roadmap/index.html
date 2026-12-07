@@ -2491,6 +2491,11 @@ pointers:</p>
 <span class="p">);</span>
 </code></pre></div>
 <h3 id="exhaustiveness-checking">Exhaustiveness checking<a class="headerlink" href="#exhaustiveness-checking" title="Permanent link">&para;</a></h3>
+<p><strong>Partly implemented:</strong> <code>std::variant</code> and <code>bool</code> subjects, and a last
+case that matches every value. See
+<a href="../api/#exhaustive-matches">Exhaustive matches</a>. Enumerations, domains,
+<code>some</code> / <code>none</code>, nested and multi-subject coverage, and redundant cases
+follow.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
 domains that cannot be inferred from the subject type: <code>within&lt;L, H&gt;</code>
@@ -2698,6 +2703,7 @@ the error names the case to delete.</p>
 same value as <code>E::A</code>, then <code>val&lt;E::A&gt;</code> and <code>val&lt;E::Alias&gt;</code> match the
 same value: either one covers it, and writing both is a redundant case.</p>
 <h3 id="when-no-case-matches-at-run-time">When no case matches at run time<a class="headerlink" href="#when-no-case-matches-at-run-time" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented</strong> for valueless variants.</p>
 <p>Two kinds of values can reach a complete match without matching any of
 its cases:</p>
 <ul>

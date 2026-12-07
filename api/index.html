@@ -948,6 +948,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#exhaustive-matches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exhaustive matches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2230,6 +2241,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#exhaustive-matches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exhaustive matches
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#on-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2843,7 +2865,10 @@ four alternatives, are evaluated in source order. See
 </code></pre></div>
 <p>Rules:</p>
 <ul>
-<li>The last case must be <code>_</code>, <code>$</code> or <code>$()</code> without a guard.</li>
+<li>The cases must cover every value of the subject. The last case can be
+  <code>_</code>, <code>$</code> or <code>$()</code> without a guard, or any case that matches every value;
+  see <a href="#exhaustive-matches">Exhaustive matches</a> for the subjects whose
+  coverage is checked without one.</li>
 <li>Each entry must be a <code>pattern &gt;&gt; handler</code> case expression.</li>
 <li>Unreachable wildcard/alt ordering errors are diagnosed at compile time.</li>
 </ul>
@@ -2851,6 +2876,57 @@ four alternatives, are evaluated in source order. See
 not a case expression. <code>on(...)</code> rejects its result and suggests
 <code>lit(0) &gt;&gt; 1</code>. Use <code>lit(0) &gt;&gt; func</code> for a function-pointer handler
 as well: C++ rejects <code>0 &gt;&gt; func</code> before Patternia can validate it.</p>
+<h3 id="exhaustive-matches">Exhaustive matches<a class="headerlink" href="#exhaustive-matches" title="Permanent link">&para;</a></h3>
+<p>A match needs no trailing <code>_</code> when its cases cover every value of the
+subject. Coverage is checked at compile time for:</p>
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Covered when the cases include</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>std::variant&lt;Ts...&gt;</code></td>
+<td>every alternative: <code>is&lt;T&gt;</code> or <code>alt&lt;I&gt;</code>, with or without <code>$(...)</code>, or with a subpattern that matches every value</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td><code>val&lt;true&gt;</code> and <code>val&lt;false&gt;</code></td>
+</tr>
+<tr>
+<td>any subject</td>
+<td>a last case that matches every value, such as <code>_</code>, <code>$</code> or <code>has&lt;...&gt;(_, _)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Circle</span><span class="p">,</span><span class="w"> </span><span class="n">Square</span><span class="p">,</span><span class="w"> </span><span class="n">Triangle</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kt">double</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w">                  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Square</span><span class="o">&gt;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Triangle</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mf">0.0</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete: no `_` needed</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>any(...)</code> and <code>||</code> cover the union of their operands.</li>
+<li>A case with a guard never counts, and neither does a subpattern that
+  can fail at run time, such as <code>lit(...)</code>, <code>pred(...)</code> or a plain value:
+  <code>is&lt;Point&gt;(has&lt;&amp;Point::x&gt;(0))</code> does not cover <code>Point</code>.</li>
+<li>An incomplete list does not compile. The diagnostic names what is
+  missing as template arguments of <code>ptn::exhaustiveness::missing_case</code>,
+  for example <code>missing_case&lt;alternative&lt;2, Triangle&gt;&gt;</code> or
+  <code>missing_case&lt;value&lt;false&gt;&gt;</code>.</li>
+<li>A trailing <code>_</code> or <code>$</code> after a complete list stays allowed.</li>
+<li>A variant that is <code>valueless_by_exception()</code> matches no case. A match
+  without a fallback then throws <code>std::bad_variant_access</code>, as
+  <code>std::visit</code> does, or calls <code>std::abort</code> when exceptions are disabled.
+  A match with <code>_</code> sends it to <code>_</code>.</li>
+</ul>
+<p>Other subjects, such as integers, enumerations and strings, still need a
+fallback.</p>
 <h3 id="on-result"><code>on&lt;R&gt;(case1, case2, ...)</code><a class="headerlink" href="#on-result" title="Permanent link">&para;</a></h3>
 <p><code>on&lt;R&gt;(...)</code> fixes the result type of the match to <code>R</code> instead of
 deducing the common type of the handlers' results. Each handler's
