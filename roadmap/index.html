@@ -2736,11 +2736,10 @@ flag-style enumerations with <code>_</code>.</p>
   <code>pred(f)</code> with a comparison the caller writes expresses it and any
   other folding rule.</li>
 <li>Member names through a tuple-like <code>has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
-  and <code>PTN_BIND</code> are deprecated in v0.10, once member subpatterns
-  ship, and scheduled for removal before v1.0. A name declared this
-  way picks its member by position, so writing <code>auto [y, x] = pt</code> or
-  reordering the members of <code>pt</code> swaps the names without a
-  diagnostic. <code>$</code> and <code>$[...]</code> in subpattern positions bind the slot
+  and <code>PTN_BIND</code> warn in v0.10 and will be removed in v1.0. A
+  structured binding picks its member by position. Writing
+  <code>auto [y, x] = pt</code> or reordering the members of <code>pt</code> silently
+  swaps the names. <code>$</code> and <code>$[...]</code> in subpattern positions bind the slot
   they are written in and need no block-scope declaration, so they
   also work in <code>PTN_ON</code>:</li>
 </ul>
