@@ -6760,8 +6760,254 @@ namespace ptn::core::common {
 
 #include <cstddef>
 #include <tuple>
+#include <utility>
 #include <type_traits>
 
+
+// ---- begin ptn/pattern/plain_value.hpp ----
+
+// Plain values in pattern positions.
+//
+// Wherever a pattern is expected as an argument (any, all, neg,
+// is<T>(...), alt<I>(...) and the right operand of || / &&), a plain
+// value is accepted and treated as lit(value):
+//
+//   any('a', 'e', 'i')    // any(lit('a'), lit('e'), lit('i'))
+//   is<int>(0)            // is<int>(lit(0))
+//   (lit(' ') || '\n')    // any(lit(' '), lit('\n'))
+
+#include <string_view>
+#include <type_traits>
+#include <utility>
+
+
+// ---- begin ptn/pattern/lit.hpp ----
+
+// Public API and implementation for literal value patterns (`lit()`,
+// `val<>`, and `lit_ci()`).
+//
+// This file provides factory functions to create patterns that match
+// against specific literal values. It includes both public API and
+// internal implementation details, keeping the module
+// self-contained.
+
+#include <functional>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+
+
+namespace ptn::pat {
+
+  // --- Internal Implementation Details ---
+
+  namespace detail {
+
+    // Selects internal storage type for value-like runtime patterns.
+    template <typename V>
+    using literal_store_t = std::conditional_t<
+        std::is_array_v<std::remove_reference_t<V>>
+            || std::is_same_v<std::decay_t<V>, const char *>,
+        std::string_view,
+        std::decay_t<V>>;
+
+    template <auto V>
+    struct static_literal_value_traits {
+      using store_t = std::decay_t<decltype(V)>;
+
+      inline static constexpr store_t value = V;
+    };
+
+    // Case-insensitive ASCII comparator for string-like values.
+    //
+    // Performs ASCII-only case folding (`A-Z` -> `a-z`) and compares
+    // characters one-by-one.
+    struct iequal_ascii {
+      static constexpr char tolower_ascii(char c) {
+        return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
+      }
+
+      constexpr bool operator()(std::string_view a,
+                                std::string_view b) const noexcept {
+        if (a.size() != b.size()) {
+          return false;
+        }
+        for (std::size_t i = 0; i < a.size(); ++i) {
+          if (tolower_ascii(a[i]) != tolower_ascii(b[i])) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      template <typename A,
+                typename B,
+                typename = std::enable_if_t<
+                    std::is_convertible_v<A, std::string_view>
+                    && std::is_convertible_v<B, std::string_view>>>
+      constexpr bool operator()(A const &a,
+                                B const &b) const noexcept {
+        return (*this)(std::string_view(a), std::string_view(b));
+      }
+    };
+
+    // A pattern that matches a subject by comparing it with a stored
+    // value.
+    template <typename V, typename Cmp = std::equal_to<>>
+    struct literal_pattern
+        : base::pattern_base<literal_pattern<V, Cmp>> {
+      using store_t = detail::literal_store_t<V>;
+
+      store_t v;
+
+#if defined(__cpp_no_unique_address)                                \
+    && __cpp_no_unique_address >= 201803L
+      [[no_unique_address]] Cmp cmp{};
+#else
+      Cmp cmp{};
+#endif
+
+      constexpr literal_pattern(store_t val, Cmp c = {})
+          : v(std::move(val)), cmp(std::move(c)) {
+      }
+
+      template <typename X>
+      constexpr bool match(X const &x) const
+          noexcept(noexcept(cmp(x, v))) {
+        return cmp(x, v);
+      }
+
+      template <typename X>
+      constexpr auto bind(const X & /*subj*/) const {
+        return std::tuple<>{};
+      }
+    };
+
+    // A literal pattern whose matched value is encoded in the type.
+    template <auto V, typename Cmp = std::equal_to<>>
+    struct static_literal_pattern
+        : base::pattern_base<static_literal_pattern<V, Cmp>> {
+      using value_traits = static_literal_value_traits<V>;
+      using store_t      = typename value_traits::store_t;
+
+      inline static constexpr store_t value = value_traits::value;
+
+#if defined(__cpp_no_unique_address)                                \
+    && __cpp_no_unique_address >= 201803L
+      [[no_unique_address]] Cmp cmp{};
+#else
+      Cmp cmp{};
+#endif
+
+      constexpr explicit static_literal_pattern(Cmp c = {})
+          : cmp(std::move(c)) {
+      }
+
+      template <typename X>
+      constexpr bool match(X const &x) const
+          noexcept(noexcept(cmp(x, value))) {
+        return cmp(x, value);
+      }
+
+      template <typename X>
+      constexpr auto bind(const X & /*subj*/) const {
+        return std::tuple<>{};
+      }
+    };
+
+  } // namespace detail
+
+  // --- Public API ---
+
+  template <typename V>
+  constexpr auto lit(V &&v) {
+    using store_t = detail::literal_store_t<V>;
+    ptn::core::common::static_assert_literal_store_type<store_t>();
+
+    return detail::literal_pattern<store_t>(
+        store_t(std::forward<V>(v)));
+  }
+
+  template <auto V>
+  inline constexpr auto val = [] {
+    using store_t = typename detail::static_literal_value_traits<
+        V>::store_t;
+    ptn::core::common::static_assert_literal_store_type<store_t>();
+    return detail::static_literal_pattern<V>{};
+  }();
+
+  // Deprecated in v0.10: ASCII-only case folding is a domain choice
+  // that `pred` lets the caller make explicitly.
+  template <typename V>
+  [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
+               "v1.0. Use "
+               "pred with your own comparison instead, e.g. "
+               "pred([](std::string_view s) { return iequals(s, "
+               "\"hello\"); }).")]]
+  constexpr auto lit_ci(V &&v) {
+    using store_t = detail::literal_store_t<V>;
+    ptn::core::common::static_assert_literal_store_type<store_t>();
+
+    return detail::literal_pattern<store_t, detail::iequal_ascii>(
+        store_t(std::forward<V>(v)), detail::iequal_ascii{});
+  }
+
+} // namespace ptn::pat
+
+// --- Binding Contract Declaration ---
+
+namespace ptn::pat::base {
+
+  template <typename V, typename Cmp, typename Subject>
+  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>,
+                      Subject> {
+    using type = std::tuple<>;
+  };
+
+  template <auto V, typename Cmp, typename Subject>
+  struct binding_args<
+      ptn::pat::detail::static_literal_pattern<V, Cmp>,
+      Subject> {
+    using type = std::tuple<>;
+  };
+
+} // namespace ptn::pat::base
+// ---- end ptn/pattern/lit.hpp ----
+
+namespace ptn::pat::base {
+
+  // A plain value: arithmetic, enumeration and string-like values.
+  // Patterns and callables are excluded.
+  template <typename T>
+  inline constexpr bool
+      is_plain_value_v = !std::is_base_of_v<pattern_tag,
+                                            std::decay_t<T>>
+                         && (std::is_arithmetic_v<std::decay_t<T>>
+                             || std::is_enum_v<std::decay_t<T>>
+                             || std::is_convertible_v<
+                                 std::decay_t<T>,
+                                 std::string_view>);
+
+  // Returns lit(x) for a plain value and forwards a pattern
+  // unchanged.
+  template <typename T>
+  constexpr decltype(auto) as_pattern(T &&x) {
+    if constexpr (is_plain_value_v<T>) {
+      return pat::lit(std::forward<T>(x));
+    }
+    else {
+      return std::forward<T>(x);
+    }
+  }
+
+  // The pattern type that as_pattern produces for an argument of
+  // type T.
+  template <typename T>
+  using as_pattern_t = std::decay_t<decltype(as_pattern(
+      std::declval<T>()))>;
+
+} // namespace ptn::pat::base
+// ---- end ptn/pattern/plain_value.hpp ----
 
 namespace ptn::pat {
 
@@ -6838,6 +7084,12 @@ namespace ptn::pat {
       //   pkt[type == 0x01 && len == 0] >> [] { handle_ping(); }
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
+
+      // Attaches one subpattern per listed member (experimental):
+      //   has<&Point::x, &Point::y>(0, _)
+      // A plain value is treated as lit(value).
+      template <typename... Ps>
+      constexpr auto operator()(Ps &&...ps) const;
     };
 
     // Structural pattern with guard: matches when the guard
@@ -6898,6 +7150,116 @@ namespace ptn::pat {
       return has_guarded_pattern<has_pattern<Ms...>,
                                  decltype(resolved)>{
           std::move(resolved)};
+    }
+
+    // Empty base for a member-subpattern pattern whose subpatterns
+    // bind nothing.
+    struct has_sub_non_binding_base {};
+
+    // `has<Ms...>(ps...)`: matches when each listed member matches
+    // its subpattern, in the order written. Binds the bindings of
+    // the subpatterns, concatenated left to right. It is a binding
+    // pattern, and so takes a guard, when any subpattern binds.
+    template <typename Subs, auto... Ms>
+    struct has_sub_pattern;
+
+    template <typename... Ps, auto... Ms>
+    struct has_sub_pattern<std::tuple<Ps...>, Ms...>
+        : base::pattern_base<
+              has_sub_pattern<std::tuple<Ps...>, Ms...>>,
+          std::conditional_t<
+              (traits::is_binding_pattern_v<Ps> || ...),
+              base::binding_pattern_base<
+                  has_sub_pattern<std::tuple<Ps...>, Ms...>>,
+              has_sub_non_binding_base> {
+      static_assert(sizeof...(Ps) == sizeof...(Ms));
+
+      std::tuple<Ps...> subpatterns;
+
+      constexpr explicit has_sub_pattern(std::tuple<Ps...> subs)
+          : subpatterns(std::move(subs)) {
+      }
+
+      // A subject without the listed members gets the library
+      // diagnostic only: the member accesses below are not
+      // instantiated for it.
+      template <typename Subject>
+      static constexpr bool
+          accessible = (ptn::core::common::detail::
+                            has_member_access<Subject, Ms>::value
+                        && ...);
+
+      template <typename Subject>
+      constexpr bool match(const Subject &subject) const {
+        ptn::core::common::
+            static_assert_structural_accessible<Subject, Ms...>();
+        if constexpr (accessible<Subject>) {
+          return match_members(subject,
+                               std::index_sequence_for<Ps...>{});
+        }
+        else {
+          return false;
+        }
+      }
+
+      template <typename Subject>
+      constexpr auto bind(const Subject &subject) const {
+        ptn::core::common::
+            static_assert_structural_accessible<Subject, Ms...>();
+        if constexpr (accessible<Subject>) {
+          return bind_members(subject,
+                              std::index_sequence_for<Ps...>{});
+        }
+        else {
+          return std::tuple<>{};
+        }
+      }
+
+    private:
+      template <typename Subject, std::size_t... I>
+      constexpr bool match_members(const Subject &subject,
+                                   std::index_sequence<I...>) const {
+        return (std::get<I>(subpatterns).match(subject.*Ms) && ...);
+      }
+
+      template <typename Subject, std::size_t... I>
+      constexpr auto bind_members(const Subject &subject,
+                                  std::index_sequence<I...>) const {
+        return std::tuple_cat(
+            std::get<I>(subpatterns).bind(subject.*Ms)...);
+      }
+    };
+
+    // Deferred definition of has_pattern::operator().
+    template <auto... Ms>
+    template <typename... Ps>
+    constexpr auto has_pattern<Ms...>::operator()(Ps &&...ps) const {
+      constexpr bool one_subpattern_per_member = sizeof...(Ps)
+                                                 == sizeof...(Ms);
+      static_assert(
+          one_subpattern_per_member,
+          "[Patternia.has]: has<...>(...) takes exactly one "
+          "subpattern per listed member. Tip: write _ for a member "
+          "that may hold any value.");
+      constexpr bool
+          no_ignored_slot = (!std::is_null_pointer_v<decltype(Ms)>
+                             && ...);
+      static_assert(
+          no_ignored_slot,
+          "[Patternia.has]: has<...>(...) does not accept _ign "
+          "slots. "
+          "Tip: list only the members you match and write _ for a "
+          "member that may hold any value.");
+      if constexpr (one_subpattern_per_member && no_ignored_slot) {
+        using subs_t = std::tuple<
+            base::canonical_pattern_t<base::as_pattern_t<Ps>>...>;
+        return has_sub_pattern<subs_t, Ms...>(
+            subs_t(base::canonical_pattern_t<base::as_pattern_t<Ps>>(
+                base::as_pattern(std::forward<Ps>(ps)))...));
+      }
+      else {
+        return *this;
+      }
     }
 
     // Number of members of Ms... that are not `_ign` slots.
@@ -6968,6 +7330,17 @@ namespace ptn::pat::base {
       ptn::pat::detail::has_guarded_pattern<HasPat, Pred>,
       Subject> {
     using type = std::tuple<>;
+  };
+
+  // Member subpatterns bind what their subpatterns bind, in order.
+  template <typename Subs, auto... Ms, typename Subject>
+  struct binding_args<ptn::pat::detail::has_sub_pattern<Subs, Ms...>,
+                      Subject> {
+    using type = decltype(std::declval<
+                              const ptn::pat::detail::
+                                  has_sub_pattern<Subs, Ms...> &>()
+                              .bind(
+                                  std::declval<const Subject &>()));
   };
 } // namespace ptn::pat::base
 
@@ -7389,251 +7762,6 @@ namespace ptn::meta {
 
 } // namespace ptn::meta
 // ---- end ptn/meta/query/index.hpp ----
-
-// ---- begin ptn/pattern/plain_value.hpp ----
-
-// Plain values in pattern positions.
-//
-// Wherever a pattern is expected as an argument (any, all, neg,
-// is<T>(...), alt<I>(...) and the right operand of || / &&), a plain
-// value is accepted and treated as lit(value):
-//
-//   any('a', 'e', 'i')    // any(lit('a'), lit('e'), lit('i'))
-//   is<int>(0)            // is<int>(lit(0))
-//   (lit(' ') || '\n')    // any(lit(' '), lit('\n'))
-
-#include <string_view>
-#include <type_traits>
-#include <utility>
-
-
-// ---- begin ptn/pattern/lit.hpp ----
-
-// Public API and implementation for literal value patterns (`lit()`,
-// `val<>`, and `lit_ci()`).
-//
-// This file provides factory functions to create patterns that match
-// against specific literal values. It includes both public API and
-// internal implementation details, keeping the module
-// self-contained.
-
-#include <functional>
-#include <string_view>
-#include <type_traits>
-#include <utility>
-
-
-namespace ptn::pat {
-
-  // --- Internal Implementation Details ---
-
-  namespace detail {
-
-    // Selects internal storage type for value-like runtime patterns.
-    template <typename V>
-    using literal_store_t = std::conditional_t<
-        std::is_array_v<std::remove_reference_t<V>>
-            || std::is_same_v<std::decay_t<V>, const char *>,
-        std::string_view,
-        std::decay_t<V>>;
-
-    template <auto V>
-    struct static_literal_value_traits {
-      using store_t = std::decay_t<decltype(V)>;
-
-      inline static constexpr store_t value = V;
-    };
-
-    // Case-insensitive ASCII comparator for string-like values.
-    //
-    // Performs ASCII-only case folding (`A-Z` -> `a-z`) and compares
-    // characters one-by-one.
-    struct iequal_ascii {
-      static constexpr char tolower_ascii(char c) {
-        return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
-      }
-
-      constexpr bool operator()(std::string_view a,
-                                std::string_view b) const noexcept {
-        if (a.size() != b.size()) {
-          return false;
-        }
-        for (std::size_t i = 0; i < a.size(); ++i) {
-          if (tolower_ascii(a[i]) != tolower_ascii(b[i])) {
-            return false;
-          }
-        }
-        return true;
-      }
-
-      template <typename A,
-                typename B,
-                typename = std::enable_if_t<
-                    std::is_convertible_v<A, std::string_view>
-                    && std::is_convertible_v<B, std::string_view>>>
-      constexpr bool operator()(A const &a,
-                                B const &b) const noexcept {
-        return (*this)(std::string_view(a), std::string_view(b));
-      }
-    };
-
-    // A pattern that matches a subject by comparing it with a stored
-    // value.
-    template <typename V, typename Cmp = std::equal_to<>>
-    struct literal_pattern
-        : base::pattern_base<literal_pattern<V, Cmp>> {
-      using store_t = detail::literal_store_t<V>;
-
-      store_t v;
-
-#if defined(__cpp_no_unique_address)                                \
-    && __cpp_no_unique_address >= 201803L
-      [[no_unique_address]] Cmp cmp{};
-#else
-      Cmp cmp{};
-#endif
-
-      constexpr literal_pattern(store_t val, Cmp c = {})
-          : v(std::move(val)), cmp(std::move(c)) {
-      }
-
-      template <typename X>
-      constexpr bool match(X const &x) const
-          noexcept(noexcept(cmp(x, v))) {
-        return cmp(x, v);
-      }
-
-      template <typename X>
-      constexpr auto bind(const X & /*subj*/) const {
-        return std::tuple<>{};
-      }
-    };
-
-    // A literal pattern whose matched value is encoded in the type.
-    template <auto V, typename Cmp = std::equal_to<>>
-    struct static_literal_pattern
-        : base::pattern_base<static_literal_pattern<V, Cmp>> {
-      using value_traits = static_literal_value_traits<V>;
-      using store_t      = typename value_traits::store_t;
-
-      inline static constexpr store_t value = value_traits::value;
-
-#if defined(__cpp_no_unique_address)                                \
-    && __cpp_no_unique_address >= 201803L
-      [[no_unique_address]] Cmp cmp{};
-#else
-      Cmp cmp{};
-#endif
-
-      constexpr explicit static_literal_pattern(Cmp c = {})
-          : cmp(std::move(c)) {
-      }
-
-      template <typename X>
-      constexpr bool match(X const &x) const
-          noexcept(noexcept(cmp(x, value))) {
-        return cmp(x, value);
-      }
-
-      template <typename X>
-      constexpr auto bind(const X & /*subj*/) const {
-        return std::tuple<>{};
-      }
-    };
-
-  } // namespace detail
-
-  // --- Public API ---
-
-  template <typename V>
-  constexpr auto lit(V &&v) {
-    using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
-
-    return detail::literal_pattern<store_t>(
-        store_t(std::forward<V>(v)));
-  }
-
-  template <auto V>
-  inline constexpr auto val = [] {
-    using store_t = typename detail::static_literal_value_traits<
-        V>::store_t;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
-    return detail::static_literal_pattern<V>{};
-  }();
-
-  // Deprecated in v0.10: ASCII-only case folding is a domain choice
-  // that `pred` lets the caller make explicitly.
-  template <typename V>
-  [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
-               "v1.0. Use "
-               "pred with your own comparison instead, e.g. "
-               "pred([](std::string_view s) { return iequals(s, "
-               "\"hello\"); }).")]]
-  constexpr auto lit_ci(V &&v) {
-    using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
-
-    return detail::literal_pattern<store_t, detail::iequal_ascii>(
-        store_t(std::forward<V>(v)), detail::iequal_ascii{});
-  }
-
-} // namespace ptn::pat
-
-// --- Binding Contract Declaration ---
-
-namespace ptn::pat::base {
-
-  template <typename V, typename Cmp, typename Subject>
-  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>,
-                      Subject> {
-    using type = std::tuple<>;
-  };
-
-  template <auto V, typename Cmp, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::static_literal_pattern<V, Cmp>,
-      Subject> {
-    using type = std::tuple<>;
-  };
-
-} // namespace ptn::pat::base
-// ---- end ptn/pattern/lit.hpp ----
-
-namespace ptn::pat::base {
-
-  // A plain value: arithmetic, enumeration and string-like values.
-  // Patterns and callables are excluded.
-  template <typename T>
-  inline constexpr bool
-      is_plain_value_v = !std::is_base_of_v<pattern_tag,
-                                            std::decay_t<T>>
-                         && (std::is_arithmetic_v<std::decay_t<T>>
-                             || std::is_enum_v<std::decay_t<T>>
-                             || std::is_convertible_v<
-                                 std::decay_t<T>,
-                                 std::string_view>);
-
-  // Returns lit(x) for a plain value and forwards a pattern
-  // unchanged.
-  template <typename T>
-  constexpr decltype(auto) as_pattern(T &&x) {
-    if constexpr (is_plain_value_v<T>) {
-      return pat::lit(std::forward<T>(x));
-    }
-    else {
-      return std::forward<T>(x);
-    }
-  }
-
-  // The pattern type that as_pattern produces for an argument of
-  // type T.
-  template <typename T>
-  using as_pattern_t = std::decay_t<decltype(as_pattern(
-      std::declval<T>()))>;
-
-} // namespace ptn::pat::base
-// ---- end ptn/pattern/plain_value.hpp ----
 
 namespace ptn::pat::detail {
 
@@ -8564,6 +8692,93 @@ namespace ptn::core::common::detail {
                     subject, std::forward<decltype(bound)>(bound)));
               },
           std::forward<Miss>(miss));
+    }
+  };
+
+  // Member subpatterns visit each member in the order listed. Each
+  // visit continues into the next one, so earlier bindings stay
+  // alive until the last member matches; then the bindings are
+  // concatenated and handed on. A miss at any member reaches the
+  // same `miss`, and nothing has been consumed by then.
+  template <typename... Ps, auto... Ms>
+  struct owned_pattern<
+      pat::detail::has_sub_pattern<std::tuple<Ps...>, Ms...>> {
+    // A member the subject lacks yields the subject type, so binding
+    // deduction succeeds and visit() reports the library diagnostic
+    // instead of a pointer-to-member error deep in result deduction.
+    template <
+        typename S,
+        auto M,
+        bool = detail::has_member_access<std::remove_const_t<S>,
+                                         M>::value>
+    struct member_of {
+      using type = std::remove_reference_t<
+          decltype(std::declval<S &>().*M)>;
+    };
+    template <typename S, auto M>
+    struct member_of<S, M, false> {
+      using type = S;
+    };
+    template <typename S, auto M>
+    using member_t = typename member_of<S, M>::type;
+
+    template <typename S>
+    using bindings = decltype(std::tuple_cat(
+        std::declval<owned_bindings_t<Ps, member_t<S, Ms>>>()...));
+
+    template <std::size_t I,
+              typename Hit,
+              typename P,
+              typename S,
+              typename HitRef,
+              typename Miss,
+              typename... Bound>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    step(P      &pattern,
+         S      &subject,
+         HitRef &hit,
+         Miss   &miss,
+         Bound &&...bound) {
+      if constexpr (I == sizeof...(Ms)) {
+        return std::forward<Hit>(hit)(
+            std::tuple_cat(forward_bindings(
+                std::forward<Bound>(bound),
+                std::make_index_sequence<std::tuple_size_v<
+                    std::remove_reference_t<Bound>>>{})...));
+      }
+      else {
+        constexpr auto
+            member  = pat::detail::nth_bound_member<I, Ms...>::value;
+        using sub_t = std::tuple_element_t<I, std::tuple<Ps...>>;
+        return owned_pattern<sub_t>::visit(
+            std::get<I>(pattern.subpatterns),
+            subject.*member,
+            [&](auto &&next)
+                PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> decltype(auto) {
+                  return step<I + 1, Hit>(
+                      pattern,
+                      subject,
+                      hit,
+                      miss,
+                      std::forward<Bound>(bound)...,
+                      std::forward<decltype(next)>(next));
+                },
+            miss);
+      }
+    }
+
+    template <typename P, typename S, typename Hit, typename Miss>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    visit(P &pattern, S &subject, Hit &&hit, Miss &&miss) {
+      using subject_t = std::remove_const_t<S>;
+      static_assert_structural_accessible<subject_t, Ms...>();
+      if constexpr ((detail::has_member_access<subject_t, Ms>::value
+                     && ...)) {
+        return step<0, Hit>(pattern, subject, hit, miss);
+      }
+      else {
+        return std::forward<Miss>(miss)();
+      }
     }
   };
 

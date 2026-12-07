@@ -296,6 +296,93 @@ namespace ptn::core::common::detail {
     }
   };
 
+  // Member subpatterns visit each member in the order listed. Each
+  // visit continues into the next one, so earlier bindings stay
+  // alive until the last member matches; then the bindings are
+  // concatenated and handed on. A miss at any member reaches the
+  // same `miss`, and nothing has been consumed by then.
+  template <typename... Ps, auto... Ms>
+  struct owned_pattern<
+      pat::detail::has_sub_pattern<std::tuple<Ps...>, Ms...>> {
+    // A member the subject lacks yields the subject type, so binding
+    // deduction succeeds and visit() reports the library diagnostic
+    // instead of a pointer-to-member error deep in result deduction.
+    template <
+        typename S,
+        auto M,
+        bool = detail::has_member_access<std::remove_const_t<S>,
+                                         M>::value>
+    struct member_of {
+      using type = std::remove_reference_t<
+          decltype(std::declval<S &>().*M)>;
+    };
+    template <typename S, auto M>
+    struct member_of<S, M, false> {
+      using type = S;
+    };
+    template <typename S, auto M>
+    using member_t = typename member_of<S, M>::type;
+
+    template <typename S>
+    using bindings = decltype(std::tuple_cat(
+        std::declval<owned_bindings_t<Ps, member_t<S, Ms>>>()...));
+
+    template <std::size_t I,
+              typename Hit,
+              typename P,
+              typename S,
+              typename HitRef,
+              typename Miss,
+              typename... Bound>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    step(P      &pattern,
+         S      &subject,
+         HitRef &hit,
+         Miss   &miss,
+         Bound &&...bound) {
+      if constexpr (I == sizeof...(Ms)) {
+        return std::forward<Hit>(hit)(
+            std::tuple_cat(forward_bindings(
+                std::forward<Bound>(bound),
+                std::make_index_sequence<std::tuple_size_v<
+                    std::remove_reference_t<Bound>>>{})...));
+      }
+      else {
+        constexpr auto
+            member  = pat::detail::nth_bound_member<I, Ms...>::value;
+        using sub_t = std::tuple_element_t<I, std::tuple<Ps...>>;
+        return owned_pattern<sub_t>::visit(
+            std::get<I>(pattern.subpatterns),
+            subject.*member,
+            [&](auto &&next)
+                PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> decltype(auto) {
+                  return step<I + 1, Hit>(
+                      pattern,
+                      subject,
+                      hit,
+                      miss,
+                      std::forward<Bound>(bound)...,
+                      std::forward<decltype(next)>(next));
+                },
+            miss);
+      }
+    }
+
+    template <typename P, typename S, typename Hit, typename Miss>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    visit(P &pattern, S &subject, Hit &&hit, Miss &&miss) {
+      using subject_t = std::remove_const_t<S>;
+      static_assert_structural_accessible<subject_t, Ms...>();
+      if constexpr ((detail::has_member_access<subject_t, Ms>::value
+                     && ...)) {
+        return step<0, Hit>(pattern, subject, hit, miss);
+      }
+      else {
+        return std::forward<Miss>(miss)();
+      }
+    }
+  };
+
   template <typename P, typename S>
   PTN_DETAIL_ALWAYS_INLINE constexpr bool owned_matches(P &pattern,
                                                         S &subject) {

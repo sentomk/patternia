@@ -38,6 +38,7 @@ set(PTN_TEST_SOURCES
   tests_header_first.cpp
   tests_bnd.cpp
   tests_narrowed_handler.cpp
+  tests_has_subpatterns.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
 )
@@ -225,6 +226,10 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/has_tuple_element_out_of_range.cpp
   compile_fail/has_tuple_element_empty.cpp
   compile_fail/has_tuple_element_ignored.cpp
+  compile_fail/has_subpattern_count_mismatch.cpp
+  compile_fail/has_subpattern_ignored_slot.cpp
+  compile_fail/has_subpattern_unknown_member.cpp
+  compile_fail/has_subpattern_owned_unknown_member.cpp
   compile_fail/lit_ci_deprecated.cpp
   compile_fail/rng_deprecated.cpp
   compile_fail/rng_mode_deprecated.cpp
@@ -288,8 +293,12 @@ endforeach()
 #                       static case pack PTN_ON caches, so its match
 #                       reads each result through a table of addresses
 #                       into the pack (12 instructions), while on(...)
-#                       folds to 6. A match that stops being inlined
-#                       is hundreds of instructions.
+#                       folds to 6. structural_subpatterns_owned too:
+#                       Clang 16 picks the final guard's result (3 or
+#                       -1) from a two-entry table it stores on the
+#                       stack, 22 instructions against 17, still fully
+#                       inlined with no calls. A match that stops being
+#                       inlined is hundreds of instructions.
 set(PTN_CODEGEN_PROBES
   literal_dense_16:max-branches=4
   literal_dense_16_explicit_result:max-branches=4:reference=ptn_codegen_reference
@@ -303,6 +312,8 @@ set(PTN_CODEGEN_PROBES
   guard_chain:max-instructions=45
   structural_guard:max-instructions=45
   structural_guard_owned:max-instructions=45:reference=ptn_codegen_reference
+  structural_subpatterns:reference=ptn_codegen_reference
+  structural_subpatterns_owned:reference=ptn_codegen_reference:reference-slack=6
   variant_simple_16:max-branches=3
   variant_bind_16:max-branches=3
   variant_owned_16:max-branches=3

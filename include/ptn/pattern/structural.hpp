@@ -7,12 +7,15 @@
 
 #include <cstddef>
 #include <tuple>
+#include <utility>
 #include <type_traits>
 
 #include "ptn/pattern/base/fwd.h"
 #include "ptn/pattern/base/pattern_base.hpp"
 #include "ptn/pattern/base/pattern_traits.hpp"
+#include "ptn/pattern/base/binding_base.hpp"
 #include "ptn/pattern/modifiers/guard.hpp"
+#include "ptn/pattern/plain_value.hpp"
 #include "ptn/core/common/diagnostics.hpp"
 
 namespace ptn::pat {
@@ -90,6 +93,12 @@ namespace ptn::pat {
       //   pkt[type == 0x01 && len == 0] >> [] { handle_ping(); }
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
+
+      // Attaches one subpattern per listed member (experimental):
+      //   has<&Point::x, &Point::y>(0, _)
+      // A plain value is treated as lit(value).
+      template <typename... Ps>
+      constexpr auto operator()(Ps &&...ps) const;
     };
 
     // Structural pattern with guard: matches when the guard
@@ -150,6 +159,116 @@ namespace ptn::pat {
       return has_guarded_pattern<has_pattern<Ms...>,
                                  decltype(resolved)>{
           std::move(resolved)};
+    }
+
+    // Empty base for a member-subpattern pattern whose subpatterns
+    // bind nothing.
+    struct has_sub_non_binding_base {};
+
+    // `has<Ms...>(ps...)`: matches when each listed member matches
+    // its subpattern, in the order written. Binds the bindings of
+    // the subpatterns, concatenated left to right. It is a binding
+    // pattern, and so takes a guard, when any subpattern binds.
+    template <typename Subs, auto... Ms>
+    struct has_sub_pattern;
+
+    template <typename... Ps, auto... Ms>
+    struct has_sub_pattern<std::tuple<Ps...>, Ms...>
+        : base::pattern_base<
+              has_sub_pattern<std::tuple<Ps...>, Ms...>>,
+          std::conditional_t<
+              (traits::is_binding_pattern_v<Ps> || ...),
+              base::binding_pattern_base<
+                  has_sub_pattern<std::tuple<Ps...>, Ms...>>,
+              has_sub_non_binding_base> {
+      static_assert(sizeof...(Ps) == sizeof...(Ms));
+
+      std::tuple<Ps...> subpatterns;
+
+      constexpr explicit has_sub_pattern(std::tuple<Ps...> subs)
+          : subpatterns(std::move(subs)) {
+      }
+
+      // A subject without the listed members gets the library
+      // diagnostic only: the member accesses below are not
+      // instantiated for it.
+      template <typename Subject>
+      static constexpr bool
+          accessible = (ptn::core::common::detail::
+                            has_member_access<Subject, Ms>::value
+                        && ...);
+
+      template <typename Subject>
+      constexpr bool match(const Subject &subject) const {
+        ptn::core::common::
+            static_assert_structural_accessible<Subject, Ms...>();
+        if constexpr (accessible<Subject>) {
+          return match_members(subject,
+                               std::index_sequence_for<Ps...>{});
+        }
+        else {
+          return false;
+        }
+      }
+
+      template <typename Subject>
+      constexpr auto bind(const Subject &subject) const {
+        ptn::core::common::
+            static_assert_structural_accessible<Subject, Ms...>();
+        if constexpr (accessible<Subject>) {
+          return bind_members(subject,
+                              std::index_sequence_for<Ps...>{});
+        }
+        else {
+          return std::tuple<>{};
+        }
+      }
+
+    private:
+      template <typename Subject, std::size_t... I>
+      constexpr bool match_members(const Subject &subject,
+                                   std::index_sequence<I...>) const {
+        return (std::get<I>(subpatterns).match(subject.*Ms) && ...);
+      }
+
+      template <typename Subject, std::size_t... I>
+      constexpr auto bind_members(const Subject &subject,
+                                  std::index_sequence<I...>) const {
+        return std::tuple_cat(
+            std::get<I>(subpatterns).bind(subject.*Ms)...);
+      }
+    };
+
+    // Deferred definition of has_pattern::operator().
+    template <auto... Ms>
+    template <typename... Ps>
+    constexpr auto has_pattern<Ms...>::operator()(Ps &&...ps) const {
+      constexpr bool one_subpattern_per_member = sizeof...(Ps)
+                                                 == sizeof...(Ms);
+      static_assert(
+          one_subpattern_per_member,
+          "[Patternia.has]: has<...>(...) takes exactly one "
+          "subpattern per listed member. Tip: write _ for a member "
+          "that may hold any value.");
+      constexpr bool
+          no_ignored_slot = (!std::is_null_pointer_v<decltype(Ms)>
+                             && ...);
+      static_assert(
+          no_ignored_slot,
+          "[Patternia.has]: has<...>(...) does not accept _ign "
+          "slots. "
+          "Tip: list only the members you match and write _ for a "
+          "member that may hold any value.");
+      if constexpr (one_subpattern_per_member && no_ignored_slot) {
+        using subs_t = std::tuple<
+            base::canonical_pattern_t<base::as_pattern_t<Ps>>...>;
+        return has_sub_pattern<subs_t, Ms...>(
+            subs_t(base::canonical_pattern_t<base::as_pattern_t<Ps>>(
+                base::as_pattern(std::forward<Ps>(ps)))...));
+      }
+      else {
+        return *this;
+      }
     }
 
     // Number of members of Ms... that are not `_ign` slots.
@@ -220,6 +339,17 @@ namespace ptn::pat::base {
       ptn::pat::detail::has_guarded_pattern<HasPat, Pred>,
       Subject> {
     using type = std::tuple<>;
+  };
+
+  // Member subpatterns bind what their subpatterns bind, in order.
+  template <typename Subs, auto... Ms, typename Subject>
+  struct binding_args<ptn::pat::detail::has_sub_pattern<Subs, Ms...>,
+                      Subject> {
+    using type = decltype(std::declval<
+                              const ptn::pat::detail::
+                                  has_sub_pattern<Subs, Ms...> &>()
+                              .bind(
+                                  std::declval<const Subject &>()));
   };
 } // namespace ptn::pat::base
 

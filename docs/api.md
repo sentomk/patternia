@@ -676,6 +676,75 @@ Properties:
 - Unlisted members are ignored.
 - Validation happens at compile time.
 
+### `has<&T::member...>(p...)` (experimental) {#has-subpatterns}
+
+Calling a `has<...>` pattern with one subpattern per listed member matches
+each member against its subpattern, in the order listed. A plain value is
+treated as `lit(value)`, and `_` accepts any value:
+
+```cpp
+constexpr auto pt = has<&Point::x, &Point::y>;
+
+match(p) | on(
+  pt(0, 0)          >> "origin",
+  pt(_, 0)          >> "on x axis",
+  has<&Point::y>(0) >> "on x axis",   // same as the case above
+  _                 >> "elsewhere"
+);
+```
+
+`$` (or `bnd`) at a subpattern position binds the member there. Handlers
+receive the bindings left to right, in the order they are written. A
+condition on one member attaches at its slot as `$[...]`; a guard that
+combines several bindings is a lambda:
+
+```cpp
+match(p) | on(
+  pt($[_ > 0], 0)                                 >> "positive x axis",
+  pt($, $)[([](int x, int y) { return x == y; })] >> "diagonal",
+  _                                               >> "elsewhere"
+);
+
+int doubled_x = match(p) | on(pt($, 0) >> [](int x) { return x * 2; }, _ >> 0);
+```
+
+A lambda guard needs the extra parentheses: C++ reads `[[` as the start of
+an attribute.
+
+Subpatterns nest to any depth and may be any pattern, including `is<T>`,
+`any`, `neg` and `pred`:
+
+```cpp
+constexpr auto order = has<&Order::sku, &Order::qty, &Order::unit>;
+
+match(e) | on(
+  is<Order>(order(_, 0, _))          >> 0,
+  is<Order>(order(_, $[_ > 100], $)) >> [](int q, int u) { return q * u * 9 / 10; },
+  is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
+  _                                  >> 0
+);
+
+match(line) | on(
+  has<&Line::a, &Line::b>(pt($, _), pt(_, $)) >> [](int ax, int by) { return ax + by; },
+  _                                            >> 0
+);
+```
+
+Properties:
+
+- One subpattern per listed member; a different count is a compile error.
+  `_ign` slots are not accepted: write `_` for a member that may hold any
+  value.
+- A case whose subpatterns bind nothing passes its handler the subject, as
+  for any non-binding pattern: `pt(_, 0) >> [](const Point &p) { ... }`.
+- `$(pt(...))` binds the whole subject first, then the subpatterns'
+  bindings: `$(pt($, 5)) >> [](const Point &p, int x) { ... }`.
+- For an owned subject (`match(std::move(x))`), `$` passes each member as an
+  rvalue, so a handler can take a move-only member by value. A subpattern or
+  guard that fails consumes nothing, and later cases see the subject intact.
+- This form is experimental in v0.10: its syntax may still change before it
+  is frozen.
+
 ---
 
 ## Variant Matching {#variant-matching}
