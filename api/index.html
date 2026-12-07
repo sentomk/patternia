@@ -1247,6 +1247,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#has-subpatterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        has&lt;&amp;T::member...&gt;(p...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2518,6 +2529,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#has-subpatterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        has&lt;&amp;T::member...&gt;(p...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3287,6 +3309,64 @@ Wrap it with <code>$(...)</code> to extract values.</p>
 <li>Member order is explicit and stable.</li>
 <li>Unlisted members are ignored.</li>
 <li>Validation happens at compile time.</li>
+</ul>
+<h3 id="has-subpatterns"><code>has&lt;&amp;T::member...&gt;(p...)</code> (experimental)<a class="headerlink" href="#has-subpatterns" title="Permanent link">&para;</a></h3>
+<p>Calling a <code>has&lt;...&gt;</code> pattern with one subpattern per listed member matches
+each member against its subpattern, in the order listed. A plain value is
+treated as <code>lit(value)</code>, and <code>_</code> accepts any value:</p>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"origin"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span><span class="w">   </span><span class="c1">// same as the case above</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
+<span class="p">);</span>
+</code></pre></div>
+<p><code>$</code> (or <code>bnd</code>) at a subpattern position binds the member there. Handlers
+receive the bindings left to right, in the order they are written. A
+condition on one member attaches at its slot as <code>$[...]</code>; a guard that
+combines several bindings is a lambda:</p>
+<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"positive x axis"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"diagonal"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                                               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
+<span class="p">);</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">doubled_x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</code></pre></div>
+<p>A lambda guard needs the extra parentheses: C++ reads <code>[[</code> as the start of
+an attribute.</p>
+<p>Subpatterns nest to any depth and may be any pattern, including <code>is&lt;T&gt;</code>,
+<code>any</code>, <code>neg</code> and <code>pred</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">sku</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">unit</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">],</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                                  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="p">);</span>
+
+<span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Line</span><span class="o">::</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Line</span><span class="o">::</span><span class="n">b</span><span class="o">&gt;</span><span class="p">(</span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">),</span><span class="w"> </span><span class="n">pt</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">ax</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">by</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">ax</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">by</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                                            </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>Properties:</p>
+<ul>
+<li>One subpattern per listed member; a different count is a compile error.
+  <code>_ign</code> slots are not accepted: write <code>_</code> for a member that may hold any
+  value.</li>
+<li>A case whose subpatterns bind nothing passes its handler the subject, as
+  for any non-binding pattern: <code>pt(_, 0) &gt;&gt; [](const Point &amp;p) { ... }</code>.</li>
+<li><code>$(pt(...))</code> binds the whole subject first, then the subpatterns'
+  bindings: <code>$(pt($, 5)) &gt;&gt; [](const Point &amp;p, int x) { ... }</code>.</li>
+<li>For an owned subject (<code>match(std::move(x))</code>), <code>$</code> passes each member as an
+  rvalue, so a handler can take a move-only member by value. A subpattern or
+  guard that fails consumes nothing, and later cases see the subject intact.</li>
+<li>This form is experimental in v0.10: its syntax may still change before it
+  is frozen.</li>
 </ul>
 <hr />
 <h2 id="variant-matching">Variant Matching<a class="headerlink" href="#variant-matching" title="Permanent link">&para;</a></h2>
