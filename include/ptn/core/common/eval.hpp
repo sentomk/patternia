@@ -12,6 +12,7 @@
 #include <array>
 #include <functional>
 #include <cstdlib>
+#include <variant>
 #include <initializer_list>
 
 #include "ptn/core/common/common_traits.hpp"
@@ -296,6 +297,23 @@ namespace ptn::core::common {
       std::abort();
     }
 
+    template <typename T>
+    struct is_std_variant : std::false_type {};
+    template <typename... Ts>
+    struct is_std_variant<std::variant<Ts...>> : std::true_type {};
+
+    // Reached when no case matched. Only a complete match without a
+    // fallback gets here, and only for a variant that is
+    // valueless_by_exception(): report it like std::visit does.
+    template <typename Result, typename Subject>
+    [[noreturn]] inline Result no_case_matched(const Subject &) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+      if constexpr (is_std_variant<std::remove_cv_t<Subject>>::value)
+        throw std::bad_variant_access{};
+#endif
+      std::abort();
+    }
+
     template <typename Result, typename Subject, typename Otherwise>
     constexpr Result
     invoke_otherwise_typed(Subject    &subject,
@@ -313,7 +331,7 @@ namespace ptn::core::common {
         else {
           std::forward<Otherwise>(otherwise_handler)();
         }
-        return unreachable_result<Result>();
+        return no_case_matched<Result>(subject);
       }
       else if constexpr (std::is_invocable_v<Otherwise, Subject &>) {
         return static_cast<Result>(

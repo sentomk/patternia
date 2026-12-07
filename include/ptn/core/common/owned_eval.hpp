@@ -674,7 +674,7 @@ namespace ptn::core::common::detail {
     if constexpr (I
                   == std::tuple_size_v<
                       std::remove_reference_t<Cases>>) {
-      return unreachable_result<Result>();
+      return no_case_matched<Result>(subject);
     }
     else if constexpr (!Filter::template may_match<
                            traits::case_pattern_t<
@@ -864,7 +864,7 @@ namespace ptn::core::common::detail {
     if constexpr (I
                   == std::tuple_size_v<
                       std::remove_reference_t<Cases>>) {
-      return unreachable_result<Result>();
+      return no_case_matched<Result>(subject);
     }
     else {
       using pattern = traits::case_pattern_t<
