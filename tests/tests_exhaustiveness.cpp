@@ -199,3 +199,44 @@ TEST(Exhaustiveness, ValuelessVariantStillReachesAFallback) {
   EXPECT_EQ(match(v) | on(is<int> >> 1, is<Thrower> >> 2, _ >> 3),
             3);
 }
+
+#if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
+    || __cplusplus >= 202002L
+namespace exhaustiveness_tests {
+  // Compares with bool but does not convert to it.
+  struct BoolTag {
+    int                   on;
+    friend constexpr bool operator==(BoolTag, BoolTag) = default;
+    friend constexpr bool operator==(BoolTag t, bool b) {
+      return (t.on != 0) == b;
+    }
+  };
+} // namespace exhaustiveness_tests
+
+using exhaustiveness_tests::BoolTag;
+
+TEST(Exhaustiveness,
+     NonBoolLiteralOnBoolWithFallbackCompilesAsBefore) {
+  // A list with a fallback is not analysed, so a literal the
+  // analysis cannot read as bool keeps compiling.
+  auto wrapped = [](bool b) {
+    return match(b) | on(any(val<BoolTag{1}>) >> 1, _ >> 0);
+  };
+  auto plain = [](bool b) {
+    return match(b) | on(val<BoolTag{1}> >> 1, _ >> 0);
+  };
+  EXPECT_EQ(wrapped(true), 1);
+  EXPECT_EQ(wrapped(false), 0);
+  EXPECT_EQ(plain(true), 1);
+}
+
+TEST(Exhaustiveness, NonBoolLiteralDoesNotCoverABoolValue) {
+  auto r = [](bool b) {
+    return match(b)
+           | on(any(val<BoolTag{1}>, val<true>) >> 1,
+                val<false> >> 0);
+  };
+  EXPECT_EQ(r(true), 1);
+  EXPECT_EQ(r(false), 0);
+}
+#endif

@@ -181,13 +181,17 @@ namespace ptn::core::common::detail::coverage {
   inline constexpr bool
       covers_bool_v = covers_bool<canonical_t<P>, B>::value;
 
+  // Only a literal of type bool covers a bool value. Its value is
+  // read only then: a literal of another type that compares with
+  // bool may not convert to it.
+  template <auto V, bool B>
+  struct bool_literal_is : std::bool_constant<V == B> {};
+
   template <auto V, bool B>
   struct covers_bool<
       pat::detail::static_literal_pattern<V, std::equal_to<>>,
-      B>
-      : std::bool_constant<
-            std::is_same_v<decltype(V), bool> &&static_cast<bool>(V)
-            == B> {};
+      B> : std::conjunction<std::is_same<decltype(V), bool>,
+                            bool_literal_is<V, B>> {};
 
   template <typename Tag, typename Sub, bool B>
   struct covers_bool<pat::detail::binding_as_pattern<Tag, Sub>, B>
@@ -269,15 +273,23 @@ namespace ptn::core::common::detail::coverage {
     // Only a list whose order rules allow it is analysed.
     static constexpr bool analysable = !early_total;
 
-    static constexpr bool
-        complete = analysable
-                   && (last_total
-                       || covers_every_value<S, Ps...>::value);
+    // conjunction / disjunction instantiate an operand only when the
+    // ones before it leave the result open.
+    static constexpr bool complete = std::conjunction<
+        std::bool_constant<analysable>,
+        std::disjunction<std::bool_constant<last_total>,
+                         covers_every_value<S, Ps...>>>::value;
   };
 
   template <typename S, typename... Cases>
   using case_list = pattern_list<S,
                                  traits::case_pattern_t<Cases>...>;
+
+  // The list's analysis, for use as a lazy operand of disjunction: a
+  // list that already ends with a fallback is never analysed, so the
+  // analysis cannot break a match that compiled without it.
+  template <typename List>
+  struct list_complete : std::bool_constant<List::complete> {};
 
   // The uncovered alternatives or values, as missing_case<...>.
   template <typename Tuple>
