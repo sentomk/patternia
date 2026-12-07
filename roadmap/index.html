@@ -2479,8 +2479,9 @@ each lvalue is borrowed and each rvalue is owned for the duration of
 the match. Nested bindings preserve that policy. Failed subpatterns
 and guards must leave owned values available to later cases.</p>
 <h3 id="some-none"><code>some</code> / <code>none</code><a class="headerlink" href="#some-none" title="Permanent link">&para;</a></h3>
-<p>Patterns for the two states of <code>std::optional</code>, raw pointers and smart
-pointers:</p>
+<p><strong>Implemented:</strong> patterns for the two states of <code>std::optional</code>, raw
+object pointers, and single-object <code>std::unique_ptr</code> and <code>std::shared_ptr</code>.
+See <a href="../api/#some-none">optional and pointer matching</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
 
 <span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
@@ -2491,10 +2492,10 @@ pointers:</p>
 <span class="p">);</span>
 </code></pre></div>
 <h3 id="exhaustiveness-checking">Exhaustiveness checking<a class="headerlink" href="#exhaustiveness-checking" title="Permanent link">&para;</a></h3>
-<p><strong>Partly implemented:</strong> <code>std::variant</code> and <code>bool</code> subjects, and a last
-case that matches every value. See
+<p><strong>Partly implemented:</strong> <code>std::variant</code>, <code>bool</code>, optional and pointer
+subjects, and a last case that matches every value. See
 <a href="../api/#exhaustive-matches">Exhaustive matches</a>. Enumerations, domains,
-<code>some</code> / <code>none</code>, nested and multi-subject coverage, and redundant cases
+nested and multi-subject coverage, and redundant cases
 follow.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
