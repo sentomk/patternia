@@ -53,6 +53,8 @@ else()
   set(_ptn_no_deprecation_warning -Wno-deprecated-declarations)
 endif()
 set_source_files_properties(
+  tests_member_names.cpp
+  tests_named_placeholder.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
   PROPERTIES
@@ -239,6 +241,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/lit_ci_deprecated.cpp
   compile_fail/rng_deprecated.cpp
   compile_fail/rng_mode_deprecated.cpp
+  compile_fail/ptn_bind_deprecated.cpp
+  compile_fail/has_get_deprecated.cpp
 )
 
 if(CMAKE_CXX_STANDARD LESS 20)

@@ -384,13 +384,13 @@ TEST(PipelineMatch, DollarHasWithGuard) {
     int x;
     int y;
   };
-  PTN_BIND(Point, x, y);
   Point p{3, 4};
 
   int result = match(p)
                | on(
-                   $(has<&Point::x, &Point::y>)[x + y > 10] >>
-                       [](int x, int y) { return x + y; },
+                   $(has<&Point::x, &Point::y>)[(
+                       [](int x, int y) { return x + y > 10; })]
+                       >> [](int x, int y) { return x + y; },
                    $(has<&Point::x, &Point::y>) >>
                        [](int x, int y) { return x * y; },
                    _ >> 0);

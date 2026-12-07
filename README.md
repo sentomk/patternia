@@ -183,30 +183,29 @@ int magnitude2(const Point &p) {
 }
 ```
 
-A `has<...>` pattern is tuple-like, so a C++17 structured binding gives
-its members names. Use them in guards and in handlers:
+Pass one subpattern per member to test its value. Use `_` to ignore a
+member and `$` to pass it to a guard or handler:
 
 ```cpp
 constexpr auto pt = has<&Point::x, &Point::y>;
-auto [x, y] = pt;   // placeholders, not values
 
 int quadrant(const Point &p) {
   return match(p) | on(
-    $(pt)[x == 0 || y == 0] >> 0,
-    $(pt)[x > 0 && y > 0]   >> 1,
-    $(pt)[x < 0 && y > 0]   >> 2,
-    $(pt)[x < 0]            >> 3,
-    _                       >> 4
+    pt(0, _)               >> 0,
+    pt(_, 0)               >> 0,
+    pt($[_ > 0], $[_ > 0]) >> 1,
+    pt($[_ < 0], $[_ > 0]) >> 2,
+    pt($[_ < 0], _)        >> 3,
+    _                      >> 4
   );
 }
 
 int manhattan(const Point &p) {
   return match(p) | on(
-    $(pt)[x >= 0 && y >= 0] >> (x + y),
-    $(pt)                   >> [](int px, int py) {
-      return (px < 0 ? -px : px) + (py < 0 ? -py : py);
-    },
-    _ >> 0
+    pt($[_ >= 0], $[_ >= 0]) >> [](int x, int y) { return x + y; },
+    pt($, $) >> [](int x, int y) {
+      return (x < 0 ? -x : x) + (y < 0 ? -y : y);
+    }
   );
 }
 ```
@@ -288,7 +287,7 @@ alternatives is matched in source order.
 
 ### Putting it together: event dispatch
 
-Variant dispatch, structural binding, named-field guards and a combinator
+Variant dispatch, structural binding, member subpatterns and a combinator
 in one match:
 
 ```cpp
@@ -300,18 +299,17 @@ using Event = std::variant<Click, Key, Resize, Quit>;
 
 constexpr auto click = has<&Click::x, &Click::y>;
 constexpr auto key   = has<&Key::code, &Key::ctrl>;
-auto [cx, cy]     = click;   // name the fields once,
-auto [code, ctrl] = key;     // then use them in guards
 
 std::string handle(const Event &e) {
+  auto outside = [](int x, int y) { return x < 0 || y < 0; };
   return match(e) | on(
-    is<Click>($(click))[cx < 0 || cy < 0]       >> "click outside",
-    is<Click>($(click)) >> [](int x, int y) {
+    is<Click>(click($, $)[outside]) >> "click outside",
+    is<Click>(click($, $)) >> [](int x, int y) {
       return "click at " + std::to_string(x) + "," + std::to_string(y);
     },
-    is<Key>($(key))[ctrl == true && code == 'q'] >> "quit",
-    (is<Resize> || is<Quit>)                     >> "window event",
-    _                                            >> "ignored"
+    is<Key>(key('q', true)) >> "quit",
+    (is<Resize> || is<Quit>) >> "window event",
+    _                        >> "ignored"
   );
 }
 ```
@@ -344,11 +342,8 @@ Caching matters when building the cases does work, such as constructing a
 `std::string`. With integers and captureless lambdas, the compiler folds
 `on(...)` away on its own.
 
-`PTN_ON` uses a captureless lambda, so function-local structured-binding
-names are not visible inside it. Declare the pattern and its names at
-namespace scope (as above), use `static` declarations in C++20, or keep the
-deprecated `PTN_BIND` in C++17. See
-[Scope and cached matchers](https://patternia.cc/api/#scope-and-cached-matchers).
+`PTN_ON` uses a captureless lambda. Give a function-local pattern static
+storage if it appears inside the macro, or write the pattern inline.
 
 ## Core Concepts
 
@@ -361,7 +356,7 @@ deprecated `PTN_BIND` in C++17. See
 | `lit(v)`, `val<V>` | Runtime and compile-time literals. A plain value inside a pattern means `lit(value)`. |
 | `$`, `$(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
-| `has<&T::m...>` | Structural pattern over the listed data members; tuple-like for named placeholders. |
+| `has<&T::m...>` | Describes a structural pattern over the listed data members. |
 | `has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental in v0.10. |
 | `is<T>`, `alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `any`, `all`, `neg` | Pattern combinators (`\|\|`, `&&`, `!`). |

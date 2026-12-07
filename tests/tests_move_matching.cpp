@@ -45,7 +45,7 @@ namespace {
     std::unique_ptr<int> second;
     const int            tag = 3;
   };
-  PTN_BIND(Record, first, second, tag);
+  constexpr pat::mod::member_t<&Record::first> first{};
 
   struct RvalueHandler {
     std::unique_ptr<int> value;
@@ -1079,7 +1079,8 @@ namespace {
   template <typename Subject>
   int route_point(Subject &&point) {
     constexpr auto pt = has<&Point2::x, &Point2::y>;
-    auto [x, y]       = pt;
+    constexpr pat::mod::member_t<&Point2::x> x{};
+    constexpr pat::mod::member_t<&Point2::y> y{};
     return match(std::forward<Subject>(point))
            | on($(pt)[x > 0 && y > 0] >> x + y,
                 $(pt)[x > 0] >> x - y,

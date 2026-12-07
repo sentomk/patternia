@@ -20,14 +20,10 @@ struct Request {
 ## Naming Domain Predicates
 
 ```cpp
-auto is_public_resource = [](Role, int id) {
+auto is_public_resource = [](int id) {
   return id >= 0 && id < 1000;
 };
 ```
-
-A callable guard receives every member listed in `has<...>`, in order. The
-rule below lists `role` and `resource_id`, so the predicate takes both, even
-though it only inspects the id.
 
 ## Declaring the Rules
 
@@ -36,14 +32,11 @@ bool allowed(const Request &req) {
   using namespace ptn;
   constexpr auto request =
       has<&Request::role, &Request::resource_id, &Request::read_only>;
-  auto [role, resource_id, read_only] = request;
 
   return match(req) | on(
-    $(has<&Request::role>)[_ == Role::Admin] >> true,
-    $(request)
-        [role == Role::User && resource_id >= 0 && read_only == true] >> true,
-    $(has<&Request::role, &Request::resource_id>)
-        [role == Role::Guest && is_public_resource] >> true,
+    request(Role::Admin, _, _)                        >> true,
+    request(Role::User, $[_ >= 0], true)              >> true,
+    request(Role::Guest, pred(is_public_resource), _) >> true,
     _ >> false
   );
 }
@@ -59,6 +52,4 @@ Each rule is self-contained:
 
 That keeps policy code readable even when ordering matters.
 
-The names declared from `request` follow members, not positions, so the
-third rule can use `role` with a pattern that lists only `role` and
-`resource_id`.
+The guest rule checks only the resource id with `pred(is_public_resource)`.

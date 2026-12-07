@@ -1602,8 +1602,8 @@ namespace ptn::core::common {
         unary_guard_requires_one_binding,
         "[Patternia.guard]: Unary guard predicates (_ / && / ||) "
         "require the pattern to bind exactly ONE value. "
-        "For multi-value guards, name the members with `auto [x, y] "
-        "= has<...>;` or use a callable predicate (lambda).");
+        "For multi-value guards, use a callable predicate "
+        "(lambda).");
   }
 
   // ------------------------------------------------------------
@@ -7097,9 +7097,7 @@ namespace ptn::pat {
       // not bind any values to the handler.
       //
       // Usage:
-      //   constexpr auto pkt = has<&Pkt::type, &Pkt::len>;
-      //   auto [type, len] = pkt;
-      //   pkt[type == 0x01 && len == 0] >> [] { handle_ping(); }
+      //   has<&Pkt::len>[_ == 0] >> handle_empty
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
 
@@ -7319,6 +7317,9 @@ namespace ptn::pat {
     // member, in the order the members are listed. `get` is found
     // through argument-dependent lookup.
     template <std::size_t I, auto... Ms>
+    [[deprecated("[Patternia.has.get]: deprecated in v0.10, "
+                 "removed in v1.0. Use member subpatterns instead, "
+                 "e.g. has<&Point::x, &Point::y>($, $).")]]
     constexpr auto get(const has_pattern<Ms...> &) noexcept {
       static_assert(
           I < bound_member_count_v<Ms...>,
@@ -10785,17 +10786,9 @@ namespace ptn {
 
 // PTN_BIND(Type, member0, member1, ...)
 //
-// Deprecated: prefer naming the members of a pattern with a
-// structured binding, which needs no macro:
-//   constexpr auto pt = has<&Point::x, &Point::y>;
-//   auto [x, y]       = pt;
-//   $(pt)[x * x + y * y == 25]
-// Automatic block-scope bindings work with on(...), but cannot be
-// used inside PTN_ON's captureless lambda. For PTN_ON, put the
-// pattern and names at namespace scope, or use static constexpr
-// auto pt and static auto [x, y] = pt at block scope in C++20.
-// For block-scope names with PTN_ON in C++17, keep using PTN_BIND.
-// PTN_BIND keeps working and will be removed in a later release.
+// Deprecated in v0.10, removed in v1.0. Use member subpatterns
+// such as has<&Point::x, &Point::y>(0, 0), or bind members with
+// ($, $) and pass a lambda guard or handler.
 //
 // Declares member-anchored named placeholders for use in guard
 // expressions attached to has<...>. Each name must designate a
@@ -10807,15 +10800,6 @@ namespace ptn {
 // in the has<...> member list at compile time. They follow
 // members, not positions, so the order of member pointers in
 // has<...> does not matter.
-//
-// Example:
-//   struct Point { int x; int y; };
-//   PTN_BIND(Point, x, y);
-//
-//   match(p) | PTN_ON(
-//       $(has<&Point::x, &Point::y>)[x*x + y*y == 25]
-//           >> [](auto& p) { return dist(p); }
-//   );
 //
 // A misspelled member name fails at the PTN_BIND line, and a name
 // used with a has<...> that does not list its member fails a
@@ -10832,7 +10816,11 @@ namespace ptn {
 // inside PTN_ON's captureless caching lambda: only automatic
 // variables require captures; statics do not.
 #define PTN_BIND_DECL(Type, name)                                   \
-  static constexpr ::ptn::pat::mod::member_t<&Type::name> name{};
+  static constexpr ::ptn::pat::mod::member_t<&Type::name> name      \
+      [[deprecated(                                                 \
+          "[Patternia.PTN_BIND]: deprecated in v0.10, "             \
+          "removed in v1.0. Use member subpatterns instead, "       \
+          "e.g. has<&Point::x, &Point::y>($, $).")]]{};
 
 #define PTN_BIND_1(Type, m0) PTN_BIND_DECL(Type, m0)
 

@@ -88,9 +88,7 @@ namespace ptn::pat {
       // not bind any values to the handler.
       //
       // Usage:
-      //   constexpr auto pkt = has<&Pkt::type, &Pkt::len>;
-      //   auto [type, len] = pkt;
-      //   pkt[type == 0x01 && len == 0] >> [] { handle_ping(); }
+      //   has<&Pkt::len>[_ == 0] >> handle_empty
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
 
@@ -310,6 +308,9 @@ namespace ptn::pat {
     // member, in the order the members are listed. `get` is found
     // through argument-dependent lookup.
     template <std::size_t I, auto... Ms>
+    [[deprecated("[Patternia.has.get]: deprecated in v0.10, "
+                 "removed in v1.0. Use member subpatterns instead, "
+                 "e.g. has<&Point::x, &Point::y>($, $).")]]
     constexpr auto get(const has_pattern<Ms...> &) noexcept {
       static_assert(
           I < bound_member_count_v<Ms...>,

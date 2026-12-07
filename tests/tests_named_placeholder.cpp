@@ -600,3 +600,74 @@ TEST(NamedPlaceholder, TenMemberGuardFails) {
                     ptn::_ >> 0);
   EXPECT_EQ(result, 0);
 }
+
+TEST(Guard, NamedMultiValueExpressionPredicate) {
+  using namespace ptn;
+  Point point{3, 4};
+
+  int result = match(point)
+               | on($(has<&Point::x, &Point::y>)[x * x + y * y == 25]
+                        >> 1,
+                    _ >> 0);
+
+  EXPECT_EQ(result, 1);
+}
+
+TEST(Guard, BlockScopeNamesSupportFiveValues) {
+  using namespace ptn;
+  struct Record {
+    int a;
+    int b;
+    int c;
+    int d;
+    int e;
+  };
+
+  PTN_BIND(Record, a, b, c, d, e);
+
+  Record record{1, 2, 3, 4, 10};
+  int    result = match(record)
+               | on($(has<&Record::a,
+                          &Record::b,
+                          &Record::c,
+                          &Record::d,
+                          &Record::e>)[a + b + c + d == e]
+                        >> 1,
+                    _ >> 0);
+
+  EXPECT_EQ(result, 1);
+}
+
+TEST(GuardExpression, ModuloAndDivisionOperators) {
+  struct Pair {
+    int a;
+    int b;
+  };
+  PTN_BIND(Pair, a, b);
+  Pair p{9, 4};
+  // a % b == 1 and a / b == 2
+  auto r = ptn::match(p)
+           | ptn::on(
+               ptn::$(ptn::has<&Pair::a, &Pair::b>)[a % b == 1
+                                                    && a / b == 2]
+                   >> 1,
+               ptn::_ >> 0);
+  EXPECT_EQ(r, 1);
+}
+
+TEST(GuardExpression, AllComparisonOperatorsOnMembers) {
+  struct Pair {
+    int a;
+    int b;
+  };
+  PTN_BIND(Pair, a, b);
+  Pair p{3, 3};
+  auto r = ptn::match(p)
+           | ptn::on(
+               ptn::$(
+                   ptn::has<&Pair::a, &Pair::b>)[a != b || a == b
+                                                 || a < b || a > b]
+                   >> 1,
+               ptn::_ >> 0);
+  EXPECT_EQ(r, 1);
+}

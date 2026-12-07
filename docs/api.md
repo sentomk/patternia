@@ -274,20 +274,17 @@ match(n) | on(
 );
 
 constexpr auto pt = has<&Point::x, &Point::y>;
-auto [x, y] = pt;
 match(p) | on(
-  $(pt)[x > 0] >> (x - y),
-  $(pt)        >> (x * x + y * y),
-  _            >> 0
+  pt($, 0) >> (_ * 2),
+  _        >> 0
 );
 ```
 
 - `_` refers to the first bound value (or the narrowed value when the
   pattern binds nothing, such as `is<int> >> (_ * 2)` or
   `_ >> (_ + 1)`). Use `$ >> _` or `_ >> _` to return the subject.
-- Member names resolve against the handler's pattern, including when
-  it has guards. Reordering the listed members does not change what a
-  name refers to. A member absent from the pattern is a compile error.
+- To combine multiple bound members, use a lambda handler. Its
+  parameters receive the values in the order of the member subpatterns.
 - Supported operators are `+`, `-`, `*`, `/`, `%`, unary `+` and `-`,
   comparisons, and the guard `&&` / `||` forms, with short-circuiting.
   As in guards, logical `!` is not provided.
@@ -571,84 +568,50 @@ $[_ > 5]
 Use `_` when one binding is enough and the predicate reads clearly without an
 explicit name.
 
-### Structured-binding member names
+### Structured-binding member names (deprecated) {#structured-binding-member-names}
 
-A `has<...>` pattern is tuple-like. Prefer a C++17 structured binding to name
-its member placeholders without a macro:
-
-```cpp
-constexpr auto pt = has<&Point::x, &Point::y>;
-auto [x, y] = pt;
-
-$(pt)[x * x + y * y == 25]
-```
-
-There is one name per non-ignored member, in the order listed in `has<...>`;
-`_ign` slots do not get names. The names are placeholders, not values extracted
-from a subject. `$(pt)` still controls which values reach the handler.
-
-Inside a guard, names resolve to the position of their member in the `has<>`
-member list at compile time, so they follow members, not positions — the order
-of member pointers in a subsequent pattern does not matter:
-
-```cpp
-$(has<&Point::y, &Point::x>)[x == 3 && y == 4]  // x is still .x
-```
-
-A name whose member is not listed in `has<>` fails a static_assert. Names
-refer to members bound by `$(has<...>)`; using them in a guard or expression
-handler whose pattern binds no such member is a compile-time error.
-
-Inside a variant, place `$` on the `has<...>`, not around `is<T>(...)`:
-`$(is<T>(has<...>))` binds the whole alternative, so its members have no names.
-
-```cpp
-struct Order { int qty; int unit; };
-constexpr auto order = has<&Order::qty, &Order::unit>;
-auto [qty, unit] = order;
-
-match(event) | on(
-  is<Order>($(order))[qty <= 0] >> 0,
-  is<Order>($(order))           >> qty * unit,  // members bound
-  _                             >> -1
-);
-```
-
-#### Scope and cached matchers
-
-Function-local `auto [x, y] = pt;` works with `on(...)`, but not with
-`PTN_ON(...)`: the macro uses a captureless lambda, which cannot access these
-automatic bindings. For cached matchers, choose one of these options:
-
-- Declare the pattern and its structured-binding names at namespace scope.
-- In C++20 or later, give both the pattern and the bindings static storage
-    inside the function:
-
-    ```cpp
-    static constexpr auto pt = has<&Point::x, &Point::y>;
-    static auto [x, y] = pt;
-    ```
-
-- In C++17, keep `PTN_BIND` for function-local names used inside `PTN_ON`, or
-  use `on(...)` instead. Any local pattern passed to `PTN_ON` must also be
-  static; alternatively, write `has<...>` directly inside the macro.
+Decomposing a `has<...>` pattern, as in `auto [x, y] = pt;`, is deprecated
+in v0.10 and will be removed in v1.0. The declaration warns even if the
+names are unused. Use [member subpatterns](#has-subpatterns) to test or
+bind each field where it is listed.
 
 ### `PTN_BIND(Type, names...)` (deprecated)
 
-`PTN_BIND` remains supported for compatibility, but prefer structured-binding
-member names where the scope rules above permit them. It declares
-`static constexpr member_t<&Type::name>` placeholders for one to ten
-non-static data members:
+Member placeholders declared by `PTN_BIND` are deprecated in v0.10 and
+will be removed in v1.0. Referencing a declared name triggers the warning.
+Both ways of declaring placeholders use the same migration:
 
 ```cpp
-PTN_BIND(Point, x, y);
+constexpr auto pt = has<&Point::x, &Point::y>;
 
-$(has<&Point::x, &Point::y>)[x * x + y * y == 25]
+// Before: choose either declaration for the old cases.
+PTN_BIND(Point, x, y);
+// or: auto [x, y] = pt;
+
+match(p) | on(
+  pt[x == 0 && y == 0] >> 0,
+  $(pt)[x == y]        >> (x + y),
+  _                    >> -1
+);
+
+// After
+match(p) | on(
+  pt(0, 0) >> 0,
+  pt($, $)[([](int x, int y) { return x == y; })] >>
+      [](int x, int y) { return x + y; },
+  _ >> -1
+);
 ```
 
-Declarations are valid at namespace or block scope. Their static storage
-duration allows block-scope names inside `PTN_ON` even in C++17. A misspelled
-member name fails at the `PTN_BIND` line.
+Use a literal for an exact value and `_` to ignore a field. Write a
+single-field guard at its slot, such as `pt($[_ > 0], _)`. A lambda guard
+or handler receives the `$` bindings from left to right.
+
+#### Scope and cached matchers
+
+Member subpatterns work inside `PTN_ON` in C++17. Write the pattern
+inline or give a function-local pattern static storage so the macro's
+captureless lambda can use it.
 
 ### `rng(lo, hi, mode)` (deprecated)
 
@@ -670,13 +633,11 @@ as a guard expression instead:
 A guard does not count as coverage for exhaustiveness checking. For a static
 interval that does, the roadmap plans `range<L, H>`.
 
-Use callables for domain logic that does not read naturally as `_` or a short
-named-placeholder expression.
+Use a callable for domain logic involving several bound values.
 
 ### Migration from positional guard APIs
 
-The guard surface now uses `_` for one bound value and structured-binding
-member names for structural guards. The former `__`, `_0`, `arg<N>`,
+Use `_` for one bound value and a lambda for comparisons across members. The former `__`, `_0`, `arg<N>`,
 `PTN_LET`, and `PTN_WHERE` spellings have been removed rather than retained as aliases.
 
 ```cpp
@@ -685,8 +646,7 @@ $[_ > 0]
 
 // Multiple structural members
 constexpr auto pt = has<&Point::x, &Point::y>;
-auto [x, y] = pt;
-$(pt)[x < y]
+pt($, $)[([](int x, int y) { return x < y; })]
 ```
 
 ---
@@ -827,7 +787,7 @@ Rules:
   matched alternative directly without `$(...)`. Use `$(is<T>)` or
   `$(alt<I>)` when attaching a guard (`$(is<int>)[_ > 0]`), or put `$`
   on a nested `has<...>` to bind its members (`is<T>($(has<...>))`).
-  See [Structured-binding member names](#structured-binding-member-names).
+  See [member subpatterns](#has-subpatterns).
 - `is<T>(p)` and `alt<I>(p)` also match the alternative against `p`. A plain
   value is treated as `lit(value)`: `is<int>(0)`, `alt<1>("hi")`.
 
@@ -1021,7 +981,7 @@ below:
 - `lit`, `val`, `lit_ci` (deprecated)
 - `$`, `bnd`
 - `_`, `rng` (deprecated)
-- `has`
+- `has` (structured-binding member names deprecated)
 - `is`, `alt`
 - `pred`
 - `any`, `all`, `neg`

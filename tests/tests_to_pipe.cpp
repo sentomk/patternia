@@ -194,8 +194,7 @@ TEST(ToPipe, PlaceholderPassesBoundValueWithoutCopy) {
   Counted                      subject{5};
   std::variant<Counted, Point> alternative{Counted{6}};
   Holder                       holder{Counted{7}, 1};
-  auto [item, tag] = has<&Holder::item, &Holder::tag>;
-  (void) tag;
+  constexpr pat::mod::member_t<&Holder::item> item{};
 
   Counted::copies = 0;
   EXPECT_EQ(match(subject) | on($ >> _ | address_of), &subject);
