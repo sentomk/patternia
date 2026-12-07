@@ -3,13 +3,13 @@
 // Compile-time exhaustiveness checking for a case list.
 //
 // A match without a trailing `_` or `$` compiles when its cases
-// cover every value of the subject. This first version proves
-// coverage for two subjects:
+// cover every value of the subject. Coverage is checked for:
 //
 //   - std::variant<Ts...>: every alternative has a case that matches
 //     all of its values (is<T>, alt<I>, with or without $(...), with
 //     a subpattern that matches every value, or through any(...));
-//   - bool: val<true> and val<false>.
+//   - bool: val<true> and val<false>;
+//   - nullable subjects: none and some with a total subpattern.
 //
 // Any subject is covered by a last case that matches every value,
 // such as `_` or `$`. A case with a guard, and a pattern whose
@@ -171,15 +171,15 @@ namespace ptn::core::common::detail::coverage {
   struct covers_alt<pat::detail::all_pattern<Ps...>, V, I>
       : std::bool_constant<(covers_alt_v<Ps, V, I> && ...)> {};
 
-  // --- bool value B covered by a pattern.
+  // --- Two-state subjects: bool values and nullable presence.
   // ---------------------------
 
-  template <typename P, bool B>
-  struct covers_bool : std::bool_constant<is_total_v<P, bool>> {};
+  template <typename P, typename S, bool B, typename = void>
+  struct covers_state : std::bool_constant<is_total_v<P, S>> {};
 
-  template <typename P, bool B>
+  template <typename P, typename S, bool B>
   inline constexpr bool
-      covers_bool_v = covers_bool<canonical_t<P>, B>::value;
+      covers_state_v = covers_state<canonical_t<P>, S, B>::value;
 
   // Only a literal of type bool covers a bool value. Its value is
   // read only then: a literal of another type that compares with
@@ -188,29 +188,47 @@ namespace ptn::core::common::detail::coverage {
   struct bool_literal_is : std::bool_constant<V == B> {};
 
   template <auto V, bool B>
-  struct covers_bool<
+  struct covers_state<
       pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      bool,
       B> : std::conjunction<std::is_same<decltype(V), bool>,
                             bool_literal_is<V, B>> {};
 
-  template <typename Tag, typename Sub, bool B>
-  struct covers_bool<pat::detail::binding_as_pattern<Tag, Sub>, B>
-      : std::bool_constant<covers_bool_v<Sub, B>> {};
+  template <typename S>
+  struct covers_state<pat::detail::none_pattern, S, false>
+      : pat::detail::is_nullable<S> {};
 
-  template <typename... Ps, bool B>
-  struct covers_bool<pat::detail::any_pattern<Ps...>, B>
-      : std::bool_constant<(covers_bool_v<Ps, B> || ...)> {};
+  template <typename Sub, typename S>
+  struct covers_state<
+      pat::detail::some_pattern<Sub>,
+      S,
+      true,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : std::bool_constant<
+            is_total_v<Sub, decltype(*std::declval<S &>())>> {};
 
-  template <typename... Ps, bool B>
-  struct covers_bool<pat::detail::all_pattern<Ps...>, B>
-      : std::bool_constant<(covers_bool_v<Ps, B> && ...)> {};
+  template <typename Tag, typename Sub, typename S, bool B>
+  struct covers_state<pat::detail::binding_as_pattern<Tag, Sub>,
+                      S,
+                      B>
+      : std::bool_constant<covers_state_v<Sub, S, B>> {};
+
+  template <typename... Ps, typename S, bool B>
+  struct covers_state<pat::detail::any_pattern<Ps...>, S, B>
+      : std::bool_constant<(covers_state_v<Ps, S, B> || ...)> {};
+
+  template <typename... Ps, typename S, bool B>
+  struct covers_state<pat::detail::all_pattern<Ps...>, S, B>
+      : std::bool_constant<(covers_state_v<Ps, S, B> && ...)> {};
 
   // --- Whole case lists.
   // --------------------------------------------
 
   template <typename S>
-  inline constexpr bool is_checkable_v = is_variant<S>::value
-                                         || std::is_same_v<S, bool>;
+  inline constexpr bool
+      is_checkable_v = is_variant<S>::value
+                       || std::is_same_v<S, bool>
+                       || pat::detail::is_nullable<S>::value;
 
   // Some pattern at the given positions is total.
   template <typename S, typename Patterns, typename Seq>
@@ -227,9 +245,9 @@ namespace ptn::core::common::detail::coverage {
   struct alt_covered
       : std::bool_constant<(covers_alt_v<Ps, S, I> || ...)> {};
 
-  template <bool B, typename... Ps>
-  struct bool_covered
-      : std::bool_constant<(covers_bool_v<Ps, B> || ...)> {};
+  template <typename S, bool B, typename... Ps>
+  struct state_covered
+      : std::bool_constant<(covers_state_v<Ps, S, B> || ...)> {};
 
   template <typename S, typename Seq, typename... Ps>
   struct every_alt_covered;
@@ -239,17 +257,17 @@ namespace ptn::core::common::detail::coverage {
                             && ...)> {};
 
   template <typename S, typename... Ps>
-  struct covers_every_value : std::false_type {};
+  struct covers_every_value
+      : std::conjunction<std::bool_constant<
+                             std::is_same_v<S, bool>
+                             || pat::detail::is_nullable<S>::value>,
+                         state_covered<S, false, Ps...>,
+                         state_covered<S, true, Ps...>> {};
   template <typename... Ts, typename... Ps>
   struct covers_every_value<std::variant<Ts...>, Ps...>
       : every_alt_covered<std::variant<Ts...>,
                           std::index_sequence_for<Ts...>,
                           Ps...> {};
-  template <typename... Ps>
-  struct covers_every_value<bool, Ps...>
-      : std::bool_constant<bool_covered<false, Ps...>::value
-                           && bool_covered<true, Ps...>::value> {};
-
   template <typename S, typename... Ps>
   struct pattern_list {
     static constexpr std::size_t count    = sizeof...(Ps);
@@ -323,13 +341,21 @@ namespace ptn::core::common::detail::coverage {
         std::index_sequence_for<Ts...>{}))>::type;
   };
 
-  template <typename... Ps>
-  struct missing<bool, pattern_list<bool, Ps...>> {
+  template <typename S, typename... Ps>
+  struct missing<S, pattern_list<S, Ps...>> {
+    template <bool Present>
+    using state = std::conditional_t<
+        std::is_same_v<S, bool>,
+        exhaustiveness::value<Present>,
+        std::conditional_t<Present,
+                           pat::detail::some_factory,
+                           pat::detail::none_pattern>>;
+
     template <bool B>
     using entry = std::conditional_t<
-        bool_covered<B, Ps...>::value,
+        state_covered<S, B, Ps...>::value,
         std::tuple<>,
-        std::tuple<exhaustiveness::value<B>>>;
+        std::tuple<state<B>>>;
 
     using type = typename as_missing_case<decltype(std::tuple_cat(
         std::declval<entry<false>>(),

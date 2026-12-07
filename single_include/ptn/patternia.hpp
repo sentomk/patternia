@@ -8165,6 +8165,232 @@ namespace ptn::pat::base {
 } // namespace ptn::pat::base
 // ---- end ptn/pattern/type.hpp ----
 
+// ---- begin ptn/pattern/nullable.hpp ----
+
+#include <cassert>
+#include <memory>
+#include <optional>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
+
+// ---- begin ptn/pattern/wildcard.hpp ----
+
+// Public API and implementation for wildcard patterns (`_`).
+//
+// This file provides the wildcard pattern that matches any value
+// without binding, plus the expression hooks used by guard
+// operators. Include modifiers/guard.hpp (or patternia.hpp) to use
+// `_` in a guard expression such as `_ > 0`.
+
+
+#include <tuple>
+#include <utility>
+
+namespace ptn::pat {
+  namespace detail {
+    // Wildcard pattern that matches any value and binds nothing.
+    struct wildcard_t : base::pattern_base<wildcard_t>,
+                        mod::arg_t<0> {
+
+      // Always matches successfully.
+      template <typename Subject>
+      constexpr bool match(Subject &&) const noexcept {
+        return true;
+      }
+
+      // Binds no values.
+      template <typename Subject>
+      constexpr auto bind(const Subject &) const {
+        return std::tuple<>{};
+      }
+    };
+  } // namespace detail
+
+  // Global wildcard and, when guard operators are included,
+  // single-value guard placeholder.
+  inline constexpr ptn::pat::detail::wildcard_t _{};
+
+} // namespace ptn::pat
+
+namespace ptn::pat::traits {
+
+  template <>
+  struct is_arg_expr<ptn::pat::detail::wildcard_t> : std::true_type {
+  };
+
+} // namespace ptn::pat::traits
+
+namespace ptn::pat::mod {
+
+  template <>
+  struct max_arg_index<ptn::pat::detail::wildcard_t>
+      : std::integral_constant<std::size_t, 0> {};
+
+  template <typename Tuple>
+  constexpr decltype(auto) eval(const ptn::pat::detail::wildcard_t &,
+                                Tuple &&tuple) {
+    return std::get<0>(std::forward<Tuple>(tuple));
+  }
+
+} // namespace ptn::pat::mod
+
+namespace ptn::pat::base {
+
+  // Wildcard pattern binds no values.
+  template <typename Subject>
+  struct binding_args<ptn::pat::detail::wildcard_t, Subject> {
+    using type = std::tuple<>;
+  };
+} // namespace ptn::pat::base
+// ---- end ptn/pattern/wildcard.hpp ----
+
+namespace ptn::pat::detail {
+
+  template <typename S>
+  struct is_optional : std::false_type {};
+  template <typename T>
+  struct is_optional<std::optional<T>> : std::true_type {};
+
+  template <typename S>
+  struct is_nullable : is_optional<S> {};
+  template <typename T>
+  struct is_nullable<T *> : std::is_object<T> {};
+  template <typename T, typename D>
+  struct is_nullable<std::unique_ptr<T, D>>
+      : std::bool_constant<std::is_object_v<T>
+                           && !std::is_array_v<T>> {};
+  template <typename T>
+  struct is_nullable<std::shared_ptr<T>>
+      : std::bool_constant<std::is_object_v<T>
+                           && !std::is_array_v<T>> {};
+
+  template <typename S>
+  constexpr void require_nullable() {
+    static_assert(
+        is_nullable<S>::value,
+        "[Patternia.some/none]: expected std::optional or a "
+        "dereferenceable object pointer.");
+  }
+
+  template <typename S>
+  constexpr bool has_value(const S &subject) noexcept {
+    require_nullable<S>();
+    return static_cast<bool>(subject);
+  }
+
+  // An owned optional can hand its value to the selected handler.
+  // Moving a pointer into match never transfers its pointee.
+  template <typename S>
+  constexpr decltype(auto) nullable_value(S &&subject) {
+    if constexpr (is_optional<meta::remove_cvref_t<S>>::value) {
+      assert(subject.has_value());
+      return *std::forward<S>(subject);
+    }
+    else if constexpr (is_nullable<meta::remove_cvref_t<S>>::value)
+      return std::as_const(*subject);
+    else {
+      require_nullable<meta::remove_cvref_t<S>>();
+      // Keep handler deduction well-formed so MSVC reports the
+      // subject diagnostic instead of discarding the overload.
+      return std::as_const(subject);
+    }
+  }
+
+  template <typename Sub>
+  struct some_pattern
+      : base::pattern_base<some_pattern<Sub>>,
+        std::conditional_t<
+            traits::is_binding_pattern_v<Sub>,
+            base::binding_pattern_base<some_pattern<Sub>>,
+            non_binding_base> {
+    Sub subpattern;
+
+    constexpr explicit some_pattern(Sub sub)
+        : subpattern(std::move(sub)) {
+    }
+
+    template <typename S>
+    constexpr bool match(const S &subject) const {
+      return detail::has_value(subject)
+             && subpattern.match(detail::nullable_value(subject));
+    }
+
+    template <typename S>
+    constexpr decltype(auto) bind(const S &subject) const {
+      return subpattern.bind(detail::nullable_value(subject));
+    }
+  };
+
+  struct some_factory : some_pattern<wildcard_t> {
+    constexpr some_factory()
+        : some_pattern<wildcard_t>(wildcard_t{}) {
+    }
+
+    template <typename P>
+    constexpr auto operator()(P &&p) const {
+      return some_pattern<base::as_pattern_t<P>>(
+          base::as_pattern(std::forward<P>(p)));
+    }
+  };
+
+  struct none_pattern : base::pattern_base<none_pattern> {
+    template <typename S>
+    constexpr bool match(const S &subject) const noexcept {
+      return !detail::has_value(subject);
+    }
+
+    template <typename S>
+    constexpr auto bind(const S &) const noexcept {
+      return std::tuple<>{};
+    }
+  };
+} // namespace ptn::pat::detail
+
+namespace ptn::pat {
+  inline constexpr detail::some_factory some{};
+  inline constexpr detail::none_pattern none{};
+} // namespace ptn::pat
+
+namespace ptn::pat::base {
+  template <>
+  struct canonical_pattern<ptn::pat::detail::some_factory> {
+    using type = ptn::pat::detail::some_pattern<
+        ptn::pat::detail::wildcard_t>;
+  };
+
+  template <typename Sub, typename S>
+  struct binding_args<ptn::pat::detail::some_pattern<Sub>, S>
+      : binding_args<Sub,
+                     meta::remove_cvref_t<
+                         decltype(ptn::pat::detail::nullable_value(
+                             std::declval<const S &>()))>> {};
+
+  template <typename Sub, typename S>
+  struct narrowed_subject<ptn::pat::detail::some_pattern<Sub>, S> {
+    using inner = narrowed_subject<
+        Sub,
+        decltype(ptn::pat::detail::nullable_value(
+            std::declval<S>()))>;
+    using type = typename inner::type;
+    static constexpr decltype(auto) get(S subject) {
+      return inner::get(
+          ptn::pat::detail::nullable_value(static_cast<S>(subject)));
+    }
+  };
+  template <typename S>
+  struct narrowed_subject<ptn::pat::detail::some_factory, S>
+      : narrowed_subject<
+            canonical_pattern_t<ptn::pat::detail::some_factory>,
+            S> {};
+
+  template <typename Sub>
+  struct guard_resolver<ptn::pat::detail::some_pattern<Sub>>
+      : guard_resolver<Sub> {};
+} // namespace ptn::pat::base
+// ---- end ptn/pattern/nullable.hpp ----
+
 // ---- begin ptn/pattern/combinator.hpp ----
 
 // Public API and implementation for pattern combinators (`any(...)`,
@@ -8435,7 +8661,7 @@ namespace ptn::core::common::detail {
   // Custom patterns retain their const-subject binding contract;
   // values they materialize are owned by this invocation.
   template <typename Pattern>
-  struct owned_pattern {
+  struct read_only_pattern {
     template <typename Subject>
     using bindings = decltype(std::declval<const Pattern &>().bind(
         std::declval<const Subject &>()));
@@ -8452,6 +8678,9 @@ namespace ptn::core::common::detail {
       return std::forward<Miss>(miss)();
     }
   };
+
+  template <typename Pattern>
+  struct owned_pattern : read_only_pattern<Pattern> {};
 
   template <typename Pattern, typename Subject>
   using owned_bindings_t = typename owned_pattern<
@@ -8567,6 +8796,42 @@ namespace ptn::core::common::detail {
           std::forward<Miss>(miss));
     }
   };
+
+  // Only std::optional owns the value it exposes. Use the ordinary
+  // read-only match/bind path for pointer subjects, even for a
+  // temporary smart pointer.
+  template <typename Sub>
+  struct owned_pattern<pat::detail::some_pattern<Sub>> {
+    template <typename S>
+    using value_type = std::remove_reference_t<
+        decltype(pat::detail::nullable_value(std::declval<S &>()))>;
+
+    template <typename S>
+    using visitor = std::conditional_t<
+        pat::detail::is_optional<std::remove_cv_t<S>>::value,
+        owned_pattern<Sub>,
+        read_only_pattern<Sub>>;
+
+    template <typename S>
+    using bindings = typename visitor<S>::template bindings<
+        value_type<S>>;
+
+    template <typename P, typename S, typename Hit, typename Miss>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    visit(P &pattern, S &subject, Hit &&hit, Miss &&miss) {
+      if (!pat::detail::has_value(subject))
+        return std::forward<Miss>(miss)();
+      return visitor<S>::visit(pattern.subpattern,
+                               pat::detail::nullable_value(subject),
+                               std::forward<Hit>(hit),
+                               std::forward<Miss>(miss));
+    }
+  };
+
+  template <>
+  struct owned_pattern<pat::detail::some_factory>
+      : owned_pattern<pat::base::canonical_pattern_t<
+            pat::detail::some_factory>> {};
 
   // Type wrappers recurse into the selected alternative, so a nested
   // guard and its handler share the same materialized bindings.
@@ -9387,13 +9652,13 @@ namespace ptn::core::common::detail {
 // Compile-time exhaustiveness checking for a case list.
 //
 // A match without a trailing `_` or `$` compiles when its cases
-// cover every value of the subject. This first version proves
-// coverage for two subjects:
+// cover every value of the subject. Coverage is checked for:
 //
 //   - std::variant<Ts...>: every alternative has a case that matches
 //     all of its values (is<T>, alt<I>, with or without $(...), with
 //     a subpattern that matches every value, or through any(...));
-//   - bool: val<true> and val<false>.
+//   - bool: val<true> and val<false>;
+//   - nullable subjects: none and some with a total subpattern.
 //
 // Any subject is covered by a last case that matches every value,
 // such as `_` or `$`. A case with a guard, and a pattern whose
@@ -9554,15 +9819,15 @@ namespace ptn::core::common::detail::coverage {
   struct covers_alt<pat::detail::all_pattern<Ps...>, V, I>
       : std::bool_constant<(covers_alt_v<Ps, V, I> && ...)> {};
 
-  // --- bool value B covered by a pattern.
+  // --- Two-state subjects: bool values and nullable presence.
   // ---------------------------
 
-  template <typename P, bool B>
-  struct covers_bool : std::bool_constant<is_total_v<P, bool>> {};
+  template <typename P, typename S, bool B, typename = void>
+  struct covers_state : std::bool_constant<is_total_v<P, S>> {};
 
-  template <typename P, bool B>
+  template <typename P, typename S, bool B>
   inline constexpr bool
-      covers_bool_v = covers_bool<canonical_t<P>, B>::value;
+      covers_state_v = covers_state<canonical_t<P>, S, B>::value;
 
   // Only a literal of type bool covers a bool value. Its value is
   // read only then: a literal of another type that compares with
@@ -9571,29 +9836,47 @@ namespace ptn::core::common::detail::coverage {
   struct bool_literal_is : std::bool_constant<V == B> {};
 
   template <auto V, bool B>
-  struct covers_bool<
+  struct covers_state<
       pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      bool,
       B> : std::conjunction<std::is_same<decltype(V), bool>,
                             bool_literal_is<V, B>> {};
 
-  template <typename Tag, typename Sub, bool B>
-  struct covers_bool<pat::detail::binding_as_pattern<Tag, Sub>, B>
-      : std::bool_constant<covers_bool_v<Sub, B>> {};
+  template <typename S>
+  struct covers_state<pat::detail::none_pattern, S, false>
+      : pat::detail::is_nullable<S> {};
 
-  template <typename... Ps, bool B>
-  struct covers_bool<pat::detail::any_pattern<Ps...>, B>
-      : std::bool_constant<(covers_bool_v<Ps, B> || ...)> {};
+  template <typename Sub, typename S>
+  struct covers_state<
+      pat::detail::some_pattern<Sub>,
+      S,
+      true,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : std::bool_constant<
+            is_total_v<Sub, decltype(*std::declval<S &>())>> {};
 
-  template <typename... Ps, bool B>
-  struct covers_bool<pat::detail::all_pattern<Ps...>, B>
-      : std::bool_constant<(covers_bool_v<Ps, B> && ...)> {};
+  template <typename Tag, typename Sub, typename S, bool B>
+  struct covers_state<pat::detail::binding_as_pattern<Tag, Sub>,
+                      S,
+                      B>
+      : std::bool_constant<covers_state_v<Sub, S, B>> {};
+
+  template <typename... Ps, typename S, bool B>
+  struct covers_state<pat::detail::any_pattern<Ps...>, S, B>
+      : std::bool_constant<(covers_state_v<Ps, S, B> || ...)> {};
+
+  template <typename... Ps, typename S, bool B>
+  struct covers_state<pat::detail::all_pattern<Ps...>, S, B>
+      : std::bool_constant<(covers_state_v<Ps, S, B> && ...)> {};
 
   // --- Whole case lists.
   // --------------------------------------------
 
   template <typename S>
-  inline constexpr bool is_checkable_v = is_variant<S>::value
-                                         || std::is_same_v<S, bool>;
+  inline constexpr bool
+      is_checkable_v = is_variant<S>::value
+                       || std::is_same_v<S, bool>
+                       || pat::detail::is_nullable<S>::value;
 
   // Some pattern at the given positions is total.
   template <typename S, typename Patterns, typename Seq>
@@ -9610,9 +9893,9 @@ namespace ptn::core::common::detail::coverage {
   struct alt_covered
       : std::bool_constant<(covers_alt_v<Ps, S, I> || ...)> {};
 
-  template <bool B, typename... Ps>
-  struct bool_covered
-      : std::bool_constant<(covers_bool_v<Ps, B> || ...)> {};
+  template <typename S, bool B, typename... Ps>
+  struct state_covered
+      : std::bool_constant<(covers_state_v<Ps, S, B> || ...)> {};
 
   template <typename S, typename Seq, typename... Ps>
   struct every_alt_covered;
@@ -9622,17 +9905,17 @@ namespace ptn::core::common::detail::coverage {
                             && ...)> {};
 
   template <typename S, typename... Ps>
-  struct covers_every_value : std::false_type {};
+  struct covers_every_value
+      : std::conjunction<std::bool_constant<
+                             std::is_same_v<S, bool>
+                             || pat::detail::is_nullable<S>::value>,
+                         state_covered<S, false, Ps...>,
+                         state_covered<S, true, Ps...>> {};
   template <typename... Ts, typename... Ps>
   struct covers_every_value<std::variant<Ts...>, Ps...>
       : every_alt_covered<std::variant<Ts...>,
                           std::index_sequence_for<Ts...>,
                           Ps...> {};
-  template <typename... Ps>
-  struct covers_every_value<bool, Ps...>
-      : std::bool_constant<bool_covered<false, Ps...>::value
-                           && bool_covered<true, Ps...>::value> {};
-
   template <typename S, typename... Ps>
   struct pattern_list {
     static constexpr std::size_t count    = sizeof...(Ps);
@@ -9706,13 +9989,21 @@ namespace ptn::core::common::detail::coverage {
         std::index_sequence_for<Ts...>{}))>::type;
   };
 
-  template <typename... Ps>
-  struct missing<bool, pattern_list<bool, Ps...>> {
+  template <typename S, typename... Ps>
+  struct missing<S, pattern_list<S, Ps...>> {
+    template <bool Present>
+    using state = std::conditional_t<
+        std::is_same_v<S, bool>,
+        exhaustiveness::value<Present>,
+        std::conditional_t<Present,
+                           pat::detail::some_factory,
+                           pat::detail::none_pattern>>;
+
     template <bool B>
     using entry = std::conditional_t<
-        bool_covered<B, Ps...>::value,
+        state_covered<S, B, Ps...>::value,
         std::tuple<>,
-        std::tuple<exhaustiveness::value<B>>>;
+        std::tuple<state<B>>>;
 
     using type = typename as_missing_case<decltype(std::tuple_cat(
         std::declval<entry<false>>(),
@@ -10563,77 +10854,6 @@ namespace ptn::core::dsl {
 // --- All Pattern Modules ---
 // Includes all public pattern factories.
 
-// ---- begin ptn/pattern/wildcard.hpp ----
-
-// Public API and implementation for wildcard patterns (`_`).
-//
-// This file provides the wildcard pattern that matches any value
-// without binding, plus the expression hooks used by guard
-// operators. Include modifiers/guard.hpp (or patternia.hpp) to use
-// `_` in a guard expression such as `_ > 0`.
-
-
-#include <tuple>
-#include <utility>
-
-namespace ptn::pat {
-  namespace detail {
-    // Wildcard pattern that matches any value and binds nothing.
-    struct wildcard_t : base::pattern_base<wildcard_t>,
-                        mod::arg_t<0> {
-
-      // Always matches successfully.
-      template <typename Subject>
-      constexpr bool match(Subject &&) const noexcept {
-        return true;
-      }
-
-      // Binds no values.
-      template <typename Subject>
-      constexpr auto bind(const Subject &) const {
-        return std::tuple<>{};
-      }
-    };
-  } // namespace detail
-
-  // Global wildcard and, when guard operators are included,
-  // single-value guard placeholder.
-  inline constexpr ptn::pat::detail::wildcard_t _{};
-
-} // namespace ptn::pat
-
-namespace ptn::pat::traits {
-
-  template <>
-  struct is_arg_expr<ptn::pat::detail::wildcard_t> : std::true_type {
-  };
-
-} // namespace ptn::pat::traits
-
-namespace ptn::pat::mod {
-
-  template <>
-  struct max_arg_index<ptn::pat::detail::wildcard_t>
-      : std::integral_constant<std::size_t, 0> {};
-
-  template <typename Tuple>
-  constexpr decltype(auto) eval(const ptn::pat::detail::wildcard_t &,
-                                Tuple &&tuple) {
-    return std::get<0>(std::forward<Tuple>(tuple));
-  }
-
-} // namespace ptn::pat::mod
-
-namespace ptn::pat::base {
-
-  // Wildcard pattern binds no values.
-  template <typename Subject>
-  struct binding_args<ptn::pat::detail::wildcard_t, Subject> {
-    using type = std::tuple<>;
-  };
-} // namespace ptn::pat::base
-// ---- end ptn/pattern/wildcard.hpp ----
-
 // ---- begin ptn/pattern/pred.hpp ----
 
 // Public API and implementation for predicate patterns
@@ -10752,6 +10972,8 @@ namespace ptn {
   // Type-pattern utilities (variable templates).
   using ptn::pat::alt;
   using ptn::pat::is;
+  using ptn::pat::none;
+  using ptn::pat::some;
 
   // Predicate pattern utility.
   using ptn::pat::pred;

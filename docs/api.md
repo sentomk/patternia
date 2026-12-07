@@ -139,6 +139,7 @@ subject. Coverage is checked at compile time for:
 |---|---|
 | `std::variant<Ts...>` | every alternative: `is<T>` or `alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
 | `bool` | `val<true>` and `val<false>` |
+| `std::optional<T>` or a supported pointer | `none` and either `some` or `some(p)` with a total subpattern |
 | any subject | a last case that matches every value, such as `_`, `$` or `has<...>(_, _)` |
 
 ```cpp
@@ -234,6 +235,7 @@ Handler argument resolution:
   Otherwise, a handler callable with the pattern's narrowed value
   receives it: the matched alternative for `is<T>` / `alt<I>` (also
   with non-binding subpatterns such as `is<Circle>(has<&Circle::r>)`),
+  the contained value or pointee for `some`,
   and the subject itself for any other pattern (including combinators
   such as `any(is<A>, is<B>)`). Generic lambdas follow the same rule.
   Borrowed subjects pass a `const` reference; owned subjects pass an
@@ -793,6 +795,38 @@ Rules:
 
 ---
 
+## Optional and pointer matching {#some-none}
+
+`none` matches an empty optional or a null pointer. `some` matches the
+present state. `some(p)` also matches the contained value against `p`
+and forwards its bindings. A plain value in that position is a literal.
+
+```cpp
+int classify(const std::optional<int> &value) {
+  using namespace ptn;
+  return match(value) | on(
+    some(0)        >> 0,
+    some($[_ < 0]) >> -1,
+    some           >> [](int n) { return n; },
+    none           >> -2
+  );
+}
+```
+
+The two states cover the whole subject. A guarded or partial case such
+as `some(0)` can reject a present value, so it still needs another
+case for that state. An engaged `std::optional<int *>` containing a
+null pointer matches `some(none)`.
+
+Supported subjects are `std::optional<T>`, raw object pointers, and
+single-object `std::unique_ptr` and `std::shared_ptr`. A borrowed
+optional exposes its value by const reference. Matching an owned
+optional lets the selected handler move its value, including through
+`some($)`. All supported pointers expose their pointee by const
+reference, including when the pointer itself is passed as an rvalue.
+
+---
+
 ## Predicate Pattern {#predicate-pattern}
 
 ### `pred(f)` {#pred}
@@ -983,6 +1017,7 @@ below:
 - `_`, `rng` (deprecated)
 - `has` (structured-binding member names deprecated)
 - `is`, `alt`
+- `some`, `none`
 - `pred`
 - `any`, `all`, `neg`
 - `PTN_ON` (macro)

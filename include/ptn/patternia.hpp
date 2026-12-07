@@ -35,6 +35,7 @@
 #include "ptn/pattern/structural.hpp"      // has
 #include "ptn/pattern/combinator.hpp"      // any/all
 #include "ptn/pattern/type.hpp"            // is<T>, alt<I>
+#include "ptn/pattern/nullable.hpp"        // some, none
 #include "ptn/pattern/pred.hpp"            // pred
 #include "ptn/pattern/negation.hpp"        // neg
 
@@ -69,6 +70,8 @@ namespace ptn {
   // Type-pattern utilities (variable templates).
   using ptn::pat::alt;
   using ptn::pat::is;
+  using ptn::pat::none;
+  using ptn::pat::some;
 
   // Predicate pattern utility.
   using ptn::pat::pred;

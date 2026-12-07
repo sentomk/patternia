@@ -350,7 +350,7 @@ storage if it appears inside the macro, or write the pattern inline.
 | Construct | Meaning |
 |---|---|
 | `match(subject)` | Starts a match. An lvalue subject is borrowed; an rvalue is moved in and owned. |
-| `on(cases...)` | Ordered case list. It must cover every value: end with `_` or an unguarded `$`, or cover every alternative of a variant or both `bool` values. |
+| `on(cases...)` | Ordered case list. It must cover every value: end with `_` or an unguarded `$`, or cover every variant alternative, both `bool` values, or both optional/pointer states. |
 | `pattern >> handler` | One case. The handler is a value, a callable, or an expression over the bound values. |
 | `_` | Wildcard and fallback; inside guards and expression handlers, the first bound value. |
 | `lit(v)`, `val<V>` | Runtime and compile-time literals. A plain value inside a pattern means `lit(value)`. |
@@ -358,6 +358,7 @@ storage if it appears inside the macro, or write the pattern inline.
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
 | `has<&T::m...>` | Describes a structural pattern over the listed data members. |
 | `has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental in v0.10. |
+| `some`, `some(p)`, `none` | Match present and empty states of an optional or pointer. `some(p)` tests the contained value. |
 | `is<T>`, `alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `any`, `all`, `neg` | Pattern combinators (`\|\|`, `&&`, `!`). |
 | `static_on`, `PTN_ON` | Cached case packs. |

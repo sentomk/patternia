@@ -40,6 +40,7 @@ set(PTN_TEST_SOURCES
   tests_narrowed_handler.cpp
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
+  tests_some_none.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
 )
@@ -237,6 +238,10 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/exhaustive_guard_does_not_cover.cpp
   compile_fail/exhaustive_runtime_subpattern_does_not_cover.cpp
   compile_fail/exhaustive_bool_missing_value.cpp
+  compile_fail/some_missing_none.cpp
+  compile_fail/some_partial_value.cpp
+  compile_fail/none_non_nullable.cpp
+  compile_fail/some_non_nullable.cpp
   compile_fail/exhaustive_total_case_not_last.cpp
   compile_fail/lit_ci_deprecated.cpp
   compile_fail/rng_deprecated.cpp

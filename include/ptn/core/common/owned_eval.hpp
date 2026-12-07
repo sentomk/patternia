@@ -7,6 +7,7 @@
 #include "ptn/core/common/eval.hpp"
 #include "ptn/pattern/bind.hpp"
 #include "ptn/pattern/type.hpp"
+#include "ptn/pattern/nullable.hpp"
 #include "ptn/pattern/combinator.hpp"
 #include "ptn/pattern/negation.hpp"
 
@@ -17,7 +18,7 @@ namespace ptn::core::common::detail {
   // Custom patterns retain their const-subject binding contract;
   // values they materialize are owned by this invocation.
   template <typename Pattern>
-  struct owned_pattern {
+  struct read_only_pattern {
     template <typename Subject>
     using bindings = decltype(std::declval<const Pattern &>().bind(
         std::declval<const Subject &>()));
@@ -34,6 +35,9 @@ namespace ptn::core::common::detail {
       return std::forward<Miss>(miss)();
     }
   };
+
+  template <typename Pattern>
+  struct owned_pattern : read_only_pattern<Pattern> {};
 
   template <typename Pattern, typename Subject>
   using owned_bindings_t = typename owned_pattern<
@@ -149,6 +153,42 @@ namespace ptn::core::common::detail {
           std::forward<Miss>(miss));
     }
   };
+
+  // Only std::optional owns the value it exposes. Use the ordinary
+  // read-only match/bind path for pointer subjects, even for a
+  // temporary smart pointer.
+  template <typename Sub>
+  struct owned_pattern<pat::detail::some_pattern<Sub>> {
+    template <typename S>
+    using value_type = std::remove_reference_t<
+        decltype(pat::detail::nullable_value(std::declval<S &>()))>;
+
+    template <typename S>
+    using visitor = std::conditional_t<
+        pat::detail::is_optional<std::remove_cv_t<S>>::value,
+        owned_pattern<Sub>,
+        read_only_pattern<Sub>>;
+
+    template <typename S>
+    using bindings = typename visitor<S>::template bindings<
+        value_type<S>>;
+
+    template <typename P, typename S, typename Hit, typename Miss>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    visit(P &pattern, S &subject, Hit &&hit, Miss &&miss) {
+      if (!pat::detail::has_value(subject))
+        return std::forward<Miss>(miss)();
+      return visitor<S>::visit(pattern.subpattern,
+                               pat::detail::nullable_value(subject),
+                               std::forward<Hit>(hit),
+                               std::forward<Miss>(miss));
+    }
+  };
+
+  template <>
+  struct owned_pattern<pat::detail::some_factory>
+      : owned_pattern<pat::base::canonical_pattern_t<
+            pat::detail::some_factory>> {};
 
   // Type wrappers recurse into the selected alternative, so a nested
   // guard and its handler share the same materialized bindings.
