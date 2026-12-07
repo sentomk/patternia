@@ -1123,7 +1123,7 @@
   <a href="#bnd" class="md-nav__link">
     <span class="md-ellipsis">
       
-        bnd and PTN_NO_DOLLAR
+        ptn::bnd and PTN_NO_DOLLAR
       
     </span>
   </a>
@@ -2427,7 +2427,7 @@
   <a href="#bnd" class="md-nav__link">
     <span class="md-ellipsis">
       
-        bnd and PTN_NO_DOLLAR
+        ptn::bnd and PTN_NO_DOLLAR
       
     </span>
   </a>
@@ -2919,7 +2919,7 @@ subject. Coverage is checked at compile time for:</p>
 </tr>
 <tr>
 <td><code>std::optional&lt;T&gt;</code> or a supported pointer</td>
-<td><code>none</code> and either <code>some</code> or <code>some(p)</code> with a total subpattern</td>
+<td><code>ptn::none</code> and either <code>ptn::some</code> or <code>ptn::some(p)</code> with a total subpattern</td>
 </tr>
 <tr>
 <td>any subject</td>
@@ -3009,7 +3009,7 @@ a pack with an explicit result type.</p>
   Otherwise, a handler callable with the pattern's narrowed value
   receives it: the matched alternative for <code>is&lt;T&gt;</code> / <code>alt&lt;I&gt;</code> (also
   with non-binding subpatterns such as <code>is&lt;Circle&gt;(has&lt;&amp;Circle::r&gt;)</code>),
-  the contained value or pointee for <code>some</code>,
+  the contained value or pointee for <code>ptn::some</code>,
   and the subject itself for any other pattern (including combinators
   such as <code>any(is&lt;A&gt;, is&lt;B&gt;)</code>). Generic lambdas follow the same rule.
   Borrowed subjects pass a <code>const</code> reference; owned subjects pass an
@@ -3224,16 +3224,16 @@ need a fallback.</p>
 <li>Handler parameters follow binding order.</li>
 <li>Patterns that do not bind produce zero-argument handlers.</li>
 </ul>
-<h3 id="bnd"><code>bnd</code> and <code>PTN_NO_DOLLAR</code><a class="headerlink" href="#bnd" title="Permanent link">&para;</a></h3>
-<p><code>bnd</code> is the same binding pattern as <code>$</code>, spelled in standard C++:
-<code>bnd &gt;&gt; h</code>, <code>bnd[g]</code> and <code>bnd(p)</code> mean exactly what <code>$ &gt;&gt; h</code>, <code>$[g]</code>
-and <code>$(p)</code> mean, and an unguarded <code>bnd</code> ends a case list like <code>$</code>.</p>
+<h3 id="bnd"><code>ptn::bnd</code> and <code>PTN_NO_DOLLAR</code><a class="headerlink" href="#bnd" title="Permanent link">&para;</a></h3>
+<p><code>ptn::bnd</code> is the same binding pattern as <code>$</code>, spelled in standard C++:
+<code>ptn::bnd &gt;&gt; h</code>, <code>ptn::bnd[g]</code> and <code>ptn::bnd(p)</code> mean exactly what <code>$ &gt;&gt; h</code>, <code>$[g]</code>
+and <code>$(p)</code> mean, and an unguarded <code>ptn::bnd</code> ends a case list like <code>$</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">bnd</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="n">bnd</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">)</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="n">_</span><span class="w">                   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">bnd</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)[</span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">bnd</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">d</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
 <span class="p">);</span>
 </code></pre></div>
 <p>A <code>$</code> in an identifier is a compiler extension. GCC, Clang and MSVC
@@ -3242,7 +3242,7 @@ accept it by default, but clang warns about every use under
 and <code>-fno-dollars-in-identifiers</code> rejects it on GCC and Clang. The
 warning is raised in your code, so Patternia cannot silence it.</p>
 <p>For such builds, define <code>PTN_NO_DOLLAR</code> before including Patternia,
-for example with <code>-DPTN_NO_DOLLAR</code>, and write <code>bnd</code>. The headers then
+for example with <code>-DPTN_NO_DOLLAR</code>, and write <code>ptn::bnd</code>. The headers then
 declare no <code>$</code> identifier.</p>
 <div class="highlight"><pre><span></span><code><span class="nb">target_compile_definitions</span><span class="p">(</span><span class="s">your_target</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">PTN_NO_DOLLAR</span><span class="p">)</span>
 </code></pre></div>
@@ -3394,7 +3394,7 @@ treated as <code>lit(value)</code>, and <code>_</code> accepts any value:</p>
 <span class="w">  </span><span class="n">_</span><span class="w">                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
 <span class="p">);</span>
 </code></pre></div>
-<p><code>$</code> (or <code>bnd</code>) at a subpattern position binds the member there. Handlers
+<p><code>$</code> (or <code>ptn::bnd</code>) at a subpattern position binds the member there. Handlers
 receive the bindings left to right, in the order they are written. A
 condition on one member attaches at its slot as <code>$[...]</code>; a guard that
 combines several bindings is a lambda:</p>
@@ -3475,28 +3475,27 @@ an attribute.</p>
 </ul>
 <hr />
 <h2 id="some-none">Optional and pointer matching<a class="headerlink" href="#some-none" title="Permanent link">&para;</a></h2>
-<p><code>none</code> matches an empty optional or a null pointer. <code>some</code> matches the
-present state. <code>some(p)</code> also matches the contained value against <code>p</code>
+<p><code>ptn::none</code> matches an empty optional or a null pointer. <code>ptn::some</code> matches the
+present state. <code>ptn::some(p)</code> also matches the contained value against <code>p</code>
 and forwards its bindings. A plain value in that position is a literal.</p>
 <div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="p">;</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">some</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">    </span><span class="n">some</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
-<span class="w">    </span><span class="n">some</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">none</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-2</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">                       </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">bnd</span><span class="p">[</span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">])</span><span class="w">    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="w">                          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">none</span><span class="w">                          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-2</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>The two states cover the whole subject. A guarded or partial case such
-as <code>some(0)</code> can reject a present value, so it still needs another
+as <code>ptn::some(0)</code> can reject a present value, so it still needs another
 case for that state. An engaged <code>std::optional&lt;int *&gt;</code> containing a
-null pointer matches <code>some(none)</code>.</p>
+null pointer matches <code>ptn::some(ptn::none)</code>.</p>
 <p>Supported subjects are <code>std::optional&lt;T&gt;</code>, raw object pointers, and
 single-object <code>std::unique_ptr</code> and <code>std::shared_ptr</code>. A borrowed
 optional exposes its value by const reference. Matching an owned
 optional lets the selected handler move its value, including through
-<code>some($)</code>. All supported pointers expose their pointee by const
+<code>ptn::some(ptn::bnd)</code>. All supported pointers expose their pointee by const
 reference, including when the pointer itself is passed as an rvalue.</p>
 <hr />
 <h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
@@ -3640,23 +3639,23 @@ reference.</p>
 <p>The public surface is available through <code>namespace ptn</code>, plus the macros listed
 below:</p>
 <ul>
-<li><code>match</code></li>
-<li><code>on</code>, <code>on&lt;R&gt;</code></li>
-<li><code>to&lt;T&gt;</code>, <code>case | f</code></li>
-<li><code>lit</code>, <code>val</code>, <code>lit_ci</code> (deprecated)</li>
-<li><code>$</code>, <code>bnd</code></li>
-<li><code>_</code>, <code>rng</code> (deprecated)</li>
-<li><code>has</code> (structured-binding member names deprecated)</li>
-<li><code>is</code>, <code>alt</code></li>
-<li><code>some</code>, <code>none</code></li>
-<li><code>pred</code></li>
-<li><code>any</code>, <code>all</code>, <code>neg</code></li>
+<li><code>ptn::match</code></li>
+<li><code>ptn::on</code>, <code>ptn::on&lt;R&gt;</code></li>
+<li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
+<li><code>ptn::lit</code>, <code>ptn::val</code>, <code>ptn::lit_ci</code> (deprecated)</li>
+<li><code>ptn::$</code>, <code>ptn::bnd</code></li>
+<li><code>ptn::_</code>, <code>ptn::rng</code> (deprecated)</li>
+<li><code>ptn::has</code> (structured-binding member names deprecated)</li>
+<li><code>ptn::is</code>, <code>ptn::alt</code></li>
+<li><code>ptn::some</code>, <code>ptn::none</code></li>
+<li><code>ptn::pred</code></li>
+<li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
 </ul>
 <p>Configuration switch, defined by the user before including Patternia:</p>
 <ul>
-<li><code>PTN_NO_DOLLAR</code>: leave out <code>$</code>; see <a href="#bnd"><code>bnd</code></a>.</li>
+<li><code>PTN_NO_DOLLAR</code>: leave out <code>$</code>; see <a href="#bnd"><code>ptn::bnd</code></a>.</li>
 </ul>
 <hr />
 <h2 id="minimal-example">Minimal Example<a class="headerlink" href="#minimal-example" title="Permanent link">&para;</a></h2>
