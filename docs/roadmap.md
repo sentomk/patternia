@@ -32,7 +32,7 @@ Feedback on any item is welcome in
 
 | Version | Main additions |
 |---|---|
-| v0.10 | Explicit result types, `to<T>` / `| f` / `bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, and complete enum domains |
+| v0.10 | Explicit result types, `to<T>` / `| f` / `ptn::bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, and complete enum domains |
 | v0.11 | Broader performance work, reflection, and positional constructor patterns |
 
 Move-aware binding comes before the handler sugar; finite-domain
@@ -94,13 +94,13 @@ This replaces the earlier `make<T>(expressions...)` and
 `call(build)` with no arguments was never needed: `p >> build`, a
 callable handler, already waits until its case is selected.
 
-### Standard binding spelling: `bnd`
+### Standard binding spelling: `ptn::bnd` {#standard-binding-spelling-bnd}
 
-**Implemented.** See [`bnd`](api.md#bnd).
+**Implemented.** See [`ptn::bnd`](api.md#bnd).
 
-`bnd` is the standard C++ spelling of `$` for builds that enable
+`ptn::bnd` is the standard C++ spelling of `$` for builds that enable
 `-pedantic` or `-fno-dollars-in-identifiers`. Defining `PTN_NO_DOLLAR`
-before including Patternia omits `$` completely and leaves `bnd` as the
+before including Patternia omits `$` completely and leaves `ptn::bnd` as the
 only spelling.
 
 ### Narrowed values for non-binding patterns
@@ -122,12 +122,12 @@ Resolution for a pattern with no explicit bindings:
   stay unchanged.
 - Otherwise, a handler callable with the narrowed value receives it:
   the alternative for `is<T>` / `alt<I>` (including when given a
-  subpattern), the pointee for `some`, and the subject for any other
+  subpattern), the pointee for `ptn::some`, and the subject for any other
   pattern. Generic lambdas follow the same rule.
 - Otherwise, the existing handler-signature diagnostic is reported.
 
 A combinator such as `any(is<A>, is<B>)` passes the subject itself, not
-`A` or `B`, because C++ has no `A | B` type to narrow to. `$` / `bnd`
+`A` or `B`, because C++ has no `A | B` type to narrow to. `$` / `ptn::bnd`
 now has one job: selecting parts of a value to bind.
 
 ### Subpatterns on members
@@ -157,7 +157,7 @@ version before their syntax is frozen.
 **Implemented (experimental)** for member subpatterns. See
 [`has<...>(p...)`](api.md#has-subpatterns).
 
-`$` (or `bnd`) can appear at any subpattern position. Each `$` binds
+`$` (or `ptn::bnd`) can appear at any subpattern position. Each `$` binds
 the value at its position, and handlers receive bindings from left to
 right.
 
@@ -188,7 +188,7 @@ match(e) | on(
 ```
 
 Single-binding cases continue to work with `_` in guards and expression
-handlers, such as `some(is<Circle>(has<&Circle::r>($)))[_ > 0.0]`.
+handlers, such as `ptn::some(ptn::is<Circle>(ptn::has<&Circle::r>(ptn::bnd)))[ptn::_ > 0.0]`.
 
 ### Tuple patterns and multiple subjects
 
@@ -211,7 +211,7 @@ each lvalue is borrowed and each rvalue is owned for the duration of
 the match. Nested bindings preserve that policy. Failed subpatterns
 and guards must leave owned values available to later cases.
 
-### `some` / `none`
+### `ptn::some` / `ptn::none` {#some-none}
 
 **Implemented:** patterns for the two states of `std::optional`, raw
 object pointers, and single-object `std::unique_ptr` and `std::shared_ptr`.
@@ -220,11 +220,11 @@ See [optional and pointer matching](api.md#some-none).
 ```cpp
 std::optional<int> v = find(id);
 
-match(v) | on(
-  some(0)        >> 0,
-  some($[_ < 0]) >> [](int x) { return -x; },
-  some           >> [](int x) { return x; },
-  none           >> -1
+ptn::match(v) | ptn::on(
+  ptn::some(0)                    >> 0,
+  ptn::some(ptn::bnd[ptn::_ < 0]) >> [](int x) { return -x; },
+  ptn::some                       >> [](int x) { return x; },
+  ptn::none                       >> -1
 );
 ```
 
@@ -274,7 +274,7 @@ code keeps compiling.
 | `bool` | `val<true>` and `val<false>` |
 | Enumeration with complete compile-time metadata | `val<E::x>` for every distinct enumerator value |
 | Integer constrained by `within<L, H>` | static literals/ranges covering every value in `[L, H)` |
-| `std::optional` / pointer | `some` (with a total subpattern) and `none` |
+| `std::optional` / pointer | `ptn::some` (with a total subpattern) and `ptn::none` |
 | Tuple / multi-subject / nested patterns | pattern-matrix coverage across all positions |
 | Any subject | a case that matches every value, such as `_` or `$` |
 
@@ -421,7 +421,7 @@ hidden by `_`, and that guards do not create false coverage proofs.
 - `is<T>(p)` and `alt<I>(p)` when `p` matches every value of that
   alternative, such as `_`, `$`, or `has<...>` with no member
   subpatterns or with member subpatterns that all match every value.
-- `some` / `some(p)` (when `p` is total) and `none`.
+- `ptn::some` / `ptn::some(p)` (when `p` is total) and `ptn::none`.
 - `val<V>` for `bool` and for enumerations that can be checked.
 - `val<V>` and `range<L, H>` cover integer values inside a domain
   established by `within`. Interval unions can prove full coverage.
@@ -436,7 +436,7 @@ that would have closed the gap, the diagnostic suggests `val<...>`.
 
 ### Exhaustiveness for nested and multi-subject matches
 
-Exhaustiveness checking extends to `tup(...)`, `some` / `none`,
+Exhaustiveness checking extends to `tup(...)`, `ptn::some` / `ptn::none`,
 `has<...>(...)`, and nested variants using a pattern-matrix algorithm.
 A missing combination is reported at compile time. For very large
 matches the check stops at a fixed limit and asks for `_` instead.
@@ -705,7 +705,7 @@ they are not re-proposed without new motivation.
   `auto [x, y] = names<2>;` forces users to count `N` manually, lets
   same-size declarations share underlying types and silently alias
   across guards, and cannot be declared `static` at block scope in
-  C++17 for `PTN_ON`. Placing `$` / `bnd` and inline slot guards
+  C++17 for `PTN_ON`. Placing `$` / `ptn::bnd` and inline slot guards
   (`$[_ > 0]`) directly in subpattern positions, with lambdas when a
   guard or handler combines multiple bindings, covers these cases
   without adding another binding system.
