@@ -39,8 +39,77 @@
 
 // ---- begin ptn/pattern/base/pattern_kind.hpp ----
 
+
+// ---- begin ptn/pattern/base/fwd.h ----
+
 #include <cstdint>
+#include <type_traits>
+
+// Forward declarations for Patternia Pattern Base Layer.
+
+namespace ptn::detail::pat::base {
+
+  // Pattern identification base
+  struct pattern_tag;
+
+  // The CRTP base class for all pattern implementations
+  template <typename Derived>
+  struct pattern_base;
+
+  // Pattern identification base
+  enum class pattern_kind : std::uint8_t;
+
+  template <typename Derived>
+  struct binding_pattern_base;
+
+  template <typename Pattern, typename Subject>
+  struct default_binding_args;
+
+  template <typename Pattern, typename Subject>
+  struct default_narrowed_subject;
+
+} // namespace ptn::detail::pat::base
+
 namespace ptn::pat::base {
+
+  using ptn::detail::pat::base::binding_pattern_base;
+  using ptn::detail::pat::base::pattern_base;
+  using ptn::detail::pat::base::pattern_kind;
+  using ptn::detail::pat::base::pattern_tag;
+
+  // Keep the customization points in their original namespace.
+  // Built-in patterns specialize the defaults under ptn::detail.
+  template <typename Pattern, typename Subject>
+  struct binding_args
+      : ptn::detail::pat::base::default_binding_args<Pattern,
+                                                     Subject> {};
+
+  template <typename Pattern, typename Subject>
+  using binding_args_t = typename binding_args<Pattern,
+                                               Subject>::type;
+
+  template <typename Pattern, typename Subject>
+  struct narrowed_subject
+      : ptn::detail::pat::base::default_narrowed_subject<Pattern,
+                                                         Subject> {};
+
+  template <typename Pattern, typename Subject>
+  using narrowed_subject_t = typename narrowed_subject<
+      std::decay_t<Pattern>,
+      Subject>::type;
+
+} // namespace ptn::pat::base
+
+namespace ptn::detail::pat::base {
+
+  using ptn::pat::base::binding_args;
+  using ptn::pat::base::binding_args_t;
+  using ptn::pat::base::narrowed_subject;
+  using ptn::pat::base::narrowed_subject_t;
+
+} // namespace ptn::detail::pat::base
+// ---- end ptn/pattern/base/fwd.h ----
+namespace ptn::detail::pat::base {
 
   enum class pattern_kind : std::uint8_t {
     literal,
@@ -52,10 +121,10 @@ namespace ptn::pat::base {
     unknown
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/base/pattern_kind.hpp ----
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   struct no_subpattern;
 
@@ -71,9 +140,9 @@ namespace ptn::pat::detail {
   template <std::size_t I>
   struct alt_factory;
 
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Maps the factory objects behind `is<T>` and `alt<I>` to the
   // canonical pattern types that the dispatch and diagnostic
@@ -85,24 +154,24 @@ namespace ptn::pat::base {
   };
 
   template <typename T>
-  struct canonical_pattern<ptn::pat::detail::is_factory<T>> {
-    using type = ptn::pat::detail::
-        type_is_pattern<T, ptn::pat::detail::no_subpattern>;
+  struct canonical_pattern<pat::detail::is_factory<T>> {
+    using type = pat::detail::
+        type_is_pattern<T, pat::detail::no_subpattern>;
   };
 
   template <std::size_t I>
-  struct canonical_pattern<ptn::pat::detail::alt_factory<I>> {
-    using type = ptn::pat::detail::
-        type_alt_pattern<I, ptn::pat::detail::no_subpattern>;
+  struct canonical_pattern<pat::detail::alt_factory<I>> {
+    using type = pat::detail::
+        type_alt_pattern<I, pat::detail::no_subpattern>;
   };
 
   template <typename P>
   using canonical_pattern_t = typename canonical_pattern<
       std::decay_t<P>>::type;
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Marker tag for Patternia patterns.
   //
@@ -130,7 +199,7 @@ namespace ptn::pat::base {
     }
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/base/pattern_base.hpp ----
 
 // ---- begin ptn/pattern/base/pattern_traits.hpp ----
@@ -152,7 +221,7 @@ namespace ptn::pat::base {
 #include <cstddef>
 #include <cstdint>
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Forward declare guarded pattern for use in guard_operator
   template <typename Inner, typename Pred>
@@ -223,10 +292,10 @@ namespace ptn::pat::mod {
   template <typename Op, typename RHS>
   struct binary_predicate;
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 // ---- end ptn/pattern/modifiers/fwd.h ----
 
-namespace ptn::pat::traits {
+namespace ptn::detail::pat::traits {
 
   // -----------------------------------------------------------------------
   // Pattern identification.
@@ -399,7 +468,7 @@ namespace ptn::pat::traits {
       : std::bool_constant<is_tuple_guard_predicate_v<L>
                            || is_tuple_guard_predicate_v<R>> {};
 
-} // namespace ptn::pat::traits
+} // namespace ptn::detail::pat::traits
 // ---- end ptn/pattern/base/pattern_traits.hpp ----
 
 // --- Core Matching Logic ---
@@ -488,37 +557,43 @@ namespace ptn::pat::traits {
 
 #include <type_traits>
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Remove const/volatile qualifiers and references from T.
   template <typename T>
-  using remove_cvref_t = std::remove_cv_t<std::remove_reference_t<T>>;
+  using remove_cvref_t = std::remove_cv_t<
+      std::remove_reference_t<T>>;
 
   // Check whether T is a specialization of a given template.
-  // Only supports templates of the form: template<typename...> typename Template
+  // Only supports templates of the form: template<typename...>
+  // typename Template
   template <template <typename...> typename Template, typename T>
   struct is_spec_of : std::false_type {};
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct is_spec_of<Template, Template<Args...>> : std::true_type {};
 
   // Convenience value alias for is_spec_of.
   template <template <typename...> typename Template, typename T>
-  inline constexpr bool is_spec_of_v = is_spec_of<Template, T>::value;
+  inline constexpr bool
+      is_spec_of_v = is_spec_of<Template, T>::value;
 
-  // Detect whether a type is a template instantiation of the form Template<Args...>.
-  // This is intentionally lightweight and only supports type templates with type-parameter packs.
+  // Detect whether a type is a template instantiation of the form
+  // Template<Args...>. This is intentionally lightweight and only
+  // supports type templates with type-parameter packs.
   template <typename T>
   struct is_tmpl : std::false_type {};
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct is_tmpl<Template<Args...>> : std::true_type {};
 
   // Convenience value alias for is_tmpl.
   template <typename T>
   inline constexpr bool is_tmpl_v = is_tmpl<T>::value;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta
 // ---- end ptn/meta/base/traits.hpp ----
 
 // ---- begin ptn/meta/dsa/type_list.hpp ----
@@ -527,7 +602,7 @@ namespace ptn::meta {
 
 #include <cstddef>
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Simple compile-time container for a pack of types.
   template <typename... Ts>
@@ -537,8 +612,8 @@ namespace ptn::meta {
 
   // Concatenate two type_list sequences.
   template <typename... A, typename... B>
-  constexpr auto contact(type_list<A...>, type_list<B...>)
-      -> type_list<A..., B...> {
+  constexpr auto contact(type_list<A...>,
+                         type_list<B...>) -> type_list<A..., B...> {
     return {};
   }
 
@@ -572,7 +647,7 @@ namespace ptn::meta {
   template <std::size_t N, typename TL>
   using index_t = typename nth_type<N, TL>::type;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta
 // ---- end ptn/meta/dsa/type_list.hpp ----
 
 // ---- begin ptn/meta/query/template_info.hpp ----
@@ -581,7 +656,7 @@ namespace ptn::meta {
 // Extracts arguments and provides a rebind alias.
 
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Primary template for non-specialized types.
   // Exposes an empty argument list and no rebind alias.
@@ -592,7 +667,8 @@ namespace ptn::meta {
     // Intentionally no rebind alias for non-template types.
   };
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct template_info<Template<Args...>> {
     static constexpr bool is_specialization = true;
     using args                              = type_list<Args...>;
@@ -601,7 +677,7 @@ namespace ptn::meta {
     using rebind = Template<Us...>;
   };
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta
 // ---- end ptn/meta/query/template_info.hpp ----
 
 // ---- begin ptn/core/common/common_traits.hpp ----
@@ -622,27 +698,20 @@ namespace ptn::meta {
 //
 // This file provides the default binding contract that all patterns
 // can optionally specialize. Each pattern implementation file should
-// define its binding_args specialization to declare what values it
+// specialize default_binding_args to declare what values it
 // binds.
 //
 // Default: patterns bind no values (empty tuple).
 
 #include <tuple>
-#include <type_traits>
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Default binding contract: patterns bind nothing.
   template <typename Pattern, typename Subject>
-  struct binding_args {
+  struct default_binding_args {
     using type = std::tuple<>;
   };
-
-  // Convenience alias template for binding_args<Pattern,
-  // Subject>::type.
-  template <typename Pattern, typename Subject>
-  using binding_args_t = typename binding_args<Pattern,
-                                               Subject>::type;
 
   // Narrowed value passed to a handler when a pattern binds nothing
   // and the handler is not callable with zero arguments.
@@ -653,7 +722,7 @@ namespace ptn::pat::base {
   // and `alt<I>` specialize this trait to expose the matched
   // alternative.
   template <typename Pattern, typename Subject>
-  struct narrowed_subject {
+  struct default_narrowed_subject {
     using type = Subject;
 
     static constexpr Subject get(Subject subject) noexcept {
@@ -661,75 +730,29 @@ namespace ptn::pat::base {
     }
   };
 
-  template <typename Pattern, typename Subject>
-  using narrowed_subject_t = typename narrowed_subject<
-      std::decay_t<Pattern>,
-      Subject>::type;
-
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/base/binding_traits.hpp ----
-
-// ---- begin ptn/pattern/base/fwd.h ----
-
-#include <cstdint>
-#include <type_traits>
-
-// Forward declarations for Patternia Pattern Base Layer.
-
-namespace ptn::pat::base {
-
-  // Pattern identification base
-  struct pattern_tag;
-
-  // The CRTP base class for all pattern implementations
-  template <typename Derived>
-  struct pattern_base;
-
-  // Pattern identification base
-  enum class pattern_kind : std::uint8_t;
-
-  // Pattern identification base
-  template <typename Pattern, typename Subject>
-  struct binding_args;
-
-  template <typename Pattern, typename Subject>
-  using binding_args_t = typename binding_args<Pattern,
-                                               Subject>::type;
-
-  template <typename Pattern, typename Subject>
-  struct narrowed_subject;
-
-  template <typename Pattern, typename Subject>
-  using narrowed_subject_t = typename narrowed_subject<
-      std::decay_t<Pattern>,
-      Subject>::type;
-
-  template <typename Derived>
-  struct binding_pattern_base;
-
-} // namespace ptn::pat::base
-// ---- end ptn/pattern/base/fwd.h ----
 #include <cstddef>
 #include <type_traits>
 #include <tuple>
 #include <utility>
 
 // Forward declarations.
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
   template <typename Pattern, typename Handler>
   struct case_expr;
 }
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct wildcard_t;
   struct binding_pattern;
-} // namespace ptn::pat::detail
-namespace ptn::pat {
+} // namespace ptn::detail::pat::detail
+namespace ptn::detail::pat {
   struct bind_factory;
 }
 // End of forward declarations.
 
-namespace ptn::core::traits {
+namespace ptn::detail::core::traits {
 
   // Basic type extraction.
 
@@ -1183,44 +1206,49 @@ namespace ptn::core::traits {
   template <typename T>
   inline constexpr bool is_void_like_v = is_void_like<T>::value;
 
-} // namespace ptn::core::traits
+} // namespace ptn::detail::core::traits
 
 // Specialize std::common_type for unreachable_t.
 // This is allowed because unreachable_t is a user-defined type.
 namespace std {
 
   template <>
-  struct common_type<ptn::core::traits::detail::unreachable_t,
-                     ptn::core::traits::detail::unreachable_t> {
-    using type = ptn::core::traits::detail::unreachable_t;
+  struct common_type<
+      ptn::detail::core::traits::detail::unreachable_t,
+      ptn::detail::core::traits::detail::unreachable_t> {
+    using type = ptn::detail::core::traits::detail::unreachable_t;
   };
 
   template <typename T>
-  struct common_type<T, ptn::core::traits::detail::unreachable_t> {
+  struct common_type<
+      T,
+      ptn::detail::core::traits::detail::unreachable_t> {
     using type = T;
   };
 
   template <typename T>
-  struct common_type<ptn::core::traits::detail::unreachable_t, T> {
+  struct common_type<
+      ptn::detail::core::traits::detail::unreachable_t,
+      T> {
     using type = T;
   };
 
 } // namespace std
 // ---- end ptn/core/common/common_traits.hpp ----
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct no_subpattern;
 
   template <std::size_t I, typename SubPattern>
   struct type_alt_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
   template <typename Inner, typename Pred>
   struct guarded_pattern;
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
 
   // ------------------------------------------------------------
   // Match Expression Validation
@@ -1314,7 +1342,7 @@ namespace ptn::core::common {
   constexpr void static_assert_valid_pattern() {
     // (A) Provided type must satisfy Patternia's pattern contract.
     constexpr bool
-        is_pattern_type = ptn::pat::traits::is_pattern_v<Pattern>;
+        is_pattern_type = pat::traits::is_pattern_v<Pattern>;
     static_assert(is_pattern_type,
                   "[Patternia.match] The provided type is not a "
                   "valid pattern. "
@@ -1331,11 +1359,10 @@ namespace ptn::core::common {
 
     template <typename Case, typename Next, typename... Rest>
     struct fallback_is_last<Case, Next, Rest...>
-        : std::conditional_t<
-              ptn::core::traits::is_pattern_fallback_v<
-                  ptn::core::traits::case_pattern_t<Case>>,
-              std::false_type,
-              fallback_is_last<Next, Rest...>> {};
+        : std::conditional_t<core::traits::is_pattern_fallback_v<
+                                 core::traits::case_pattern_t<Case>>,
+                             std::false_type,
+                             fallback_is_last<Next, Rest...>> {};
   } // namespace detail
 
   // Detects unreachable cases in pattern matching.
@@ -1349,12 +1376,11 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct alt_pattern_index<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Inner, typename Pred>
-    struct alt_pattern_index<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>>
+    struct alt_pattern_index<pat::mod::guarded_pattern<Inner, Pred>>
         : alt_pattern_index<Inner> {};
 
     template <typename Pattern>
@@ -1363,19 +1389,18 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct plain_alt_pattern_index<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Case>
     inline constexpr std::size_t
         alt_case_index_v = alt_pattern_index<
-            ptn::core::traits::case_pattern_t<Case>>::value;
+            core::traits::case_pattern_t<Case>>::value;
 
     template <typename Case>
     inline constexpr std::size_t
         plain_alt_case_index_v = plain_alt_pattern_index<
-            ptn::core::traits::case_pattern_t<Case>>::value;
+            core::traits::case_pattern_t<Case>>::value;
 
     template <std::size_t... Is>
     struct alt_index_set {};
@@ -1542,8 +1567,8 @@ namespace ptn::core::common {
   constexpr void static_assert_structural_elements() {
     // (A) has<...> only accepts member pointers or placeholders.
     constexpr bool
-        all_elements_valid = (ptn::pat::traits::
-                                  is_structural_element_v<Ms>
+        all_elements_valid = (pat::traits::is_structural_element_v<
+                                  Ms>
                               && ...);
     static_assert(all_elements_valid,
                   "[Patternia.has]: only data member pointers or "
@@ -1569,7 +1594,7 @@ namespace ptn::core::common {
   template <typename Subject, auto... Ms>
   constexpr void static_assert_structural_accessible() {
     constexpr bool all_members_accessible =
-        ((ptn::pat::traits::is_nullptr_placeholder_v<Ms>
+        ((pat::traits::is_nullptr_placeholder_v<Ms>
           || detail::has_member_access<Subject, Ms>::value)
          && ...);
     static_assert(all_members_accessible,
@@ -1684,7 +1709,7 @@ namespace ptn::core::common {
         "Tip: valid indices are [0, variant_size-1].");
   }
 
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common
 // ---- end ptn/core/common/diagnostics.hpp ----
 
 // Internal implementation of case expressions.
@@ -1693,7 +1718,7 @@ namespace ptn::core::common {
 // represents pattern-handler pairs created by the >> operator. This
 // is an implementation detail and should not be used directly.
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Result type marker of an `on(...)` pack whose result type is
   // deduced from its handlers.
@@ -1912,17 +1937,19 @@ namespace ptn::core::dsl::detail {
         std::forward<Exprs>(exprs)...);
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail
 
 namespace std {
 
   template <typename... Cases>
-  struct tuple_size<ptn::core::dsl::detail::case_pack<Cases...>>
+  struct tuple_size<
+      ptn::detail::core::dsl::detail::case_pack<Cases...>>
       : integral_constant<size_t, sizeof...(Cases)> {};
 
   template <size_t I, typename... Cases>
-  struct tuple_element<I,
-                       ptn::core::dsl::detail::case_pack<Cases...>>
+  struct tuple_element<
+      I,
+      ptn::detail::core::dsl::detail::case_pack<Cases...>>
       : tuple_element<I, tuple<Cases...>> {};
 
 } // namespace std
@@ -1963,7 +1990,7 @@ namespace std {
 #include <type_traits>
 #include <utility>
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Hook that lets a binding pattern rewrite its guard predicate
   // before the guarded pattern is built. The default is the
@@ -2044,7 +2071,7 @@ namespace ptn::pat::base {
     static constexpr bool is_binding = true;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/base/binding_base.hpp ----
 
 // ---- begin ptn/pattern/modifiers/placeholder.hpp ----
@@ -2052,7 +2079,7 @@ namespace ptn::pat::base {
 #include <cstddef>
 #include <type_traits>
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Internal placeholder node for the Nth bound value.
   template <std::size_t I>
@@ -2088,10 +2115,10 @@ namespace ptn::pat::mod {
   template <typename E>
   struct max_arg_index;
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 // ---- end ptn/pattern/modifiers/placeholder.hpp ----
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Binary predicate template for comparison operations.
   template <typename Op, typename RHS>
@@ -2889,11 +2916,10 @@ namespace ptn::pat::mod {
 
       constexpr std::size_t N = std::tuple_size_v<bound_t>;
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
-                        Pred>) {
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<Pred>) {
         // compile-time bounds check: max arg index must be < N
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index_v<Pred>,
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index_v<Pred>,
             N>();
 
         return static_cast<bool>(
@@ -2916,9 +2942,9 @@ namespace ptn::pat::mod {
     }
   };
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Guards on already-guarded patterns delegate member-placeholder
   // resolution to the inner pattern (chained guard support).
@@ -2932,17 +2958,27 @@ namespace ptn::pat::base {
 
   // Binding contract specialization for guarded_pattern.
   template <typename Inner, typename Pred, typename Subject>
-  struct binding_args<mod::guarded_pattern<Inner, Pred>, Subject> {
+  struct default_binding_args<mod::guarded_pattern<Inner, Pred>,
+                              Subject> {
     using type = typename binding_args<Inner, Subject>::type;
   };
 
   template <typename Inner, typename Pred, typename Subject>
-  struct narrowed_subject<mod::guarded_pattern<Inner, Pred>, Subject>
+  struct default_narrowed_subject<mod::guarded_pattern<Inner, Pred>,
+                                  Subject>
       : narrowed_subject<std::decay_t<Inner>, Subject> {};
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
+
+// Compatibility with the deprecated range helper until v1.0.
+namespace ptn::pat::mod {
+  using ptn::detail::pat::mod::closed;
+  using ptn::detail::pat::mod::closed_open;
+  using ptn::detail::pat::mod::open;
+  using ptn::detail::pat::mod::open_closed;
+} // namespace ptn::pat::mod
 // ---- end ptn/pattern/modifiers/guard.hpp ----
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Adapt guard expressions to the ordinary bound-argument handler
   // contract. Arithmetic expressions retain their result type;
@@ -3082,7 +3118,7 @@ namespace ptn::core::dsl::detail {
     }
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail
 // ---- end ptn/core/dsl/detail/expression_handler.hpp ----
 
 // ---- begin ptn/core/dsl/detail/piped_handler.hpp ----
@@ -3100,7 +3136,7 @@ namespace ptn::core::dsl::detail {
 #include <utility>
 
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Calls `f(args...)`, or `std::invoke` for a pointer to member.
   // `std::invoke` is not constexpr in C++17, so plain callables are
@@ -3288,9 +3324,8 @@ namespace ptn::core::dsl::detail {
 
   template <typename F>
   inline constexpr bool
-      is_pipe_operand_v = !std::is_base_of_v<
-                              ptn::pat::base::pattern_tag,
-                              std::decay_t<F>>
+      is_pipe_operand_v = !std::is_base_of_v<pat::base::pattern_tag,
+                                             std::decay_t<F>>
                           && traits::detail::is_handler_like_v<F>;
 
   // `case | f`.
@@ -3298,14 +3333,12 @@ namespace ptn::core::dsl::detail {
   constexpr auto operator|(case_expr<Pattern, Handler> current,
                            F                         &&f) {
     static_assert(
-        !std::is_base_of_v<ptn::pat::base::pattern_tag,
-                           std::decay_t<F>>,
+        !std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>,
         "[Patternia.pipe]: the right side of | is a pattern. "
         "`case | f` passes the handler's result to a callable; "
         "combine patterns with `||` instead.");
     static_assert(
-        std::is_base_of_v<ptn::pat::base::pattern_tag,
-                          std::decay_t<F>>
+        std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>
             || traits::detail::is_handler_like_v<F>,
         "[Patternia.pipe]: the right side of | must be callable, "
         "such as a function, a lambda, a pointer to member or "
@@ -3324,7 +3357,7 @@ namespace ptn::core::dsl::detail {
     }
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail
 // ---- end ptn/core/dsl/detail/piped_handler.hpp ----
 
 // ---- begin ptn/core/engine/detail/pipeline_match_context.hpp ----
@@ -3393,7 +3426,7 @@ namespace ptn::core::dsl::detail {
 #define PTN_DETAIL_UNLIKELY(x) (x)
 #endif
 
-namespace ptn::core::common::detail {
+namespace ptn::detail::core::common::detail {
 
   // Largest index range handled by a switch. Wider ranges need
   // another strategy; callers check this before choosing
@@ -3529,7 +3562,7 @@ namespace ptn::core::common::detail {
     }
   }
 
-} // namespace ptn::core::common::detail
+} // namespace ptn::detail::core::common::detail
 
 #undef PTN_DETAIL_UNLIKELY
 // ---- end ptn/core/common/index_switch.hpp ----
@@ -3550,7 +3583,7 @@ namespace ptn::core::common::detail {
 #include <variant>
 
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct no_subpattern;
 
   template <typename T, typename SubPattern>
@@ -3558,14 +3591,14 @@ namespace ptn::pat::detail {
 
   template <std::size_t I, typename SubPattern>
   struct type_alt_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
   template <typename Inner, typename Pred>
   struct guarded_pattern;
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct binding_pattern;
 
   template <typename Tag, typename SubPattern>
@@ -3578,16 +3611,15 @@ namespace ptn::pat::detail {
 
   template <auto V, typename Cmp>
   struct static_literal_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
   namespace detail {
     template <typename T>
     struct is_guarded_pattern : std::false_type {};
 
     template <typename Inner, typename Pred>
-    struct is_guarded_pattern<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>>
+    struct is_guarded_pattern<pat::mod::guarded_pattern<Inner, Pred>>
         : std::true_type {};
 
     template <typename T>
@@ -3659,8 +3691,8 @@ namespace ptn::core::common {
 
     template <typename Alt>
     struct is_simple_variant_type_is_pattern<
-        ptn::pat::detail::
-            type_is_pattern<Alt, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_is_pattern<Alt,
+                                     pat::detail::no_subpattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3674,8 +3706,7 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct is_simple_variant_type_alt_pattern<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3689,7 +3720,7 @@ namespace ptn::core::common {
 
     template <typename Alt, typename SubPattern>
     struct is_variant_type_is_pattern<
-        ptn::pat::detail::type_is_pattern<Alt, SubPattern>>
+        pat::detail::type_is_pattern<Alt, SubPattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3703,7 +3734,7 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct is_variant_type_alt_pattern<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3713,9 +3744,8 @@ namespace ptn::core::common {
 
     // Wildcard can act as default arm in dispatcher fast paths.
     template <typename Pattern>
-    constexpr bool is_wildcard_pattern_v = std::is_same_v<
-        std::decay_t<Pattern>,
-        ptn::pat::detail::wildcard_t>;
+    constexpr bool is_wildcard_pattern_v = std::
+        is_same_v<std::decay_t<Pattern>, pat::detail::wildcard_t>;
 
     template <typename Pattern>
     constexpr bool is_simple_variant_dispatch_pattern_v =
@@ -3730,7 +3760,7 @@ namespace ptn::core::common {
 
     template <typename V>
     struct is_simple_literal_pattern<
-        ptn::pat::detail::literal_pattern<V, std::equal_to<>>>
+        pat::detail::literal_pattern<V, std::equal_to<>>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3743,7 +3773,7 @@ namespace ptn::core::common {
 
     template <auto V>
     struct is_static_literal_pattern<
-        ptn::pat::detail::static_literal_pattern<V, std::equal_to<>>>
+        pat::detail::static_literal_pattern<V, std::equal_to<>>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3798,7 +3828,7 @@ namespace ptn::core::common {
 
     template <auto V, typename Subject>
     struct static_literal_case_value<
-        ptn::pat::detail::static_literal_pattern<V, std::equal_to<>>,
+        pat::detail::static_literal_pattern<V, std::equal_to<>>,
         Subject> {
       using subject_t = std::remove_cv_t<
           std::remove_reference_t<Subject>>;
@@ -3813,8 +3843,7 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct simple_variant_alt_index<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Pattern>
@@ -3822,7 +3851,7 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct variant_type_alt_index<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::integral_constant<std::size_t, I> {};
 
     // Matches `$(is<T>())`.
@@ -3831,15 +3860,15 @@ namespace ptn::core::common {
 
     template <typename Alt>
     struct is_variant_direct_ref_bind_pattern<
-        ptn::pat::detail::
-            type_is_pattern<Alt, ptn::pat::detail::binding_pattern>>
+        pat::detail::type_is_pattern<Alt,
+                                     pat::detail::binding_pattern>>
         : std::true_type {};
 
     // Matches `$(alt<I>())`.
     template <std::size_t I>
     struct is_variant_direct_ref_bind_pattern<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::binding_pattern>>
+        pat::detail::type_alt_pattern<I,
+                                      pat::detail::binding_pattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3852,7 +3881,7 @@ namespace ptn::core::common {
 
     template <typename Inner, typename Pred>
     struct guarded_inner_pattern<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>> {
+        pat::mod::guarded_pattern<Inner, Pred>> {
       using type = Inner;
     };
 
@@ -3862,7 +3891,7 @@ namespace ptn::core::common {
 
     template <typename Tag, typename Sub>
     struct binding_as_sub_pattern<
-        ptn::pat::detail::binding_as_pattern<Tag, Sub>> {
+        pat::detail::binding_as_pattern<Tag, Sub>> {
       using type = Sub;
     };
 
@@ -5207,10 +5236,10 @@ namespace ptn::core::common {
   template <typename Subject, typename CasesTuple>
   using dispatch_plan_t = detail::dispatch_plan<Subject, CasesTuple>;
 
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common
 // ---- end ptn/core/common/optimize.hpp ----
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
 #if defined(_MSC_VER)
 #define PTN_DETAIL_NOINLINE __declspec(noinline)
 #elif defined(__GNUC__) || defined(__clang__)
@@ -5385,7 +5414,7 @@ namespace ptn::core::common {
     using bound_args_t = pat::base::binding_args_t<pattern_type,
                                                    Subject>;
 
-    ptn::core::common::static_assert_pattern_has_bind<
+    core::common::static_assert_pattern_has_bind<
         detail::has_bind_member_v<pattern_type, Subject &>>();
 
     if constexpr (std::tuple_size_v<bound_args_t> == 0) {
@@ -5434,10 +5463,9 @@ namespace ptn::core::common {
         }
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using case_t = std::remove_reference_t<
-            decltype(current_case)>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using case_t       = std::remove_reference_t<
+                  decltype(current_case)>;
 
         if (case_matcher<case_t, Subject>::matches(current_case,
                                                    subject)) {
@@ -5589,10 +5617,10 @@ namespace ptn::core::common {
       using bound_t                     = std::decay_t<BoundTuple>;
       constexpr std::size_t bound_arity = std::tuple_size_v<bound_t>;
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<
                         decltype(guarded.pred)>) {
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index<
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index<
                 std::decay_t<decltype(guarded.pred)>>::value,
             bound_arity>();
         return static_cast<bool>(guarded.pred(bound));
@@ -5609,10 +5637,9 @@ namespace ptn::core::common {
                                      BoundRef &bound_ref) {
       auto bound_tuple = std::forward_as_tuple(bound_ref);
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
-                        Pred>) {
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index<
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<Pred>) {
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index<
                 std::decay_t<Pred>>::value,
             1>();
         return static_cast<bool>(pred(bound_tuple));
@@ -5716,8 +5743,8 @@ namespace ptn::core::common {
         // Reuses the case object directly so temporary `on(...)`
         // packs can stay on the rvalue fast path when the selected
         // plan does not need general matching state.
-        auto &&current_case = ptn::core::dsl::detail::case_get<
-            CaseIndex>(std::forward<CasesTuple>(cases));
+        auto &&current_case = core::dsl::detail::case_get<CaseIndex>(
+            std::forward<CasesTuple>(cases));
 
         if constexpr (core::dsl::detail::is_value_handler_v<
                           handler_t>) {
@@ -6090,7 +6117,7 @@ namespace ptn::core::common {
             [pack](auto case_index) PTN_DETAIL_LAMBDA_ALWAYS_INLINE
             -> Result {
               constexpr std::size_t I = decltype(case_index)::value;
-              auto &&current = ptn::core::dsl::detail::case_get<I>(
+              auto &&current = core::dsl::detail::case_get<I>(
                   std::forward<CasesTuple>(*pack));
               if constexpr (core::dsl::detail::is_value_handler_v<
                                 decltype(current.handler)>) {
@@ -6214,8 +6241,7 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
         return eval_typed_case_or_else<Result>(
             current_case, subject, [&]() -> Result {
               return eval_cases_impl_typed<I + 1, Result>(
@@ -6274,7 +6300,7 @@ namespace ptn::core::common {
             return true;
           }
           else {
-            return ptn::core::dsl::detail::case_get<I>(cases)
+            return core::dsl::detail::case_get<I>(cases)
                 .pattern.match(std::as_const(subject));
           }
         };
@@ -6282,8 +6308,7 @@ namespace ptn::core::common {
         auto hit = [&](auto i)
                        PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
           return static_cast<Result>(
-              ptn::core::dsl::detail::case_get<decltype(i)::value>(
-                  cases)
+              core::dsl::detail::case_get<decltype(i)::value>(cases)
                   .handler());
         };
         auto miss = [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
@@ -6325,11 +6350,10 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using pattern_t = std::decay_t<traits::case_pattern_t<
-            std::remove_reference_t<decltype(current_case)>>>;
-        using subject_t = std::remove_cv_t<Subject>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using pattern_t    = std::decay_t<traits::case_pattern_t<
+               std::remove_reference_t<decltype(current_case)>>>;
+        using subject_t    = std::remove_cv_t<Subject>;
 
         if constexpr (variant_alt_only_pattern<
                           variant_tested_pattern_t<pattern_t>,
@@ -6371,10 +6395,9 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using case_t = std::remove_reference_t<
-            decltype(current_case)>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using case_t       = std::remove_reference_t<
+                  decltype(current_case)>;
         using pattern_t = traits::case_pattern_t<case_t>;
 
         if constexpr (variant_pattern_maybe_matches_alt_index<
@@ -6753,7 +6776,7 @@ namespace ptn::core::common {
         std::forward<CasesTuple>(cases),
         std::forward<Otherwise>(otherwise_handler));
   }
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common
 
 #undef PTN_DETAIL_NOINLINE
 // ---- end ptn/core/common/eval.hpp ----
@@ -6815,7 +6838,7 @@ namespace ptn::core::common {
 #include <utility>
 
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // --- Internal Implementation Details ---
 
@@ -6940,7 +6963,7 @@ namespace ptn::pat {
   template <typename V>
   constexpr auto lit(V &&v) {
     using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
 
     return detail::literal_pattern<store_t>(
         store_t(std::forward<V>(v)));
@@ -6950,7 +6973,7 @@ namespace ptn::pat {
   inline constexpr auto val = [] {
     using store_t = typename detail::static_literal_value_traits<
         V>::store_t;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
     return detail::static_literal_pattern<V>{};
   }();
 
@@ -6964,35 +6987,35 @@ namespace ptn::pat {
                "\"hello\"); }).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
 
     return detail::literal_pattern<store_t, detail::iequal_ascii>(
         store_t(std::forward<V>(v)), detail::iequal_ascii{});
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // --- Binding Contract Declaration ---
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename V, typename Cmp, typename Subject>
-  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>,
-                      Subject> {
+  struct default_binding_args<pat::detail::literal_pattern<V, Cmp>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <auto V, typename Cmp, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::static_literal_pattern<V, Cmp>,
+  struct default_binding_args<
+      pat::detail::static_literal_pattern<V, Cmp>,
       Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/lit.hpp ----
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // A plain value: arithmetic, enumeration and string-like values.
   // Patterns and callables are excluded.
@@ -7024,10 +7047,10 @@ namespace ptn::pat::base {
   using as_pattern_t = std::decay_t<decltype(as_pattern(
       std::declval<T>()))>;
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/plain_value.hpp ----
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // Unified "ignored structural element" placeholder.
   // C++17/20: usable as NTTP (`auto... Ms`) because its type is
@@ -7067,8 +7090,7 @@ namespace ptn::pat {
     struct has_pattern : base::pattern_base<has_pattern<Ms...>> {
 
       constexpr has_pattern() {
-        ptn::core::common::static_assert_structural_elements<
-            Ms...>();
+        core::common::static_assert_structural_elements<Ms...>();
       }
 
       // Performs structural matching.
@@ -7077,8 +7099,8 @@ namespace ptn::pat {
       // design.
       template <typename Subject>
       constexpr bool match(const Subject &) const noexcept {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         return true;
       }
 
@@ -7160,9 +7182,8 @@ namespace ptn::pat {
     template <typename Pred>
     constexpr auto
     has_pattern<Ms...>::operator[](Pred &&pred) const {
-      auto resolved = ptn::pat::mod::resolve_pred(
-          ptn::pat::mod::member_list<Ms...>{},
-          std::forward<Pred>(pred));
+      auto resolved = pat::mod::resolve_pred(
+          pat::mod::member_list<Ms...>{}, std::forward<Pred>(pred));
       return has_guarded_pattern<has_pattern<Ms...>,
                                  decltype(resolved)>{
           std::move(resolved)};
@@ -7201,14 +7222,14 @@ namespace ptn::pat {
       // instantiated for it.
       template <typename Subject>
       static constexpr bool
-          accessible = (ptn::core::common::detail::
+          accessible = (core::common::detail::
                             has_member_access<Subject, Ms>::value
                         && ...);
 
       template <typename Subject>
       constexpr bool match(const Subject &subject) const {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         if constexpr (accessible<Subject>) {
           return match_members(subject,
                                std::index_sequence_for<Ps...>{});
@@ -7220,8 +7241,8 @@ namespace ptn::pat {
 
       template <typename Subject>
       constexpr auto bind(const Subject &subject) const {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         if constexpr (accessible<Subject>) {
           return bind_members(subject,
                               std::index_sequence_for<Ps...>{});
@@ -7324,8 +7345,7 @@ namespace ptn::pat {
       static_assert(
           I < bound_member_count_v<Ms...>,
           "[Patternia.has]: member index is out of range.");
-      return ptn::pat::mod::member_t<
-          nth_bound_member<I, Ms...>::value>{};
+      return pat::mod::member_t<nth_bound_member<I, Ms...>::value>{};
     }
 
   } // namespace detail
@@ -7334,34 +7354,35 @@ namespace ptn::pat {
   template <auto... Ms>
   inline constexpr detail::has_pattern<Ms...> has{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <auto... Ms, typename Subject>
-  struct binding_args<ptn::pat::detail::has_pattern<Ms...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::has_pattern<Ms...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <typename HasPat, typename Pred, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::has_guarded_pattern<HasPat, Pred>,
+  struct default_binding_args<
+      pat::detail::has_guarded_pattern<HasPat, Pred>,
       Subject> {
     using type = std::tuple<>;
   };
 
   // Member subpatterns bind what their subpatterns bind, in order.
   template <typename Subs, auto... Ms, typename Subject>
-  struct binding_args<ptn::pat::detail::has_sub_pattern<Subs, Ms...>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::has_sub_pattern<Subs, Ms...>,
+      Subject> {
     using type = decltype(std::declval<
-                              const ptn::pat::detail::
+                              const pat::detail::
                                   has_sub_pattern<Subs, Ms...> &>()
                               .bind(
                                   std::declval<const Subject &>()));
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 // `has<...>` is tuple-like: one element per non-ignored member.
 // (`struct`, as in the standard library, to avoid
@@ -7369,17 +7390,21 @@ namespace ptn::pat::base {
 namespace std {
 
   template <auto... Ms>
-  struct tuple_size<ptn::pat::detail::has_pattern<Ms...>>
+  struct tuple_size<ptn::detail::pat::detail::has_pattern<Ms...>>
       : integral_constant<
             size_t,
-            ptn::pat::detail::bound_member_count_v<Ms...>> {};
+            ptn::detail::pat::detail::bound_member_count_v<Ms...>> {
+  };
 
   template <size_t I, auto... Ms>
-  struct tuple_element<I, ptn::pat::detail::has_pattern<Ms...>> {
-    static_assert(I < ptn::pat::detail::bound_member_count_v<Ms...>,
-                  "[Patternia.has]: member index is out of range.");
-    using type = ptn::pat::mod::member_t<
-        ptn::pat::detail::nth_bound_member<I, Ms...>::value>;
+  struct tuple_element<
+      I,
+      ptn::detail::pat::detail::has_pattern<Ms...>> {
+    static_assert(
+        I < ptn::detail::pat::detail::bound_member_count_v<Ms...>,
+        "[Patternia.has]: member index is out of range.");
+    using type = ptn::detail::pat::mod::member_t<
+        ptn::detail::pat::detail::nth_bound_member<I, Ms...>::value>;
   };
 
 } // namespace std
@@ -7389,7 +7414,7 @@ namespace std {
 #include <type_traits>
 #include <utility>
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // Internal implementation details.
 
@@ -7612,15 +7637,16 @@ namespace ptn::pat {
   inline constexpr const bind_factory &$ = bnd;
 #endif
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // Binding-args registration.
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // `binding_pattern` binds one value: Subject.
   template <typename Subject>
-  struct binding_args<pat::detail::binding_pattern, Subject> {
+  struct default_binding_args<pat::detail::binding_pattern,
+                              Subject> {
     using type = std::tuple<
         const std::remove_reference_t<Subject> &>;
   };
@@ -7628,7 +7654,7 @@ namespace ptn::pat::base {
   // `bind_factory` binds one value: Subject (same as
   // binding_pattern).
   template <typename Subject>
-  struct binding_args<pat::bind_factory, Subject> {
+  struct default_binding_args<pat::bind_factory, Subject> {
     using type = std::tuple<
         const std::remove_reference_t<Subject> &>;
   };
@@ -7639,7 +7665,7 @@ namespace ptn::pat::base {
   //   Otherwise: (Subject) + binding sequence returned by
   //   SubPattern::bind(Subject)
   template <typename Tag, typename SubPattern, typename Subject>
-  struct binding_args<
+  struct default_binding_args<
       pat::detail::binding_as_pattern<Tag, SubPattern>,
       Subject> {
   private:
@@ -7706,9 +7732,9 @@ namespace ptn::pat::base {
 
   // Structural-binding pattern binds.
   template <auto... Ms, typename Subject>
-  struct binding_args<pat::detail::structural_bind_pattern<
-                          pat::detail::has_pattern<Ms...>>,
-                      Subject> {
+  struct default_binding_args<pat::detail::structural_bind_pattern<
+                                  pat::detail::has_pattern<Ms...>>,
+                              Subject> {
     using type =
         decltype(std::declval<
                      const pat::detail::structural_bind_pattern<
@@ -7716,7 +7742,7 @@ namespace ptn::pat::base {
                      .bind(std::declval<const Subject &>()));
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/bind.hpp ----
 
 // ---- begin ptn/pattern/type.hpp ----
@@ -7737,7 +7763,7 @@ namespace ptn::pat::base {
 
 #include <type_traits>
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // `contains<T, type_list<...>>`.
 
@@ -7779,10 +7805,10 @@ namespace ptn::meta {
   template <typename T, typename TL>
   inline constexpr int index_of_v = index_of<T, TL>::value;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta
 // ---- end ptn/meta/query/index.hpp ----
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   // Sentinel type representing "no subpattern".
   struct no_subpattern {};
@@ -7806,7 +7832,7 @@ namespace ptn::pat::detail {
   struct type_is_pattern
       : base::pattern_base<type_is_pattern<T, SubPattern>>,
         std::conditional_t<
-            ptn::pat::traits::is_binding_pattern_v<SubPattern>,
+            pat::traits::is_binding_pattern_v<SubPattern>,
             base::binding_pattern_base<
                 type_is_pattern<T, SubPattern>>,
             non_binding_base> {
@@ -7882,7 +7908,7 @@ namespace ptn::pat::detail {
   struct type_alt_pattern
       : base::pattern_base<type_alt_pattern<I, SubPattern>>,
         std::conditional_t<
-            ptn::pat::traits::is_binding_pattern_v<SubPattern>,
+            pat::traits::is_binding_pattern_v<SubPattern>,
             base::binding_pattern_base<
                 type_alt_pattern<I, SubPattern>>,
             non_binding_base> {
@@ -7930,13 +7956,13 @@ namespace ptn::pat::detail {
     }
   };
 
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
 // ----------------------------------------------------------------
 // Short-form variable template aliases.
 //
-// These live in ptn::pat so they can be exported directly into ptn::
-// without a namespace prefix.
+// These live in ptn::detail::pat so they can be exported directly
+// into ptn:: without a namespace prefix.
 //
 // Usage:
 //   is<int>                     // match variant alt, no bind
@@ -7947,7 +7973,7 @@ namespace ptn::pat::detail {
 //   alt_idx<0>                  // match by index, no bind
 // ----------------------------------------------------------------
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -8004,65 +8030,62 @@ namespace ptn::pat {
   template <std::size_t I>
   inline constexpr detail::alt_factory<I> alt{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // ------------------------------------------------------------
 // Binding Contract Declaration
 // ------------------------------------------------------------
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename T, typename Subject>
-  struct binding_args<ptn::pat::detail::type_is_pattern<
-                          T,
-                          ptn::pat::detail::no_subpattern>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::type_is_pattern<T, pat::detail::no_subpattern>,
+      Subject> {
     using type = std::tuple<>;
   };
 
   template <typename T, typename SubPattern, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+  struct default_binding_args<
+      pat::detail::type_is_pattern<T, SubPattern>,
       Subject> {
-    using alt_t = ptn::meta::remove_cvref_t<T>;
+    using alt_t = meta::remove_cvref_t<T>;
     using type  = typename binding_args<SubPattern, alt_t>::type;
   };
 
   template <std::size_t I, typename Subject>
-  struct binding_args<ptn::pat::detail::type_alt_pattern<
-                          I,
-                          ptn::pat::detail::no_subpattern>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>,
+      Subject> {
     using type = std::tuple<>;
   };
 
   template <std::size_t I, typename SubPattern, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+  struct default_binding_args<
+      pat::detail::type_alt_pattern<I, SubPattern>,
       Subject> {
-    using subject_t = ptn::meta::remove_cvref_t<Subject>;
-    using args_t    = typename ptn::meta::template_info<
-           subject_t>::args;
+    using subject_t = meta::remove_cvref_t<Subject>;
+    using args_t    = typename meta::template_info<subject_t>::args;
     // Derive alternative type from meta type_list instead of
     // std::variant_alternative.
-    using alt_t = ptn::meta::index_t<I, args_t>;
+    using alt_t = meta::index_t<I, args_t>;
     using type  = typename binding_args<SubPattern, alt_t>::type;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 // binding_args specializations for factory types.
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // is_factory<T> delegates to type_is_pattern<T, no_subpattern>.
   template <typename T, typename Subject>
-  struct binding_args<ptn::pat::detail::is_factory<T>, Subject> {
+  struct default_binding_args<pat::detail::is_factory<T>, Subject> {
     using type = std::tuple<>;
   };
 
   // alt_factory<I> delegates to type_alt_pattern<I, no_subpattern>.
   template <std::size_t I, typename Subject>
-  struct binding_args<ptn::pat::detail::alt_factory<I>, Subject> {
+  struct default_binding_args<pat::detail::alt_factory<I>, Subject> {
     using type = std::tuple<>;
   };
 
@@ -8071,20 +8094,19 @@ namespace ptn::pat::base {
   // into the selected alternative so nested narrowing patterns keep
   // working.
   template <typename T, typename SubPattern, typename Subject>
-  struct narrowed_subject<
-      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+  struct default_narrowed_subject<
+      pat::detail::type_is_pattern<T, SubPattern>,
       Subject> {
     using raw_subject = std::remove_reference_t<Subject>;
 
     static constexpr decltype(auto) get(Subject subject) {
-      ptn::core::common::static_assert_variant_alt_unique<
-          ptn::meta::remove_cvref_t<T>,
+      core::common::static_assert_variant_alt_unique<
+          meta::remove_cvref_t<T>,
           raw_subject>();
-      constexpr std::size_t idx = ptn::pat::detail::type_is_pattern<
+      constexpr std::size_t idx = pat::detail::type_is_pattern<
           T>::template alt_index<raw_subject>();
-      if constexpr (std::is_same_v<
-                        SubPattern,
-                        ptn::pat::detail::no_subpattern>) {
+      if constexpr (std::is_same_v<SubPattern,
+                                   pat::detail::no_subpattern>) {
         return std::get<idx>(static_cast<Subject>(subject));
       }
       else {
@@ -8100,17 +8122,16 @@ namespace ptn::pat::base {
   };
 
   template <std::size_t I, typename SubPattern, typename Subject>
-  struct narrowed_subject<
-      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+  struct default_narrowed_subject<
+      pat::detail::type_alt_pattern<I, SubPattern>,
       Subject> {
     using raw_subject = std::remove_reference_t<Subject>;
 
     static constexpr decltype(auto) get(Subject subject) {
-      ptn::core::common::
-          static_assert_variant_alt_index<I, raw_subject>();
-      if constexpr (std::is_same_v<
-                        SubPattern,
-                        ptn::pat::detail::no_subpattern>) {
+      core::common::static_assert_variant_alt_index<I,
+                                                    raw_subject>();
+      if constexpr (std::is_same_v<SubPattern,
+                                   pat::detail::no_subpattern>) {
         return std::get<I>(static_cast<Subject>(subject));
       }
       else {
@@ -8126,28 +8147,30 @@ namespace ptn::pat::base {
   };
 
   template <typename T, typename Subject>
-  struct narrowed_subject<ptn::pat::detail::is_factory<T>, Subject>
-      : narrowed_subject<ptn::pat::detail::type_is_pattern<
-                             T,
-                             ptn::pat::detail::no_subpattern>,
-                         Subject> {};
+  struct default_narrowed_subject<pat::detail::is_factory<T>,
+                                  Subject>
+      : narrowed_subject<
+            pat::detail::type_is_pattern<T,
+                                         pat::detail::no_subpattern>,
+            Subject> {};
 
   template <std::size_t I, typename Subject>
-  struct narrowed_subject<ptn::pat::detail::alt_factory<I>, Subject>
-      : narrowed_subject<ptn::pat::detail::type_alt_pattern<
+  struct default_narrowed_subject<pat::detail::alt_factory<I>,
+                                  Subject>
+      : narrowed_subject<pat::detail::type_alt_pattern<
                              I,
-                             ptn::pat::detail::no_subpattern>,
+                             pat::detail::no_subpattern>,
                          Subject> {};
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Guards on type patterns delegate member-placeholder
   // resolution to the wrapped subpattern, so PTN_BIND names work
   // through is<T>(...) / alt<I>(...) wrappers.
   template <typename T, typename Sub>
-  struct guard_resolver<ptn::pat::detail::type_is_pattern<T, Sub>> {
+  struct guard_resolver<pat::detail::type_is_pattern<T, Sub>> {
     template <typename P>
     static constexpr auto apply(P &&pred) {
       return guard_resolver<Sub>::apply(std::forward<P>(pred));
@@ -8155,14 +8178,14 @@ namespace ptn::pat::base {
   };
 
   template <std::size_t I, typename Sub>
-  struct guard_resolver<ptn::pat::detail::type_alt_pattern<I, Sub>> {
+  struct guard_resolver<pat::detail::type_alt_pattern<I, Sub>> {
     template <typename P>
     static constexpr auto apply(P &&pred) {
       return guard_resolver<Sub>::apply(std::forward<P>(pred));
     }
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/type.hpp ----
 
 // ---- begin ptn/pattern/nullable.hpp ----
@@ -8188,7 +8211,7 @@ namespace ptn::pat::base {
 #include <tuple>
 #include <utility>
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
   namespace detail {
     // Wildcard pattern that matches any value and binds nothing.
     struct wildcard_t : base::pattern_base<wildcard_t>,
@@ -8210,43 +8233,42 @@ namespace ptn::pat {
 
   // Global wildcard and, when guard operators are included,
   // single-value guard placeholder.
-  inline constexpr ptn::pat::detail::wildcard_t _{};
+  inline constexpr pat::detail::wildcard_t _{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::traits {
-
-  template <>
-  struct is_arg_expr<ptn::pat::detail::wildcard_t> : std::true_type {
-  };
-
-} // namespace ptn::pat::traits
-
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::traits {
 
   template <>
-  struct max_arg_index<ptn::pat::detail::wildcard_t>
+  struct is_arg_expr<pat::detail::wildcard_t> : std::true_type {};
+
+} // namespace ptn::detail::pat::traits
+
+namespace ptn::detail::pat::mod {
+
+  template <>
+  struct max_arg_index<pat::detail::wildcard_t>
       : std::integral_constant<std::size_t, 0> {};
 
   template <typename Tuple>
-  constexpr decltype(auto) eval(const ptn::pat::detail::wildcard_t &,
+  constexpr decltype(auto) eval(const pat::detail::wildcard_t &,
                                 Tuple &&tuple) {
     return std::get<0>(std::forward<Tuple>(tuple));
   }
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Wildcard pattern binds no values.
   template <typename Subject>
-  struct binding_args<ptn::pat::detail::wildcard_t, Subject> {
+  struct default_binding_args<pat::detail::wildcard_t, Subject> {
     using type = std::tuple<>;
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/wildcard.hpp ----
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   template <typename S>
   struct is_optional : std::false_type {};
@@ -8346,49 +8368,48 @@ namespace ptn::pat::detail {
       return std::tuple<>{};
     }
   };
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
   inline constexpr detail::some_factory some{};
   inline constexpr detail::none_pattern none{};
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
   template <>
-  struct canonical_pattern<ptn::pat::detail::some_factory> {
-    using type = ptn::pat::detail::some_pattern<
-        ptn::pat::detail::wildcard_t>;
+  struct canonical_pattern<pat::detail::some_factory> {
+    using type = pat::detail::some_pattern<pat::detail::wildcard_t>;
   };
 
   template <typename Sub, typename S>
-  struct binding_args<ptn::pat::detail::some_pattern<Sub>, S>
+  struct default_binding_args<pat::detail::some_pattern<Sub>, S>
       : binding_args<Sub,
                      meta::remove_cvref_t<
-                         decltype(ptn::pat::detail::nullable_value(
+                         decltype(pat::detail::nullable_value(
                              std::declval<const S &>()))>> {};
 
   template <typename Sub, typename S>
-  struct narrowed_subject<ptn::pat::detail::some_pattern<Sub>, S> {
+  struct default_narrowed_subject<pat::detail::some_pattern<Sub>,
+                                  S> {
     using inner = narrowed_subject<
         Sub,
-        decltype(ptn::pat::detail::nullable_value(
-            std::declval<S>()))>;
+        decltype(pat::detail::nullable_value(std::declval<S>()))>;
     using type = typename inner::type;
     static constexpr decltype(auto) get(S subject) {
       return inner::get(
-          ptn::pat::detail::nullable_value(static_cast<S>(subject)));
+          pat::detail::nullable_value(static_cast<S>(subject)));
     }
   };
   template <typename S>
-  struct narrowed_subject<ptn::pat::detail::some_factory, S>
+  struct default_narrowed_subject<pat::detail::some_factory, S>
       : narrowed_subject<
-            canonical_pattern_t<ptn::pat::detail::some_factory>,
+            canonical_pattern_t<pat::detail::some_factory>,
             S> {};
 
   template <typename Sub>
-  struct guard_resolver<ptn::pat::detail::some_pattern<Sub>>
+  struct guard_resolver<pat::detail::some_pattern<Sub>>
       : guard_resolver<Sub> {};
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/nullable.hpp ----
 
 // ---- begin ptn/pattern/combinator.hpp ----
@@ -8404,7 +8425,7 @@ namespace ptn::pat::base {
 #include <utility>
 
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -8510,9 +8531,9 @@ namespace ptn::pat {
         base::as_pattern(std::forward<Patterns>(patterns))...);
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   namespace detail {
 
@@ -8546,9 +8567,10 @@ namespace ptn::pat::base {
 
   // Operator sugar: `a || b` is equivalent to `any(a, b)`.
   //
-  // Declared in ptn::pat::base so ADL finds it for every pattern
-  // via the shared pattern_base base class (concrete patterns live
-  // in ptn::pat::detail, and ADL does not ascend namespaces).
+  // Declared in ptn::detail::pat::base so ADL finds it for every
+  // pattern via the shared pattern_base base class (concrete
+  // patterns live in ptn::detail::pat::detail, and ADL does not
+  // ascend namespaces).
   //
   // NOTE: `>>` binds tighter than `||`, so parenthesize the
   // pattern in a case: `(lit(1) || lit(2)) >> handler`.
@@ -8571,18 +8593,18 @@ namespace ptn::pat::base {
   }
 
   template <typename... Patterns, typename Subject>
-  struct binding_args<ptn::pat::detail::any_pattern<Patterns...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::any_pattern<Patterns...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <typename... Patterns, typename Subject>
-  struct binding_args<ptn::pat::detail::all_pattern<Patterns...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::all_pattern<Patterns...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/combinator.hpp ----
 
 // ---- begin ptn/pattern/negation.hpp ----
@@ -8592,7 +8614,7 @@ namespace ptn::pat::base {
 #include <utility>
 
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
     template <typename P>
@@ -8623,13 +8645,13 @@ namespace ptn::pat {
         base::as_pattern(std::forward<P>(p)));
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename P, typename Subject>
-  struct binding_args<ptn::pat::detail::negation_pattern<P>,
-                      Subject> {
+  struct default_binding_args<pat::detail::negation_pattern<P>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
@@ -8637,10 +8659,11 @@ namespace ptn::pat::base {
   // objects participate; guard predicates are excluded so this
   // never collides with boolean logic over predicates.
   //
-  // Declared in ptn::pat::base so ADL finds it for every pattern:
-  // all patterns derive from base::pattern_base, which makes this
-  // namespace associated even though the concrete pattern types
-  // live in ptn::pat::detail (ADL does not ascend namespaces).
+  // Declared in ptn::detail::pat::base so ADL finds it for every
+  // pattern: all patterns derive from base::pattern_base, which
+  // makes this namespace associated even though the concrete pattern
+  // types live in ptn::detail::pat::detail (ADL does not ascend
+  // namespaces).
   template <
       typename P,
       std::enable_if_t<
@@ -8651,10 +8674,10 @@ namespace ptn::pat::base {
     return pat::neg(std::forward<P>(p));
   }
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/negation.hpp ----
 
-namespace ptn::core::common::detail {
+namespace ptn::detail::core::common::detail {
 
   // A successful visit keeps its binding storage alive until the
   // continuation returns. Only that continuation may consume it.
@@ -9206,10 +9229,9 @@ namespace ptn::core::common::detail {
   auto owned_result_type(std::index_sequence<I...>)
       -> owned_common_result<
           void,
-          owned_case_result_t<
-              decltype(ptn::core::dsl::detail::case_get<I>(
-                  std::declval<Cases>())),
-              S>...>;
+          owned_case_result_t<decltype(core::dsl::detail::case_get<
+                                       I>(std::declval<Cases>())),
+                              S>...>;
 
   // Case filters for eval_owned_cases_in_order. A filter only skips
   // cases that cannot match, so the first matching case is the same
@@ -9369,13 +9391,13 @@ namespace ptn::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
     else {
-      auto &current = ptn::core::dsl::detail::case_get<I>(cases);
+      auto &current = core::dsl::detail::case_get<I>(cases);
       using pattern = traits::case_pattern_t<
           std::decay_t<decltype(current)>>;
       auto on_hit = [&](auto &&bound)
                         PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
         return static_cast<Result>(invoke_owned_handler(
-            ptn::core::dsl::detail::case_get<I>(
+            core::dsl::detail::case_get<I>(
                 std::forward<Cases>(cases)),
             subject,
             std::forward<decltype(bound)>(bound),
@@ -9395,7 +9417,7 @@ namespace ptn::core::common::detail {
         if constexpr (!alt_only_t::binds
                       && !is_guarded_pattern_v<
                           std::decay_t<pattern>>) {
-          auto &&handler = ptn::core::dsl::detail::case_get<I>(
+          auto &&handler = core::dsl::detail::case_get<I>(
                                std::forward<Cases>(cases))
                                .handler;
           using handler_t = decltype(handler);
@@ -9489,7 +9511,7 @@ namespace ptn::core::common::detail {
       if constexpr (is_static_literal_pattern_v<pattern>
                     || is_simple_literal_pattern_v<pattern>) {
         return static_cast<Result>(invoke_owned_handler(
-            ptn::core::dsl::detail::case_get<CaseIndex>(
+            core::dsl::detail::case_get<CaseIndex>(
                 std::forward<Cases>(cases)),
             subject,
             std::tuple<>{},
@@ -9517,12 +9539,12 @@ namespace ptn::core::common::detail {
                       std::tuple_element_t<I, std::remove_reference_t<Cases>>>;
         if constexpr (is_static_literal_pattern_v<pattern>
                       || is_simple_literal_pattern_v<pattern>) {
-          return static_cast<Result>(invoke_owned_handler(
-              ptn::core::dsl::detail::case_get<I>(
-                  std::forward<Cases>(*pack)),
-              *owned,
-              std::tuple<>{},
-              std::index_sequence<>{}));
+          return static_cast<Result>(
+              invoke_owned_handler(core::dsl::detail::case_get<I>(
+                                       std::forward<Cases>(*pack)),
+                                   *owned,
+                                   std::tuple<>{},
+                                   std::index_sequence<>{}));
         }
         else {
           return eval_owned_cases_in_order<Result, I>(
@@ -9553,7 +9575,7 @@ namespace ptn::core::common::detail {
       using pattern = traits::case_pattern_t<
           std::tuple_element_t<I, std::remove_reference_t<Cases>>>;
       if constexpr (is_simple_literal_pattern_v<pattern>) {
-        if (ptn::core::dsl::detail::case_get<I>(cases).pattern.match(
+        if (core::dsl::detail::case_get<I>(cases).pattern.match(
                 std::as_const(subject))) {
           return owned_literal_case_entry::template invoke<I,
                                                            Result>(
@@ -9644,7 +9666,7 @@ namespace ptn::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
   }
-} // namespace ptn::core::common::detail
+} // namespace ptn::detail::core::common::detail
 // ---- end ptn/core/common/owned_eval.hpp ----
 
 // ---- begin ptn/core/common/exhaustiveness.hpp ----
@@ -9707,7 +9729,7 @@ namespace ptn::exhaustiveness {
 
 } // namespace ptn::exhaustiveness
 
-namespace ptn::core::common::detail::coverage {
+namespace ptn::detail::core::common::detail::coverage {
 
   template <typename T>
   struct is_variant : std::false_type {};
@@ -10010,7 +10032,7 @@ namespace ptn::core::common::detail::coverage {
         std::declval<entry<true>>()))>::type;
   };
 
-} // namespace ptn::core::common::detail::coverage
+} // namespace ptn::detail::core::common::detail::coverage
 // ---- end ptn/core/common/exhaustiveness.hpp ----
 
 // ---- begin ptn/core/engine/detail/match_impl.hpp ----
@@ -10023,7 +10045,7 @@ namespace ptn::core::common::detail::coverage {
 #include <utility>
 
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   struct match_impl {
 
@@ -10038,7 +10060,7 @@ namespace ptn::core::engine::detail {
     eval(TV          &subject,
          CasesTuple &&cases,
          Otherwise  &&otherwise_handler) {
-      return ptn::core::common::eval_cases_typed<Result>(
+      return core::common::eval_cases_typed<Result>(
           subject,
           std::forward<CasesTuple>(cases),
           std::forward<decltype(otherwise_handler)>(
@@ -10046,10 +10068,10 @@ namespace ptn::core::engine::detail {
     }
   };
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail
 // ---- end ptn/core/engine/detail/match_impl.hpp ----
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   // Checks for `on<R>(...)`: a handler result `From` must convert to
   // `R`. A reference `R` must bind to the handler's own result, not
@@ -10154,7 +10176,7 @@ namespace ptn::core::engine::detail {
   template <typename S, typename Cases, std::size_t... I>
   auto owned_case_results(std::index_sequence<I...>)
       -> std::tuple<core::common::detail::owned_case_result_t<
-          decltype(ptn::core::dsl::detail::case_get<I>(
+          decltype(core::dsl::detail::case_get<I>(
               std::declval<Cases>())),
           S>...>;
 
@@ -10194,8 +10216,7 @@ namespace ptn::core::engine::detail {
       else {
         // Stop before handler deduction and dispatch planning can
         // produce unrelated errors for a malformed case pack.
-        (ptn::core::common::static_assert_case_expression<Cases>(),
-         ...);
+        (core::common::static_assert_case_expression<Cases>(), ...);
         return traits::detail::unreachable_t{};
       }
     }
@@ -10205,12 +10226,11 @@ namespace ptn::core::engine::detail {
               typename CasesStorage>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     eval_valid_on_cases(CasesStorage &&pipeline_cases) && {
-      ptn::core::common::
-          static_assert_no_unreachable_alt_after_plain_alt<
-              Cases...>();
+      core::common::static_assert_no_unreachable_alt_after_plain_alt<
+          Cases...>();
 
       constexpr bool no_unreachable_cases =
-          !ptn::core::common::has_unreachable_case_v<Cases...>;
+          !core::common::has_unreachable_case_v<Cases...>;
       static_assert(no_unreachable_cases,
                     "[Patternia.on]: case sequence contains "
                     "unreachable cases. "
@@ -10233,9 +10253,8 @@ namespace ptn::core::engine::detail {
               traits::case_pattern_t<last_case>>;
         }
       }();
-      using decayed_subject = ptn::meta::remove_cvref_t<
-          subject_type>;
-      using coverage_t = core::common::detail::coverage::
+      using decayed_subject = meta::remove_cvref_t<subject_type>;
+      using coverage_t      = core::common::detail::coverage::
           case_list<decayed_subject, Cases...>;
       // A list with a fallback is complete without being analysed.
       constexpr bool complete = std::disjunction<
@@ -10294,8 +10313,8 @@ namespace ptn::core::engine::detail {
         }
       }
       else {
-        (ptn::core::common::static_assert_valid_case<Cases,
-                                                     subject_type>(),
+        (core::common::static_assert_valid_case<Cases,
+                                                subject_type>(),
          ...);
         if constexpr (!(traits::is_handler_invocable_v<Cases,
                                                        subject_type>
@@ -10313,16 +10332,15 @@ namespace ptn::core::engine::detail {
               std::forward<CasesStorage>(pipeline_cases));
         }
         else {
-          auto dummy_fallback = [](auto &&...)
-              -> ptn::core::traits::detail::unreachable_t {
+          auto dummy_fallback =
+              [](auto &&...) -> core::traits::detail::unreachable_t {
             return {};
           };
           using dummy_handler_t = decltype(dummy_fallback);
 
-          ptn::core::common::static_assert_valid_match<
-              subject_type,
-              dummy_handler_t,
-              Cases...>();
+          core::common::static_assert_valid_match<subject_type,
+                                                  dummy_handler_t,
+                                                  Cases...>();
 
           using result_type = core::traits::match_result_t<
               subject_type,
@@ -10358,8 +10376,8 @@ namespace ptn::core::engine::detail {
             subject_, std::forward<CasesStorage>(pipeline_cases));
       }
       else {
-        auto dummy_fallback = [](auto &&...)
-            -> ptn::core::traits::detail::unreachable_t {
+        auto dummy_fallback =
+            [](auto &&...) -> core::traits::detail::unreachable_t {
           return {};
         };
         match_impl::eval<void>(
@@ -10406,8 +10424,8 @@ namespace ptn::core::engine::detail {
         }
       }
       else {
-        (ptn::core::common::static_assert_valid_case<Cases,
-                                                     subject_type>(),
+        (core::common::static_assert_valid_case<Cases,
+                                                subject_type>(),
          ...);
         if constexpr ((traits::is_handler_invocable_v<Cases,
                                                       subject_type>
@@ -10426,7 +10444,7 @@ namespace ptn::core::engine::detail {
           }
           else {
             auto dummy_fallback = [](auto &&...)
-                -> ptn::core::traits::detail::unreachable_t {
+                -> core::traits::detail::unreachable_t {
               return {};
             };
             return match_impl::eval<Result>(
@@ -10476,10 +10494,10 @@ namespace ptn::core::engine::detail {
     }
   };
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail
 // ---- end ptn/core/engine/detail/pipeline_match_context.hpp ----
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   template <typename Handler>
   struct is_expression_handler : std::false_type {};
@@ -10568,7 +10586,7 @@ namespace ptn::core::engine::detail {
     return (cases);
   }
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail
 
 namespace ptn {
 
@@ -10582,8 +10600,8 @@ namespace ptn {
     using V = std::conditional_t<std::is_lvalue_reference_v<T>,
                                  T,
                                  std::remove_reference_t<T>>;
-    return core::engine::detail::pipeline_match_context<V>::create(
-        std::forward<T>(value));
+    return detail::core::engine::detail::pipeline_match_context<
+        V>::create(std::forward<T>(value));
   }
 
   // Caches an `on(...)` matcher behind a stateless factory.
@@ -10611,10 +10629,10 @@ namespace ptn {
 
     using cases_t = std::decay_t<std::invoke_result_t<factory_t &>>;
     static_assert(
-        core::dsl::detail::is_on_v<cases_t>,
+        detail::core::dsl::detail::is_on_v<cases_t>,
         "[Patternia.static_on]: factory must return on(...).");
 
-    return core::engine::detail::cached_cases(factory);
+    return detail::core::engine::detail::cached_cases(factory);
   }
 
 } // namespace ptn
@@ -10637,7 +10655,7 @@ namespace ptn {
 #include <utility>
 
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Operator overloads.
 
@@ -10664,19 +10682,19 @@ namespace ptn::pat::base {
   // This distinction prevents parameterized lambdas from being
   // misidentified as values, avoiding closure type issues in
   // std::common_type_t resolution. The operator lives in
-  // `ptn::pat::base` so ADL can find it for built-in patterns even
-  // when user code stays fully qualified and does not add `using
-  // namespace ptn;`.
+  // `ptn::detail::pat::base` so ADL can find it for built-in
+  // patterns even when user code stays fully qualified and does not
+  // add `using namespace ptn;`.
   template <
       typename Pattern,
       typename Handler,
-      std::enable_if_t<std::is_base_of_v<ptn::pat::base::pattern_tag,
+      std::enable_if_t<std::is_base_of_v<pat::base::pattern_tag,
                                          std::decay_t<Pattern>>,
                        int> = 0>
   constexpr auto operator>>(Pattern &&pattern, Handler &&handler) {
     // `is<T>` and `alt<I>` are stored as their canonical_pattern
     // type so that dispatch and diagnostics recognize them.
-    using P = ptn::pat::base::canonical_pattern_t<Pattern>;
+    using P = pat::base::canonical_pattern_t<Pattern>;
     using H = std::decay_t<Handler>;
 
     if constexpr (traits::is_arg_expr_v<H>
@@ -10687,8 +10705,7 @@ namespace ptn::pat::base {
       return core::dsl::detail::case_expr<P, decltype(expression)>{
           P(std::forward<Pattern>(pattern)), std::move(expression)};
     }
-    else if constexpr (ptn::core::traits::detail::is_value_like_v<
-                           H>) {
+    else if constexpr (core::traits::detail::is_value_like_v<H>) {
       // Value Mode: Pattern >> Value syntax sugar
       using value_handler_t = core::dsl::detail::value_handler<H>;
 
@@ -10719,18 +10736,18 @@ namespace ptn::pat::base {
             typename Handler,
             std::enable_if_t<is_plain_value_v<Value>, int> = 0>
   constexpr auto operator>>(Value &&value, Handler &&handler) {
-    return ptn::pat::lit(std::forward<Value>(value))
+    return pat::lit(std::forward<Value>(value))
            >> std::forward<Handler>(handler);
   }
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::core::dsl::ops {
+namespace ptn::detail::core::dsl::ops {
 
-  using ptn::pat::base::operator>>;
-  using ptn::core::dsl::detail::operator|;
+  using ptn::detail::pat::base::operator>>;
+  using ptn::detail::core::dsl::detail::operator|;
 
-} // namespace ptn::core::dsl::ops
+} // namespace ptn::detail::core::dsl::ops
 // ---- end ptn/core/dsl/ops.hpp ----
 
 // ---- begin ptn/core/dsl/to.hpp ----
@@ -10758,7 +10775,7 @@ namespace ptn::core::dsl::ops {
 #include <utility>
 
 
-namespace ptn::core::dsl {
+namespace ptn::detail::core::dsl {
 
   namespace detail {
 
@@ -10848,7 +10865,7 @@ namespace ptn::core::dsl {
   template <typename T>
   inline constexpr to_fn<T> to{};
 
-} // namespace ptn::core::dsl
+} // namespace ptn::detail::core::dsl
 // ---- end ptn/core/dsl/to.hpp ----
 
 // --- All Pattern Modules ---
@@ -10875,7 +10892,7 @@ namespace ptn::core::dsl {
 #include <utility>
 
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -10926,60 +10943,60 @@ namespace ptn::pat {
         std::forward<Callable>(fn));
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // --- Binding Contract Declaration ---
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename Callable, typename Subject>
-  struct binding_args<ptn::pat::detail::pred_pattern<Callable>,
-                      Subject> {
+  struct default_binding_args<pat::detail::pred_pattern<Callable>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/pred.hpp ----
 
 namespace ptn {
   // Imports DSL operators.
-  using ptn::core::dsl::ops::operator>>;
-  using ptn::core::dsl::to;
-  using ptn::core::dsl::detail::on;
+  using ptn::detail::core::dsl::ops::operator>>;
+  using ptn::detail::core::dsl::to;
+  using ptn::detail::core::dsl::detail::on;
 
-  using ptn::pat::lit;
-  using ptn::pat::lit_ci;
-  using ptn::pat::val;
+  using ptn::detail::pat::lit;
+  using ptn::detail::pat::lit_ci;
+  using ptn::detail::pat::val;
 
-  using ptn::pat::bnd;
+  using ptn::detail::pat::bnd;
 #ifndef PTN_NO_DOLLAR
-  using ptn::pat::$;
+  using ptn::detail::pat::$;
 #endif
 
-  using ptn::pat::_;
+  using ptn::detail::pat::_;
 
   // Guard utilities.
-  using ptn::pat::mod::operator&&;
-  using ptn::pat::mod::operator||;
-  using ptn::pat::mod::rng;
+  using ptn::detail::pat::mod::operator&&;
+  using ptn::detail::pat::mod::operator||;
+  using ptn::detail::pat::mod::rng;
 
   // Structural matching utilities.
-  using ptn::pat::_ign;
-  using ptn::pat::all;
-  using ptn::pat::any;
-  using ptn::pat::has;
+  using ptn::detail::pat::_ign;
+  using ptn::detail::pat::all;
+  using ptn::detail::pat::any;
+  using ptn::detail::pat::has;
 
   // Type-pattern utilities (variable templates).
-  using ptn::pat::alt;
-  using ptn::pat::is;
-  using ptn::pat::none;
-  using ptn::pat::some;
+  using ptn::detail::pat::alt;
+  using ptn::detail::pat::is;
+  using ptn::detail::pat::none;
+  using ptn::detail::pat::some;
 
   // Predicate pattern utility.
-  using ptn::pat::pred;
+  using ptn::detail::pat::pred;
 
   // Negation pattern utility.
-  using ptn::pat::neg;
+  using ptn::detail::pat::neg;
 
 } // namespace ptn
 
@@ -10999,7 +11016,7 @@ namespace ptn {
     constexpr auto _ptn_make = [] {                                 \
       return ::ptn::on(__VA_ARGS__);                                \
     };                                                              \
-    static ::ptn::core::engine::detail::cached_cases_t<             \
+    static ::ptn::detail::core::engine::detail::cached_cases_t<     \
         decltype(_ptn_make())>                                      \
         _ptn_cases = _ptn_make();                                   \
     return _ptn_cases;                                              \
@@ -11038,8 +11055,8 @@ namespace ptn {
 // inside PTN_ON's captureless caching lambda: only automatic
 // variables require captures; statics do not.
 #define PTN_BIND_DECL(Type, name)                                   \
-  static constexpr ::ptn::pat::mod::member_t<&Type::name> name      \
-      [[deprecated(                                                 \
+  static constexpr ::ptn::detail::pat::mod::member_t<&Type::name>   \
+      name [[deprecated(                                            \
           "[Patternia.PTN_BIND]: deprecated in v0.10, "             \
           "removed in v1.0. Use member subpatterns instead, "       \
           "e.g. has<&Point::x, &Point::y>($, $).")]]{};

@@ -18,7 +18,7 @@
 #include "ptn/pattern/plain_value.hpp"
 #include "ptn/core/common/diagnostics.hpp"
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // Unified "ignored structural element" placeholder.
   // C++17/20: usable as NTTP (`auto... Ms`) because its type is
@@ -58,8 +58,7 @@ namespace ptn::pat {
     struct has_pattern : base::pattern_base<has_pattern<Ms...>> {
 
       constexpr has_pattern() {
-        ptn::core::common::static_assert_structural_elements<
-            Ms...>();
+        core::common::static_assert_structural_elements<Ms...>();
       }
 
       // Performs structural matching.
@@ -68,8 +67,8 @@ namespace ptn::pat {
       // design.
       template <typename Subject>
       constexpr bool match(const Subject &) const noexcept {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         return true;
       }
 
@@ -151,9 +150,8 @@ namespace ptn::pat {
     template <typename Pred>
     constexpr auto
     has_pattern<Ms...>::operator[](Pred &&pred) const {
-      auto resolved = ptn::pat::mod::resolve_pred(
-          ptn::pat::mod::member_list<Ms...>{},
-          std::forward<Pred>(pred));
+      auto resolved = pat::mod::resolve_pred(
+          pat::mod::member_list<Ms...>{}, std::forward<Pred>(pred));
       return has_guarded_pattern<has_pattern<Ms...>,
                                  decltype(resolved)>{
           std::move(resolved)};
@@ -192,14 +190,14 @@ namespace ptn::pat {
       // instantiated for it.
       template <typename Subject>
       static constexpr bool
-          accessible = (ptn::core::common::detail::
+          accessible = (core::common::detail::
                             has_member_access<Subject, Ms>::value
                         && ...);
 
       template <typename Subject>
       constexpr bool match(const Subject &subject) const {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         if constexpr (accessible<Subject>) {
           return match_members(subject,
                                std::index_sequence_for<Ps...>{});
@@ -211,8 +209,8 @@ namespace ptn::pat {
 
       template <typename Subject>
       constexpr auto bind(const Subject &subject) const {
-        ptn::core::common::
-            static_assert_structural_accessible<Subject, Ms...>();
+        core::common::static_assert_structural_accessible<Subject,
+                                                          Ms...>();
         if constexpr (accessible<Subject>) {
           return bind_members(subject,
                               std::index_sequence_for<Ps...>{});
@@ -315,8 +313,7 @@ namespace ptn::pat {
       static_assert(
           I < bound_member_count_v<Ms...>,
           "[Patternia.has]: member index is out of range.");
-      return ptn::pat::mod::member_t<
-          nth_bound_member<I, Ms...>::value>{};
+      return pat::mod::member_t<nth_bound_member<I, Ms...>::value>{};
     }
 
   } // namespace detail
@@ -325,34 +322,35 @@ namespace ptn::pat {
   template <auto... Ms>
   inline constexpr detail::has_pattern<Ms...> has{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <auto... Ms, typename Subject>
-  struct binding_args<ptn::pat::detail::has_pattern<Ms...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::has_pattern<Ms...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <typename HasPat, typename Pred, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::has_guarded_pattern<HasPat, Pred>,
+  struct default_binding_args<
+      pat::detail::has_guarded_pattern<HasPat, Pred>,
       Subject> {
     using type = std::tuple<>;
   };
 
   // Member subpatterns bind what their subpatterns bind, in order.
   template <typename Subs, auto... Ms, typename Subject>
-  struct binding_args<ptn::pat::detail::has_sub_pattern<Subs, Ms...>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::has_sub_pattern<Subs, Ms...>,
+      Subject> {
     using type = decltype(std::declval<
-                              const ptn::pat::detail::
+                              const pat::detail::
                                   has_sub_pattern<Subs, Ms...> &>()
                               .bind(
                                   std::declval<const Subject &>()));
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 // `has<...>` is tuple-like: one element per non-ignored member.
 // (`struct`, as in the standard library, to avoid
@@ -360,17 +358,21 @@ namespace ptn::pat::base {
 namespace std {
 
   template <auto... Ms>
-  struct tuple_size<ptn::pat::detail::has_pattern<Ms...>>
+  struct tuple_size<ptn::detail::pat::detail::has_pattern<Ms...>>
       : integral_constant<
             size_t,
-            ptn::pat::detail::bound_member_count_v<Ms...>> {};
+            ptn::detail::pat::detail::bound_member_count_v<Ms...>> {
+  };
 
   template <size_t I, auto... Ms>
-  struct tuple_element<I, ptn::pat::detail::has_pattern<Ms...>> {
-    static_assert(I < ptn::pat::detail::bound_member_count_v<Ms...>,
-                  "[Patternia.has]: member index is out of range.");
-    using type = ptn::pat::mod::member_t<
-        ptn::pat::detail::nth_bound_member<I, Ms...>::value>;
+  struct tuple_element<
+      I,
+      ptn::detail::pat::detail::has_pattern<Ms...>> {
+    static_assert(
+        I < ptn::detail::pat::detail::bound_member_count_v<Ms...>,
+        "[Patternia.has]: member index is out of range.");
+    using type = ptn::detail::pat::mod::member_t<
+        ptn::detail::pat::detail::nth_bound_member<I, Ms...>::value>;
   };
 
 } // namespace std

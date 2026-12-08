@@ -13,7 +13,7 @@
 // represents pattern-handler pairs created by the >> operator. This
 // is an implementation detail and should not be used directly.
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Result type marker of an `on(...)` pack whose result type is
   // deduced from its handlers.
@@ -232,17 +232,19 @@ namespace ptn::core::dsl::detail {
         std::forward<Exprs>(exprs)...);
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail
 
 namespace std {
 
   template <typename... Cases>
-  struct tuple_size<ptn::core::dsl::detail::case_pack<Cases...>>
+  struct tuple_size<
+      ptn::detail::core::dsl::detail::case_pack<Cases...>>
       : integral_constant<size_t, sizeof...(Cases)> {};
 
   template <size_t I, typename... Cases>
-  struct tuple_element<I,
-                       ptn::core::dsl::detail::case_pack<Cases...>>
+  struct tuple_element<
+      I,
+      ptn::detail::core::dsl::detail::case_pack<Cases...>>
       : tuple_element<I, tuple<Cases...>> {};
 
 } // namespace std

@@ -10,11 +10,11 @@
 #include <variant>
 
 using namespace ptn;
-namespace detail = ptn::core::common::detail;
+namespace dispatch = ptn::detail::core::common::detail;
 
 TEST(DispatchMetadata,
      CompactMapPreservesOrderAndEmptyAlternatives) {
-  using bucket           = detail::variant_typed_case_bucket;
+  using bucket           = dispatch::variant_typed_case_bucket;
   using map_type         = std::array<std::uint8_t, 4>;
   constexpr auto invalid = std::numeric_limits<std::uint8_t>::max();
   struct Scenario {
@@ -50,10 +50,10 @@ TEST(DispatchMetadata,
   };
   for (const auto &scenario : scenarios) {
     const auto indexes = std::make_index_sequence<4>{};
-    EXPECT_EQ(detail::count_typed_variant_compact_dispatch_alts(
+    EXPECT_EQ(dispatch::count_typed_variant_compact_dispatch_alts(
                   scenario.buckets, indexes),
               scenario.count);
-    EXPECT_EQ((detail::make_typed_variant_compact_alt_index_map<
+    EXPECT_EQ((dispatch::make_typed_variant_compact_alt_index_map<
                   std::uint8_t,
                   4>(scenario.buckets, indexes)),
               scenario.expected);
@@ -73,8 +73,9 @@ TEST(DispatchMetadata, LiteralWidthsIncludeBothEndpoints) {
                                        {min, min + 3, 4},
                                        {max - 3, max, 4}};
   for (const auto &range : signed_ranges) {
-    EXPECT_EQ(detail::static_literal_range_width(range.lo, range.hi),
-              range.width);
+    EXPECT_EQ(
+        dispatch::static_literal_range_width(range.lo, range.hi),
+        range.width);
   }
   struct UnsignedRange {
     std::uint32_t lo, hi;
@@ -85,14 +86,15 @@ TEST(DispatchMetadata, LiteralWidthsIncludeBothEndpoints) {
   const UnsignedRange unsigned_ranges[] = {
       {0, 0, 1}, {0, 255, 256}, {unsigned_max - 3, unsigned_max, 4}};
   for (const auto &range : unsigned_ranges) {
-    EXPECT_EQ(detail::static_literal_range_width(range.lo, range.hi),
-              range.width);
+    EXPECT_EQ(
+        dispatch::static_literal_range_width(range.lo, range.hi),
+        range.width);
   }
 }
 
 namespace {
   void expect_residual_slices(
-      const std::array<detail::variant_typed_case_bucket, 4>
+      const std::array<dispatch::variant_typed_case_bucket, 4>
           &buckets) {
     EXPECT_EQ(buckets[0].begin, 0u);
     EXPECT_EQ(buckets[0].end, 4u);
@@ -116,9 +118,9 @@ TEST(DispatchMetadata, ResidualSlicesRetainAllCandidateCases) {
       is<std::string> >> 3,
       is<int>(pred([](int value) { return value > 0; })) >> 4);
   expect_residual_slices(
-      detail::make_typed_variant_case_bucket_table<V,
-                                                   decltype(cases),
-                                                   4>(
+      dispatch::make_typed_variant_case_bucket_table<V,
+                                                     decltype(cases),
+                                                     4>(
           std::make_index_sequence<4>{}));
 }
 
@@ -128,9 +130,9 @@ TEST(DispatchMetadata, DirectTableKeepsFirstDuplicateAlternative) {
       is<int> >> 1, alt<0> >> 2, is<std::string> >> 3));
   const std::array<std::uint8_t, 3> expected = {0, 2, 3};
   EXPECT_EQ(
-      (detail::make_variant_simple_case_index_table<V,
-                                                    cases,
-                                                    std::uint8_t>(
+      (dispatch::make_variant_simple_case_index_table<V,
+                                                      cases,
+                                                      std::uint8_t>(
           std::make_index_sequence<3>{})),
       expected);
 }
@@ -142,8 +144,8 @@ TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
                             val<2> >> 3,
                             val<-3> >> 4,
                             _ >> 0))::tuple_type;
-  using mixed_meta = detail::static_literal_dispatch_metadata<int,
-                                                              mixed>;
+  using mixed_meta = dispatch::
+      static_literal_dispatch_metadata<int, mixed>;
   static_assert(mixed_meta::literal_case_count == 4);
   static_assert(mixed_meta::has_literal_cases);
   static_assert(mixed_meta::min_value == -3);
@@ -154,7 +156,7 @@ TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
   using top      = decltype(on(val<std::uint8_t(255)> >> 1,
                           val<std::uint8_t(0)> >> 2,
                           _ >> 0))::tuple_type;
-  using top_meta = detail::
+  using top_meta = dispatch::
       static_literal_dispatch_metadata<std::uint8_t, top>;
   static_assert(top_meta::min_value == 0);
   static_assert(top_meta::max_value == 255);
@@ -163,22 +165,22 @@ TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
   // A bool key, and a runtime literal that is not a static key.
   using flags      = decltype(on(
       val<true> >> 1, val<false> >> 2, _ >> 0))::tuple_type;
-  using flags_meta = detail::static_literal_dispatch_metadata<bool,
-                                                              flags>;
+  using flags_meta = dispatch::
+      static_literal_dispatch_metadata<bool, flags>;
   static_assert(!flags_meta::min_value && flags_meta::max_value);
   static_assert(flags_meta::range_size == 2);
 
   using runtime      = decltype(on(
       lit(7) >> 1, val<3> >> 2, _ >> 0))::tuple_type;
-  using runtime_meta = detail::
+  using runtime_meta = dispatch::
       static_literal_dispatch_metadata<int, runtime>;
   static_assert(runtime_meta::literal_case_count == 1);
   static_assert(runtime_meta::min_value == 3
                 && runtime_meta::max_value == 3);
 
   using none      = decltype(on(lit(7) >> 1, _ >> 0))::tuple_type;
-  using none_meta = detail::static_literal_dispatch_metadata<int,
-                                                             none>;
+  using none_meta = dispatch::static_literal_dispatch_metadata<int,
+                                                               none>;
   static_assert(none_meta::literal_case_count == 0);
   static_assert(!none_meta::has_literal_cases);
   static_assert(none_meta::range_size == 0);
@@ -189,10 +191,10 @@ namespace {
   // Calls through a pointer so that the summaries are also computed
   // at run time, not only during constant evaluation.
   template <typename Subject, typename Tuple, std::size_t... I>
-  detail::static_literal_summary<
-      detail::literal_subject_key_t<Subject>>
+  dispatch::static_literal_summary<
+      dispatch::literal_subject_key_t<Subject>>
   summarize_at_run_time(std::index_sequence<I...> indices) {
-    auto *volatile summarize = &detail::summarize_static_literals<
+    auto *volatile summarize = &dispatch::summarize_static_literals<
         Subject,
         Tuple,
         I...>;
@@ -203,9 +205,9 @@ namespace {
             typename Tuple,
             std::size_t ActiveIndex,
             std::size_t... I>
-  detail::variant_case_index_range
+  dispatch::variant_case_index_range
   case_range_at_run_time(std::index_sequence<I...> indices) {
-    auto *volatile range = &detail::variant_typed_case_range<
+    auto *volatile range = &dispatch::variant_typed_case_range<
         Subject,
         Tuple,
         ActiveIndex,

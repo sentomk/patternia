@@ -20,7 +20,7 @@
 #include "ptn/pattern/base/pattern_base.hpp"
 #include "ptn/pattern/plain_value.hpp"
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   // Sentinel type representing "no subpattern".
   struct no_subpattern {};
@@ -44,7 +44,7 @@ namespace ptn::pat::detail {
   struct type_is_pattern
       : base::pattern_base<type_is_pattern<T, SubPattern>>,
         std::conditional_t<
-            ptn::pat::traits::is_binding_pattern_v<SubPattern>,
+            pat::traits::is_binding_pattern_v<SubPattern>,
             base::binding_pattern_base<
                 type_is_pattern<T, SubPattern>>,
             non_binding_base> {
@@ -120,7 +120,7 @@ namespace ptn::pat::detail {
   struct type_alt_pattern
       : base::pattern_base<type_alt_pattern<I, SubPattern>>,
         std::conditional_t<
-            ptn::pat::traits::is_binding_pattern_v<SubPattern>,
+            pat::traits::is_binding_pattern_v<SubPattern>,
             base::binding_pattern_base<
                 type_alt_pattern<I, SubPattern>>,
             non_binding_base> {
@@ -168,13 +168,13 @@ namespace ptn::pat::detail {
     }
   };
 
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
 // ----------------------------------------------------------------
 // Short-form variable template aliases.
 //
-// These live in ptn::pat so they can be exported directly into ptn::
-// without a namespace prefix.
+// These live in ptn::detail::pat so they can be exported directly
+// into ptn:: without a namespace prefix.
 //
 // Usage:
 //   is<int>                     // match variant alt, no bind
@@ -185,7 +185,7 @@ namespace ptn::pat::detail {
 //   alt_idx<0>                  // match by index, no bind
 // ----------------------------------------------------------------
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -242,65 +242,62 @@ namespace ptn::pat {
   template <std::size_t I>
   inline constexpr detail::alt_factory<I> alt{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // ------------------------------------------------------------
 // Binding Contract Declaration
 // ------------------------------------------------------------
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename T, typename Subject>
-  struct binding_args<ptn::pat::detail::type_is_pattern<
-                          T,
-                          ptn::pat::detail::no_subpattern>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::type_is_pattern<T, pat::detail::no_subpattern>,
+      Subject> {
     using type = std::tuple<>;
   };
 
   template <typename T, typename SubPattern, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+  struct default_binding_args<
+      pat::detail::type_is_pattern<T, SubPattern>,
       Subject> {
-    using alt_t = ptn::meta::remove_cvref_t<T>;
+    using alt_t = meta::remove_cvref_t<T>;
     using type  = typename binding_args<SubPattern, alt_t>::type;
   };
 
   template <std::size_t I, typename Subject>
-  struct binding_args<ptn::pat::detail::type_alt_pattern<
-                          I,
-                          ptn::pat::detail::no_subpattern>,
-                      Subject> {
+  struct default_binding_args<
+      pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>,
+      Subject> {
     using type = std::tuple<>;
   };
 
   template <std::size_t I, typename SubPattern, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+  struct default_binding_args<
+      pat::detail::type_alt_pattern<I, SubPattern>,
       Subject> {
-    using subject_t = ptn::meta::remove_cvref_t<Subject>;
-    using args_t    = typename ptn::meta::template_info<
-           subject_t>::args;
+    using subject_t = meta::remove_cvref_t<Subject>;
+    using args_t    = typename meta::template_info<subject_t>::args;
     // Derive alternative type from meta type_list instead of
     // std::variant_alternative.
-    using alt_t = ptn::meta::index_t<I, args_t>;
+    using alt_t = meta::index_t<I, args_t>;
     using type  = typename binding_args<SubPattern, alt_t>::type;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 // binding_args specializations for factory types.
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // is_factory<T> delegates to type_is_pattern<T, no_subpattern>.
   template <typename T, typename Subject>
-  struct binding_args<ptn::pat::detail::is_factory<T>, Subject> {
+  struct default_binding_args<pat::detail::is_factory<T>, Subject> {
     using type = std::tuple<>;
   };
 
   // alt_factory<I> delegates to type_alt_pattern<I, no_subpattern>.
   template <std::size_t I, typename Subject>
-  struct binding_args<ptn::pat::detail::alt_factory<I>, Subject> {
+  struct default_binding_args<pat::detail::alt_factory<I>, Subject> {
     using type = std::tuple<>;
   };
 
@@ -309,20 +306,19 @@ namespace ptn::pat::base {
   // into the selected alternative so nested narrowing patterns keep
   // working.
   template <typename T, typename SubPattern, typename Subject>
-  struct narrowed_subject<
-      ptn::pat::detail::type_is_pattern<T, SubPattern>,
+  struct default_narrowed_subject<
+      pat::detail::type_is_pattern<T, SubPattern>,
       Subject> {
     using raw_subject = std::remove_reference_t<Subject>;
 
     static constexpr decltype(auto) get(Subject subject) {
-      ptn::core::common::static_assert_variant_alt_unique<
-          ptn::meta::remove_cvref_t<T>,
+      core::common::static_assert_variant_alt_unique<
+          meta::remove_cvref_t<T>,
           raw_subject>();
-      constexpr std::size_t idx = ptn::pat::detail::type_is_pattern<
+      constexpr std::size_t idx = pat::detail::type_is_pattern<
           T>::template alt_index<raw_subject>();
-      if constexpr (std::is_same_v<
-                        SubPattern,
-                        ptn::pat::detail::no_subpattern>) {
+      if constexpr (std::is_same_v<SubPattern,
+                                   pat::detail::no_subpattern>) {
         return std::get<idx>(static_cast<Subject>(subject));
       }
       else {
@@ -338,17 +334,16 @@ namespace ptn::pat::base {
   };
 
   template <std::size_t I, typename SubPattern, typename Subject>
-  struct narrowed_subject<
-      ptn::pat::detail::type_alt_pattern<I, SubPattern>,
+  struct default_narrowed_subject<
+      pat::detail::type_alt_pattern<I, SubPattern>,
       Subject> {
     using raw_subject = std::remove_reference_t<Subject>;
 
     static constexpr decltype(auto) get(Subject subject) {
-      ptn::core::common::
-          static_assert_variant_alt_index<I, raw_subject>();
-      if constexpr (std::is_same_v<
-                        SubPattern,
-                        ptn::pat::detail::no_subpattern>) {
+      core::common::static_assert_variant_alt_index<I,
+                                                    raw_subject>();
+      if constexpr (std::is_same_v<SubPattern,
+                                   pat::detail::no_subpattern>) {
         return std::get<I>(static_cast<Subject>(subject));
       }
       else {
@@ -364,28 +359,30 @@ namespace ptn::pat::base {
   };
 
   template <typename T, typename Subject>
-  struct narrowed_subject<ptn::pat::detail::is_factory<T>, Subject>
-      : narrowed_subject<ptn::pat::detail::type_is_pattern<
-                             T,
-                             ptn::pat::detail::no_subpattern>,
-                         Subject> {};
+  struct default_narrowed_subject<pat::detail::is_factory<T>,
+                                  Subject>
+      : narrowed_subject<
+            pat::detail::type_is_pattern<T,
+                                         pat::detail::no_subpattern>,
+            Subject> {};
 
   template <std::size_t I, typename Subject>
-  struct narrowed_subject<ptn::pat::detail::alt_factory<I>, Subject>
-      : narrowed_subject<ptn::pat::detail::type_alt_pattern<
+  struct default_narrowed_subject<pat::detail::alt_factory<I>,
+                                  Subject>
+      : narrowed_subject<pat::detail::type_alt_pattern<
                              I,
-                             ptn::pat::detail::no_subpattern>,
+                             pat::detail::no_subpattern>,
                          Subject> {};
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Guards on type patterns delegate member-placeholder
   // resolution to the wrapped subpattern, so PTN_BIND names work
   // through is<T>(...) / alt<I>(...) wrappers.
   template <typename T, typename Sub>
-  struct guard_resolver<ptn::pat::detail::type_is_pattern<T, Sub>> {
+  struct guard_resolver<pat::detail::type_is_pattern<T, Sub>> {
     template <typename P>
     static constexpr auto apply(P &&pred) {
       return guard_resolver<Sub>::apply(std::forward<P>(pred));
@@ -393,11 +390,11 @@ namespace ptn::pat::base {
   };
 
   template <std::size_t I, typename Sub>
-  struct guard_resolver<ptn::pat::detail::type_alt_pattern<I, Sub>> {
+  struct guard_resolver<pat::detail::type_alt_pattern<I, Sub>> {
     template <typename P>
     static constexpr auto apply(P &&pred) {
       return guard_resolver<Sub>::apply(std::forward<P>(pred));
     }
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

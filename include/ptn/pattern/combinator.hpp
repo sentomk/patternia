@@ -15,7 +15,7 @@
 #include "ptn/pattern/base/pattern_traits.hpp"
 #include "ptn/pattern/plain_value.hpp"
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -121,9 +121,9 @@ namespace ptn::pat {
         base::as_pattern(std::forward<Patterns>(patterns))...);
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   namespace detail {
 
@@ -157,9 +157,10 @@ namespace ptn::pat::base {
 
   // Operator sugar: `a || b` is equivalent to `any(a, b)`.
   //
-  // Declared in ptn::pat::base so ADL finds it for every pattern
-  // via the shared pattern_base base class (concrete patterns live
-  // in ptn::pat::detail, and ADL does not ascend namespaces).
+  // Declared in ptn::detail::pat::base so ADL finds it for every
+  // pattern via the shared pattern_base base class (concrete
+  // patterns live in ptn::detail::pat::detail, and ADL does not
+  // ascend namespaces).
   //
   // NOTE: `>>` binds tighter than `||`, so parenthesize the
   // pattern in a case: `(lit(1) || lit(2)) >> handler`.
@@ -182,15 +183,15 @@ namespace ptn::pat::base {
   }
 
   template <typename... Patterns, typename Subject>
-  struct binding_args<ptn::pat::detail::any_pattern<Patterns...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::any_pattern<Patterns...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <typename... Patterns, typename Subject>
-  struct binding_args<ptn::pat::detail::all_pattern<Patterns...>,
-                      Subject> {
+  struct default_binding_args<pat::detail::all_pattern<Patterns...>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

@@ -15,8 +15,8 @@ namespace {
 extern "C" int ptn_codegen_probe(const Point *p) {
   using namespace ptn;
   constexpr auto pt = has<&Point::x, &Point::y>;
-  constexpr pat::mod::member_t<&Point::x> x{};
-  constexpr pat::mod::member_t<&Point::y> y{};
+  constexpr ptn::detail::pat::mod::member_t<&Point::x> x{};
+  constexpr ptn::detail::pat::mod::member_t<&Point::y> y{};
   return match(*p)
          | on($(pt)[x > 0 && y > 0] >> x + y,
               $(pt)[x > 0] >> x - y,

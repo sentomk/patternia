@@ -30,11 +30,11 @@ namespace {
 TEST(LiteralPattern, DenseDispatchCoversFullSpanAndGaps) {
   // Cross every 16-slot dispatch block, including negative keys.
   auto cases = sparse_dense_cases(std::make_index_sequence<128>{});
-  using plan = ptn::core::common::detail::
+  using plan = ptn::detail::core::common::detail::
       dispatch_plan<int, decltype(cases)::tuple_type>;
   static_assert(plan::kind
-                == ptn::core::common::detail::dispatch_plan_kind::
-                    static_literal_dense);
+                == ptn::detail::core::common::detail::
+                    dispatch_plan_kind::static_literal_dense);
 
   for (int value = -258; value <= 254; ++value) {
     const int offset   = value + 256;
@@ -216,7 +216,7 @@ TEST(LiteralPattern, ValSupportsFloatingPointInCpp20) {
 
 TEST(LiteralPattern,
      DenseIndexTableKeepsFirstDuplicateAndEmptySlots) {
-  namespace detail = ptn::core::common::detail;
+  namespace detail = ptn::detail::core::common::detail;
   using cases      = decltype(on(
       val<-2> >> 10, val<2> >> 20, val<-2> >> 30, _ >> -1));
   using plan       = detail::dispatch_plan<int, cases::tuple_type>;
@@ -255,7 +255,7 @@ TEST(LiteralPattern,
 }
 
 TEST(LiteralPattern, LitChainSelectsFirstMatchingCase) {
-  namespace detail = ptn::core::common::detail;
+  namespace detail = ptn::detail::core::common::detail;
   const int three  = 3;
   auto      cases  = on(lit(1) >> 10,
                   lit(three) >> 20,
@@ -343,7 +343,7 @@ TEST(LiteralPattern, CasePackKeepsValueCategoryOfHandlers) {
 }
 
 namespace {
-  namespace dispatch = ptn::core::common::detail;
+  namespace dispatch = ptn::detail::core::common::detail;
 
   template <typename Subject, typename Cases>
   constexpr bool is_dense_literal_plan_v =
@@ -512,12 +512,12 @@ TEST(LiteralPattern, ScopedEnumRejectsForeignLiteralsInDensePlan) {
   using integer      = decltype(on(val<0> >> 1, _ >> 0));
   static_assert(
       !dispatch::is_static_literal_subject_compatible<
-          ptn::core::traits::case_pattern_t<
+          ptn::detail::core::traits::case_pattern_t<
               std::tuple_element_t<0, foreign_enum::tuple_type>>,
           ScopedKey,
           true>::value);
   static_assert(!dispatch::is_static_literal_subject_compatible<
-                ptn::core::traits::case_pattern_t<
+                ptn::detail::core::traits::case_pattern_t<
                     std::tuple_element_t<0, integer::tuple_type>>,
                 ScopedKey,
                 true>::value);

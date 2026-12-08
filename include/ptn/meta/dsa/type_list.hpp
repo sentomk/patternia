@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Simple compile-time container for a pack of types.
   template <typename... Ts>
@@ -14,8 +14,8 @@ namespace ptn::meta {
 
   // Concatenate two type_list sequences.
   template <typename... A, typename... B>
-  constexpr auto contact(type_list<A...>, type_list<B...>)
-      -> type_list<A..., B...> {
+  constexpr auto contact(type_list<A...>,
+                         type_list<B...>) -> type_list<A..., B...> {
     return {};
   }
 
@@ -49,4 +49,4 @@ namespace ptn::meta {
   template <std::size_t N, typename TL>
   using index_t = typename nth_type<N, TL>::type;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta

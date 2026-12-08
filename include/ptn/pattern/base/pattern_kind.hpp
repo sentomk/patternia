@@ -1,7 +1,7 @@
 #pragma once
 
-#include <cstdint>
-namespace ptn::pat::base {
+#include "ptn/pattern/base/fwd.h"
+namespace ptn::detail::pat::base {
 
   enum class pattern_kind : std::uint8_t {
     literal,
@@ -13,4 +13,4 @@ namespace ptn::pat::base {
     unknown
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

@@ -16,7 +16,7 @@
 #include "ptn/core/common/common_traits.hpp"
 #include "ptn/core/common/diagnostics.hpp"
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct no_subpattern;
 
   template <typename T, typename SubPattern>
@@ -24,14 +24,14 @@ namespace ptn::pat::detail {
 
   template <std::size_t I, typename SubPattern>
   struct type_alt_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
   template <typename Inner, typename Pred>
   struct guarded_pattern;
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct binding_pattern;
 
   template <typename Tag, typename SubPattern>
@@ -44,16 +44,15 @@ namespace ptn::pat::detail {
 
   template <auto V, typename Cmp>
   struct static_literal_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
   namespace detail {
     template <typename T>
     struct is_guarded_pattern : std::false_type {};
 
     template <typename Inner, typename Pred>
-    struct is_guarded_pattern<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>>
+    struct is_guarded_pattern<pat::mod::guarded_pattern<Inner, Pred>>
         : std::true_type {};
 
     template <typename T>
@@ -125,8 +124,8 @@ namespace ptn::core::common {
 
     template <typename Alt>
     struct is_simple_variant_type_is_pattern<
-        ptn::pat::detail::
-            type_is_pattern<Alt, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_is_pattern<Alt,
+                                     pat::detail::no_subpattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -140,8 +139,7 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct is_simple_variant_type_alt_pattern<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -155,7 +153,7 @@ namespace ptn::core::common {
 
     template <typename Alt, typename SubPattern>
     struct is_variant_type_is_pattern<
-        ptn::pat::detail::type_is_pattern<Alt, SubPattern>>
+        pat::detail::type_is_pattern<Alt, SubPattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -169,7 +167,7 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct is_variant_type_alt_pattern<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -179,9 +177,8 @@ namespace ptn::core::common {
 
     // Wildcard can act as default arm in dispatcher fast paths.
     template <typename Pattern>
-    constexpr bool is_wildcard_pattern_v = std::is_same_v<
-        std::decay_t<Pattern>,
-        ptn::pat::detail::wildcard_t>;
+    constexpr bool is_wildcard_pattern_v = std::
+        is_same_v<std::decay_t<Pattern>, pat::detail::wildcard_t>;
 
     template <typename Pattern>
     constexpr bool is_simple_variant_dispatch_pattern_v =
@@ -196,7 +193,7 @@ namespace ptn::core::common {
 
     template <typename V>
     struct is_simple_literal_pattern<
-        ptn::pat::detail::literal_pattern<V, std::equal_to<>>>
+        pat::detail::literal_pattern<V, std::equal_to<>>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -209,7 +206,7 @@ namespace ptn::core::common {
 
     template <auto V>
     struct is_static_literal_pattern<
-        ptn::pat::detail::static_literal_pattern<V, std::equal_to<>>>
+        pat::detail::static_literal_pattern<V, std::equal_to<>>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -264,7 +261,7 @@ namespace ptn::core::common {
 
     template <auto V, typename Subject>
     struct static_literal_case_value<
-        ptn::pat::detail::static_literal_pattern<V, std::equal_to<>>,
+        pat::detail::static_literal_pattern<V, std::equal_to<>>,
         Subject> {
       using subject_t = std::remove_cv_t<
           std::remove_reference_t<Subject>>;
@@ -279,8 +276,7 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct simple_variant_alt_index<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Pattern>
@@ -288,7 +284,7 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct variant_type_alt_index<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::integral_constant<std::size_t, I> {};
 
     // Matches `$(is<T>())`.
@@ -297,15 +293,15 @@ namespace ptn::core::common {
 
     template <typename Alt>
     struct is_variant_direct_ref_bind_pattern<
-        ptn::pat::detail::
-            type_is_pattern<Alt, ptn::pat::detail::binding_pattern>>
+        pat::detail::type_is_pattern<Alt,
+                                     pat::detail::binding_pattern>>
         : std::true_type {};
 
     // Matches `$(alt<I>())`.
     template <std::size_t I>
     struct is_variant_direct_ref_bind_pattern<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::binding_pattern>>
+        pat::detail::type_alt_pattern<I,
+                                      pat::detail::binding_pattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -318,7 +314,7 @@ namespace ptn::core::common {
 
     template <typename Inner, typename Pred>
     struct guarded_inner_pattern<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>> {
+        pat::mod::guarded_pattern<Inner, Pred>> {
       using type = Inner;
     };
 
@@ -328,7 +324,7 @@ namespace ptn::core::common {
 
     template <typename Tag, typename Sub>
     struct binding_as_sub_pattern<
-        ptn::pat::detail::binding_as_pattern<Tag, Sub>> {
+        pat::detail::binding_as_pattern<Tag, Sub>> {
       using type = Sub;
     };
 
@@ -1673,4 +1669,4 @@ namespace ptn::core::common {
   template <typename Subject, typename CasesTuple>
   using dispatch_plan_t = detail::dispatch_plan<Subject, CasesTuple>;
 
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common

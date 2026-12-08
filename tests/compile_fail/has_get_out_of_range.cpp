@@ -8,5 +8,5 @@ struct Point {
 };
 
 int main() {
-  (void) ptn::pat::detail::get<1>(ptn::has<&Point::x>);
+  (void) ptn::detail::pat::detail::get<1>(ptn::has<&Point::x>);
 }

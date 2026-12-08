@@ -18,7 +18,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // Internal implementation details.
 
@@ -241,15 +241,16 @@ namespace ptn::pat {
   inline constexpr const bind_factory &$ = bnd;
 #endif
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // Binding-args registration.
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // `binding_pattern` binds one value: Subject.
   template <typename Subject>
-  struct binding_args<pat::detail::binding_pattern, Subject> {
+  struct default_binding_args<pat::detail::binding_pattern,
+                              Subject> {
     using type = std::tuple<
         const std::remove_reference_t<Subject> &>;
   };
@@ -257,7 +258,7 @@ namespace ptn::pat::base {
   // `bind_factory` binds one value: Subject (same as
   // binding_pattern).
   template <typename Subject>
-  struct binding_args<pat::bind_factory, Subject> {
+  struct default_binding_args<pat::bind_factory, Subject> {
     using type = std::tuple<
         const std::remove_reference_t<Subject> &>;
   };
@@ -268,7 +269,7 @@ namespace ptn::pat::base {
   //   Otherwise: (Subject) + binding sequence returned by
   //   SubPattern::bind(Subject)
   template <typename Tag, typename SubPattern, typename Subject>
-  struct binding_args<
+  struct default_binding_args<
       pat::detail::binding_as_pattern<Tag, SubPattern>,
       Subject> {
   private:
@@ -335,9 +336,9 @@ namespace ptn::pat::base {
 
   // Structural-binding pattern binds.
   template <auto... Ms, typename Subject>
-  struct binding_args<pat::detail::structural_bind_pattern<
-                          pat::detail::has_pattern<Ms...>>,
-                      Subject> {
+  struct default_binding_args<pat::detail::structural_bind_pattern<
+                                  pat::detail::has_pattern<Ms...>>,
+                              Subject> {
     using type =
         decltype(std::declval<
                      const pat::detail::structural_bind_pattern<
@@ -345,4 +346,4 @@ namespace ptn::pat::base {
                      .bind(std::declval<const Subject &>()));
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

@@ -40,7 +40,7 @@ namespace {
     }
   };
 
-  namespace dispatch = ptn::core::common::detail;
+  namespace dispatch = ptn::detail::core::common::detail;
 
   template <typename Subject, typename Cases>
   constexpr auto plan_kind_v = dispatch::

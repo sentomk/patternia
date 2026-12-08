@@ -6,7 +6,7 @@
 
 #include "ptn/pattern/modifiers/guard.hpp"
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Adapt guard expressions to the ordinary bound-argument handler
   // contract. Arithmetic expressions retain their result type;
@@ -146,4 +146,4 @@ namespace ptn::core::dsl::detail {
     }
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail

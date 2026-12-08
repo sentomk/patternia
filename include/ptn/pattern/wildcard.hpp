@@ -15,7 +15,7 @@
 #include <tuple>
 #include <utility>
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
   namespace detail {
     // Wildcard pattern that matches any value and binds nothing.
     struct wildcard_t : base::pattern_base<wildcard_t>,
@@ -37,37 +37,36 @@ namespace ptn::pat {
 
   // Global wildcard and, when guard operators are included,
   // single-value guard placeholder.
-  inline constexpr ptn::pat::detail::wildcard_t _{};
+  inline constexpr pat::detail::wildcard_t _{};
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::traits {
-
-  template <>
-  struct is_arg_expr<ptn::pat::detail::wildcard_t> : std::true_type {
-  };
-
-} // namespace ptn::pat::traits
-
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::traits {
 
   template <>
-  struct max_arg_index<ptn::pat::detail::wildcard_t>
+  struct is_arg_expr<pat::detail::wildcard_t> : std::true_type {};
+
+} // namespace ptn::detail::pat::traits
+
+namespace ptn::detail::pat::mod {
+
+  template <>
+  struct max_arg_index<pat::detail::wildcard_t>
       : std::integral_constant<std::size_t, 0> {};
 
   template <typename Tuple>
-  constexpr decltype(auto) eval(const ptn::pat::detail::wildcard_t &,
+  constexpr decltype(auto) eval(const pat::detail::wildcard_t &,
                                 Tuple &&tuple) {
     return std::get<0>(std::forward<Tuple>(tuple));
   }
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Wildcard pattern binds no values.
   template <typename Subject>
-  struct binding_args<ptn::pat::detail::wildcard_t, Subject> {
+  struct default_binding_args<pat::detail::wildcard_t, Subject> {
     using type = std::tuple<>;
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

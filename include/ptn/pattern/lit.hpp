@@ -16,7 +16,7 @@
 #include "ptn/core/common/diagnostics.hpp"
 #include "ptn/pattern/base/fwd.h"
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   // --- Internal Implementation Details ---
 
@@ -141,7 +141,7 @@ namespace ptn::pat {
   template <typename V>
   constexpr auto lit(V &&v) {
     using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
 
     return detail::literal_pattern<store_t>(
         store_t(std::forward<V>(v)));
@@ -151,7 +151,7 @@ namespace ptn::pat {
   inline constexpr auto val = [] {
     using store_t = typename detail::static_literal_value_traits<
         V>::store_t;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
     return detail::static_literal_pattern<V>{};
   }();
 
@@ -165,29 +165,29 @@ namespace ptn::pat {
                "\"hello\"); }).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
-    ptn::core::common::static_assert_literal_store_type<store_t>();
+    core::common::static_assert_literal_store_type<store_t>();
 
     return detail::literal_pattern<store_t, detail::iequal_ascii>(
         store_t(std::forward<V>(v)), detail::iequal_ascii{});
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // --- Binding Contract Declaration ---
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename V, typename Cmp, typename Subject>
-  struct binding_args<ptn::pat::detail::literal_pattern<V, Cmp>,
-                      Subject> {
+  struct default_binding_args<pat::detail::literal_pattern<V, Cmp>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
   template <auto V, typename Cmp, typename Subject>
-  struct binding_args<
-      ptn::pat::detail::static_literal_pattern<V, Cmp>,
+  struct default_binding_args<
+      pat::detail::static_literal_pattern<V, Cmp>,
       Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

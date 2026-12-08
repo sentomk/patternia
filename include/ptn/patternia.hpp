@@ -41,43 +41,43 @@
 
 namespace ptn {
   // Imports DSL operators.
-  using ptn::core::dsl::ops::operator>>;
-  using ptn::core::dsl::to;
-  using ptn::core::dsl::detail::on;
+  using ptn::detail::core::dsl::ops::operator>>;
+  using ptn::detail::core::dsl::to;
+  using ptn::detail::core::dsl::detail::on;
 
-  using ptn::pat::lit;
-  using ptn::pat::lit_ci;
-  using ptn::pat::val;
+  using ptn::detail::pat::lit;
+  using ptn::detail::pat::lit_ci;
+  using ptn::detail::pat::val;
 
-  using ptn::pat::bnd;
+  using ptn::detail::pat::bnd;
 #ifndef PTN_NO_DOLLAR
-  using ptn::pat::$;
+  using ptn::detail::pat::$;
 #endif
 
-  using ptn::pat::_;
+  using ptn::detail::pat::_;
 
   // Guard utilities.
-  using ptn::pat::mod::operator&&;
-  using ptn::pat::mod::operator||;
-  using ptn::pat::mod::rng;
+  using ptn::detail::pat::mod::operator&&;
+  using ptn::detail::pat::mod::operator||;
+  using ptn::detail::pat::mod::rng;
 
   // Structural matching utilities.
-  using ptn::pat::_ign;
-  using ptn::pat::all;
-  using ptn::pat::any;
-  using ptn::pat::has;
+  using ptn::detail::pat::_ign;
+  using ptn::detail::pat::all;
+  using ptn::detail::pat::any;
+  using ptn::detail::pat::has;
 
   // Type-pattern utilities (variable templates).
-  using ptn::pat::alt;
-  using ptn::pat::is;
-  using ptn::pat::none;
-  using ptn::pat::some;
+  using ptn::detail::pat::alt;
+  using ptn::detail::pat::is;
+  using ptn::detail::pat::none;
+  using ptn::detail::pat::some;
 
   // Predicate pattern utility.
-  using ptn::pat::pred;
+  using ptn::detail::pat::pred;
 
   // Negation pattern utility.
-  using ptn::pat::neg;
+  using ptn::detail::pat::neg;
 
 } // namespace ptn
 
@@ -97,7 +97,7 @@ namespace ptn {
     constexpr auto _ptn_make = [] {                                 \
       return ::ptn::on(__VA_ARGS__);                                \
     };                                                              \
-    static ::ptn::core::engine::detail::cached_cases_t<             \
+    static ::ptn::detail::core::engine::detail::cached_cases_t<     \
         decltype(_ptn_make())>                                      \
         _ptn_cases = _ptn_make();                                   \
     return _ptn_cases;                                              \
@@ -136,8 +136,8 @@ namespace ptn {
 // inside PTN_ON's captureless caching lambda: only automatic
 // variables require captures; statics do not.
 #define PTN_BIND_DECL(Type, name)                                   \
-  static constexpr ::ptn::pat::mod::member_t<&Type::name> name      \
-      [[deprecated(                                                 \
+  static constexpr ::ptn::detail::pat::mod::member_t<&Type::name>   \
+      name [[deprecated(                                            \
           "[Patternia.PTN_BIND]: deprecated in v0.10, "             \
           "removed in v1.0. Use member subpatterns instead, "       \
           "e.g. has<&Point::x, &Point::y>($, $).")]]{};

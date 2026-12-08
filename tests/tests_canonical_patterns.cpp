@@ -8,15 +8,15 @@
 
 namespace {
 
-  namespace detail = ptn::pat::detail;
-  namespace common = ptn::core::common::detail;
+  namespace detail = ptn::detail::pat::detail;
+  namespace common = ptn::detail::core::common::detail;
 
   using canonical_is_int = detail::
       type_is_pattern<int, detail::no_subpattern>;
   using canonical_alt_0 = detail::
       type_alt_pattern<0, detail::no_subpattern>;
 
-  using ptn::pat::base::canonical_pattern_t;
+  using ptn::detail::pat::base::canonical_pattern_t;
 
   // The factory objects behind `is<T>` and `alt<I>` canonicalize to
   // the pattern types the dispatch analyses recognise.

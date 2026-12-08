@@ -45,7 +45,7 @@ namespace {
     std::unique_ptr<int> second;
     const int            tag = 3;
   };
-  constexpr pat::mod::member_t<&Record::first> first{};
+  constexpr ptn::detail::pat::mod::member_t<&Record::first> first{};
 
   struct RvalueHandler {
     std::unique_ptr<int> value;
@@ -60,8 +60,9 @@ namespace {
 
   // Materializes a move-only binding. Guards and handlers must see
   // the same object, even through a nested variant type pattern.
-  struct Materialize : pat::base::pattern_base<Materialize>,
-                       pat::base::binding_pattern_base<Materialize> {
+  struct Materialize
+      : ptn::pat::base::pattern_base<Materialize>,
+        ptn::pat::base::binding_pattern_base<Materialize> {
     int *binds;
     explicit Materialize(int &count) : binds(&count) {
     }
@@ -789,10 +790,10 @@ namespace {
   using runtime_literal_cases_t = std::tuple<decltype(lit(1) >> 11),
                                              decltype(lit(2) >> 22),
                                              decltype(_ >> 0)>;
-  static_assert(ptn::core::common::dispatch_plan_t<
+  static_assert(ptn::detail::core::common::dispatch_plan_t<
                     int,
                     runtime_literal_cases_t>::kind
-                    == ptn::core::common::detail::
+                    == ptn::detail::core::common::detail::
                         dispatch_plan_kind::literal_linear,
                 "these tests must cover the literal chain");
 } // namespace
@@ -892,7 +893,7 @@ TEST(MoveMatching, OwnedRuntimeLiteralWorksOnAConstSubject) {
 }
 
 namespace {
-  namespace dispatch = ptn::core::common::detail;
+  namespace dispatch = ptn::detail::core::common::detail;
 
   // `true` if an owned match of `Subject` against `Cases` switches
   // on the active alternative rather than testing cases in order:
@@ -1079,8 +1080,8 @@ namespace {
   template <typename Subject>
   int route_point(Subject &&point) {
     constexpr auto pt = has<&Point2::x, &Point2::y>;
-    constexpr pat::mod::member_t<&Point2::x> x{};
-    constexpr pat::mod::member_t<&Point2::y> y{};
+    constexpr ptn::detail::pat::mod::member_t<&Point2::x> x{};
+    constexpr ptn::detail::pat::mod::member_t<&Point2::y> y{};
     return match(std::forward<Subject>(point))
            | on($(pt)[x > 0 && y > 0] >> x + y,
                 $(pt)[x > 0] >> x - y,

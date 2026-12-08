@@ -59,7 +59,7 @@ namespace ptn::exhaustiveness {
 
 } // namespace ptn::exhaustiveness
 
-namespace ptn::core::common::detail::coverage {
+namespace ptn::detail::core::common::detail::coverage {
 
   template <typename T>
   struct is_variant : std::false_type {};
@@ -362,4 +362,4 @@ namespace ptn::core::common::detail::coverage {
         std::declval<entry<true>>()))>::type;
   };
 
-} // namespace ptn::core::common::detail::coverage
+} // namespace ptn::detail::core::common::detail::coverage

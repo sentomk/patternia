@@ -218,11 +218,14 @@ TEST(HasSubpatterns, ExpressionHandlerOverOneBinding) {
 TEST(HasSubpatterns, BindingPatternTypes) {
   using non_binding_t = decltype(pt(0, _));
   using binding_t     = decltype(pt($, 0));
-  static_assert(!pat::traits::is_binding_pattern_v<non_binding_t>);
-  static_assert(pat::traits::is_binding_pattern_v<binding_t>);
-  static_assert(std::is_same_v<
-                pat::base::binding_args_t<decltype(pt($, $)), Point>,
-                std::tuple<const int &, const int &>>);
+  static_assert(!ptn::detail::pat::traits::is_binding_pattern_v<
+                non_binding_t>);
+  static_assert(
+      ptn::detail::pat::traits::is_binding_pattern_v<binding_t>);
+  static_assert(
+      std::is_same_v<ptn::detail::pat::base::
+                         binding_args_t<decltype(pt($, $)), Point>,
+                     std::tuple<const int &, const int &>>);
 }
 
 TEST(HasSubpatterns, ConstantEvaluation) {

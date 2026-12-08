@@ -21,7 +21,7 @@
 #include "ptn/pattern/modifiers/placeholder.hpp"
 #include "ptn/core/common/diagnostics.hpp"
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Binary predicate template for comparison operations.
   template <typename Op, typename RHS>
@@ -819,11 +819,10 @@ namespace ptn::pat::mod {
 
       constexpr std::size_t N = std::tuple_size_v<bound_t>;
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
-                        Pred>) {
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<Pred>) {
         // compile-time bounds check: max arg index must be < N
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index_v<Pred>,
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index_v<Pred>,
             N>();
 
         return static_cast<bool>(
@@ -846,9 +845,9 @@ namespace ptn::pat::mod {
     }
   };
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Guards on already-guarded patterns delegate member-placeholder
   // resolution to the inner pattern (chained guard support).
@@ -862,11 +861,21 @@ namespace ptn::pat::base {
 
   // Binding contract specialization for guarded_pattern.
   template <typename Inner, typename Pred, typename Subject>
-  struct binding_args<mod::guarded_pattern<Inner, Pred>, Subject> {
+  struct default_binding_args<mod::guarded_pattern<Inner, Pred>,
+                              Subject> {
     using type = typename binding_args<Inner, Subject>::type;
   };
 
   template <typename Inner, typename Pred, typename Subject>
-  struct narrowed_subject<mod::guarded_pattern<Inner, Pred>, Subject>
+  struct default_narrowed_subject<mod::guarded_pattern<Inner, Pred>,
+                                  Subject>
       : narrowed_subject<std::decay_t<Inner>, Subject> {};
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
+
+// Compatibility with the deprecated range helper until v1.0.
+namespace ptn::pat::mod {
+  using ptn::detail::pat::mod::closed;
+  using ptn::detail::pat::mod::closed_open;
+  using ptn::detail::pat::mod::open;
+  using ptn::detail::pat::mod::open_closed;
+} // namespace ptn::pat::mod

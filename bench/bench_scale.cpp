@@ -210,7 +210,7 @@ namespace {
 
   int scaleN_ptn4(const Evt4 &e) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
     return match(e)
            | PTN_ON(is<EvtConnect>() >> 1,
                     is<EvtDisconnect>() >> 2,
@@ -221,7 +221,7 @@ namespace {
 
   int scaleN_ptn8(const Evt8 &e) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
     return match(e)
            | PTN_ON(is<EvtConnect>() >> 1,
                     is<EvtDisconnect>() >> 2,
@@ -236,7 +236,7 @@ namespace {
 
   int scaleN_ptn16(const Evt16 &e) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
     return match(e)
            | PTN_ON(is<EvtConnect>() >> 1,
                     is<EvtDisconnect>() >> 2,
@@ -259,7 +259,7 @@ namespace {
 
   int scaleN_ptn32(const Evt32 &e) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
     return match(e)
            | PTN_ON(is<EvtConnect>() >> 1,
                     is<EvtDisconnect>() >> 2,

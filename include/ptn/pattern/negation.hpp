@@ -9,7 +9,7 @@
 #include "ptn/pattern/base/pattern_traits.hpp"
 #include "ptn/pattern/plain_value.hpp"
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
     template <typename P>
@@ -40,13 +40,13 @@ namespace ptn::pat {
         base::as_pattern(std::forward<P>(p)));
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename P, typename Subject>
-  struct binding_args<ptn::pat::detail::negation_pattern<P>,
-                      Subject> {
+  struct default_binding_args<pat::detail::negation_pattern<P>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
@@ -54,10 +54,11 @@ namespace ptn::pat::base {
   // objects participate; guard predicates are excluded so this
   // never collides with boolean logic over predicates.
   //
-  // Declared in ptn::pat::base so ADL finds it for every pattern:
-  // all patterns derive from base::pattern_base, which makes this
-  // namespace associated even though the concrete pattern types
-  // live in ptn::pat::detail (ADL does not ascend namespaces).
+  // Declared in ptn::detail::pat::base so ADL finds it for every
+  // pattern: all patterns derive from base::pattern_base, which
+  // makes this namespace associated even though the concrete pattern
+  // types live in ptn::detail::pat::detail (ADL does not ascend
+  // namespaces).
   template <
       typename P,
       std::enable_if_t<
@@ -68,4 +69,4 @@ namespace ptn::pat::base {
     return pat::neg(std::forward<P>(p));
   }
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

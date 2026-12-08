@@ -18,7 +18,7 @@
 #include "ptn/core/dsl/detail/case_expr_impl.hpp"
 #include "ptn/core/engine/detail/match_impl.hpp"
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   // Checks for `on<R>(...)`: a handler result `From` must convert to
   // `R`. A reference `R` must bind to the handler's own result, not
@@ -123,7 +123,7 @@ namespace ptn::core::engine::detail {
   template <typename S, typename Cases, std::size_t... I>
   auto owned_case_results(std::index_sequence<I...>)
       -> std::tuple<core::common::detail::owned_case_result_t<
-          decltype(ptn::core::dsl::detail::case_get<I>(
+          decltype(core::dsl::detail::case_get<I>(
               std::declval<Cases>())),
           S>...>;
 
@@ -163,8 +163,7 @@ namespace ptn::core::engine::detail {
       else {
         // Stop before handler deduction and dispatch planning can
         // produce unrelated errors for a malformed case pack.
-        (ptn::core::common::static_assert_case_expression<Cases>(),
-         ...);
+        (core::common::static_assert_case_expression<Cases>(), ...);
         return traits::detail::unreachable_t{};
       }
     }
@@ -174,12 +173,11 @@ namespace ptn::core::engine::detail {
               typename CasesStorage>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     eval_valid_on_cases(CasesStorage &&pipeline_cases) && {
-      ptn::core::common::
-          static_assert_no_unreachable_alt_after_plain_alt<
-              Cases...>();
+      core::common::static_assert_no_unreachable_alt_after_plain_alt<
+          Cases...>();
 
       constexpr bool no_unreachable_cases =
-          !ptn::core::common::has_unreachable_case_v<Cases...>;
+          !core::common::has_unreachable_case_v<Cases...>;
       static_assert(no_unreachable_cases,
                     "[Patternia.on]: case sequence contains "
                     "unreachable cases. "
@@ -202,9 +200,8 @@ namespace ptn::core::engine::detail {
               traits::case_pattern_t<last_case>>;
         }
       }();
-      using decayed_subject = ptn::meta::remove_cvref_t<
-          subject_type>;
-      using coverage_t = core::common::detail::coverage::
+      using decayed_subject = meta::remove_cvref_t<subject_type>;
+      using coverage_t      = core::common::detail::coverage::
           case_list<decayed_subject, Cases...>;
       // A list with a fallback is complete without being analysed.
       constexpr bool complete = std::disjunction<
@@ -263,8 +260,8 @@ namespace ptn::core::engine::detail {
         }
       }
       else {
-        (ptn::core::common::static_assert_valid_case<Cases,
-                                                     subject_type>(),
+        (core::common::static_assert_valid_case<Cases,
+                                                subject_type>(),
          ...);
         if constexpr (!(traits::is_handler_invocable_v<Cases,
                                                        subject_type>
@@ -282,16 +279,15 @@ namespace ptn::core::engine::detail {
               std::forward<CasesStorage>(pipeline_cases));
         }
         else {
-          auto dummy_fallback = [](auto &&...)
-              -> ptn::core::traits::detail::unreachable_t {
+          auto dummy_fallback =
+              [](auto &&...) -> core::traits::detail::unreachable_t {
             return {};
           };
           using dummy_handler_t = decltype(dummy_fallback);
 
-          ptn::core::common::static_assert_valid_match<
-              subject_type,
-              dummy_handler_t,
-              Cases...>();
+          core::common::static_assert_valid_match<subject_type,
+                                                  dummy_handler_t,
+                                                  Cases...>();
 
           using result_type = core::traits::match_result_t<
               subject_type,
@@ -327,8 +323,8 @@ namespace ptn::core::engine::detail {
             subject_, std::forward<CasesStorage>(pipeline_cases));
       }
       else {
-        auto dummy_fallback = [](auto &&...)
-            -> ptn::core::traits::detail::unreachable_t {
+        auto dummy_fallback =
+            [](auto &&...) -> core::traits::detail::unreachable_t {
           return {};
         };
         match_impl::eval<void>(
@@ -375,8 +371,8 @@ namespace ptn::core::engine::detail {
         }
       }
       else {
-        (ptn::core::common::static_assert_valid_case<Cases,
-                                                     subject_type>(),
+        (core::common::static_assert_valid_case<Cases,
+                                                subject_type>(),
          ...);
         if constexpr ((traits::is_handler_invocable_v<Cases,
                                                       subject_type>
@@ -395,7 +391,7 @@ namespace ptn::core::engine::detail {
           }
           else {
             auto dummy_fallback = [](auto &&...)
-                -> ptn::core::traits::detail::unreachable_t {
+                -> core::traits::detail::unreachable_t {
               return {};
             };
             return match_impl::eval<Result>(
@@ -445,4 +441,4 @@ namespace ptn::core::engine::detail {
     }
   };
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail

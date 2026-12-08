@@ -42,7 +42,7 @@ namespace {
     return s.size();
   };
 
-  namespace traits = ptn::core::traits::detail;
+  namespace traits = ptn::detail::core::traits::detail;
 
   enum class Color : std::uint8_t {
     red,

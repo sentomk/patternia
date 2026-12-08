@@ -4,5 +4,5 @@
 #include <ptn/patternia.hpp>
 
 int main() {
-  ptn::core::common::static_assert_valid_case<int, int>();
+  ptn::detail::core::common::static_assert_valid_case<int, int>();
 }

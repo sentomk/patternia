@@ -451,7 +451,7 @@ enum class Suit : std::uint8_t {
 };
 
 TEST(PlainValues, OnlyValueLikeTypesArePlainValues) {
-  using ptn::pat::base::is_plain_value_v;
+  using ptn::detail::pat::base::is_plain_value_v;
 
   auto callable = [](int) { return true; };
 

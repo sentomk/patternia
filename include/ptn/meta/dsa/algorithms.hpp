@@ -6,7 +6,7 @@
 #include <type_traits>
 #include "ptn/meta/dsa/type_list.hpp"
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Fold predicates: all<...>, any<...>, none<...>
 
@@ -48,18 +48,21 @@ namespace ptn::meta {
     using type = type_list<>;
   };
 
-  template <template <typename> typename Pred, typename T, typename... Ts>
+  template <template <typename> typename Pred,
+            typename T,
+            typename... Ts>
   struct filter<Pred, type_list<T, Ts...>> {
   private:
     using tail = typename filter<Pred, type_list<Ts...>>::type;
 
   public:
-    using type =
-        std::conditional_t<Pred<T>::value, decltype(prepend<T>(tail{})), tail>;
+    using type = std::conditional_t<Pred<T>::value,
+                                    decltype(prepend<T>(tail{})),
+                                    tail>;
   };
 
   // Convenience alias for filter.
   template <template <typename> typename Pred, typename TL>
   using filter_t = typename filter<Pred, TL>::type;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta
