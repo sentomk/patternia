@@ -19,7 +19,7 @@ namespace {
     int crc;
   };
 
-  namespace mod = ptn::pat::mod;
+  namespace mod = ptn::detail::pat::mod;
 
   inline constexpr auto point_pt   = ptn::has<&Point::x, &Point::y>;
   inline constexpr auto swapped_pt = ptn::has<&Point::y, &Point::x>;

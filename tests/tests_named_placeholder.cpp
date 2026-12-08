@@ -98,24 +98,30 @@ TEST(NamedPlaceholder, SupportsBlockScopeDeclarations) {
 // =========================================================================
 
 TEST(NamedPlaceholder, SingleArgTypeMatchesMember) {
-  static_assert(std::is_same_v<std::decay_t<decltype(x)>,
-                               ptn::pat::mod::member_t<&Point::x>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(x)>,
+                     ptn::detail::pat::mod::member_t<&Point::x>>);
 }
 
 TEST(NamedPlaceholder, TwoArgTypesMatchMembers) {
-  static_assert(std::is_same_v<std::decay_t<decltype(x)>,
-                               ptn::pat::mod::member_t<&Point::x>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(y)>,
-                               ptn::pat::mod::member_t<&Point::y>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(x)>,
+                     ptn::detail::pat::mod::member_t<&Point::x>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(y)>,
+                     ptn::detail::pat::mod::member_t<&Point::y>>);
 }
 
 TEST(NamedPlaceholder, ThreeArgTypesMatchMembers) {
-  static_assert(std::is_same_v<std::decay_t<decltype(a)>,
-                               ptn::pat::mod::member_t<&Triple::a>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(b)>,
-                               ptn::pat::mod::member_t<&Triple::b>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(c)>,
-                               ptn::pat::mod::member_t<&Triple::c>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(a)>,
+                     ptn::detail::pat::mod::member_t<&Triple::a>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(b)>,
+                     ptn::detail::pat::mod::member_t<&Triple::b>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(c)>,
+                     ptn::detail::pat::mod::member_t<&Triple::c>>);
 }
 
 // =========================================================================
@@ -395,9 +401,9 @@ TEST(NamedPlaceholder, MixedArithmeticAndComparison) {
 // =========================================================================
 
 TEST(NamedPlaceholder, OneMemberTypeCorrect) {
-  static_assert(
-      std::is_same_v<std::decay_t<decltype(value)>,
-                     ptn::pat::mod::member_t<&Single::value>>);
+  static_assert(std::is_same_v<
+                std::decay_t<decltype(value)>,
+                ptn::detail::pat::mod::member_t<&Single::value>>);
 }
 
 TEST(NamedPlaceholder, OneMemberGuard) {
@@ -420,10 +426,12 @@ TEST(NamedPlaceholder, OneMemberGuardFails) {
 
 TEST(NamedPlaceholder, FourMemberTypeCorrect) {
   PTN_BIND(Quad, a, b, c, d);
-  static_assert(std::is_same_v<std::decay_t<decltype(a)>,
-                               ptn::pat::mod::member_t<&Quad::a>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(d)>,
-                               ptn::pat::mod::member_t<&Quad::d>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(a)>,
+                     ptn::detail::pat::mod::member_t<&Quad::a>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(d)>,
+                     ptn::detail::pat::mod::member_t<&Quad::d>>);
 }
 
 TEST(NamedPlaceholder, FourMemberGuard) {
@@ -455,10 +463,12 @@ TEST(NamedPlaceholder, FourMemberGuardFails) {
 
 TEST(NamedPlaceholder, FiveMemberTypeCorrect) {
   PTN_BIND(Penta, a, b, c, d, e);
-  static_assert(std::is_same_v<std::decay_t<decltype(a)>,
-                               ptn::pat::mod::member_t<&Penta::a>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(e)>,
-                               ptn::pat::mod::member_t<&Penta::e>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(a)>,
+                     ptn::detail::pat::mod::member_t<&Penta::a>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(e)>,
+                     ptn::detail::pat::mod::member_t<&Penta::e>>);
 }
 
 TEST(NamedPlaceholder, FiveMemberGuard) {
@@ -550,10 +560,12 @@ TEST(NamedPlaceholder, BindFourArgGuardFails) {
 
 TEST(NamedPlaceholder, TenMemberTypeCorrect) {
   PTN_BIND(Deca, a, b, c, d, e, f, g, h, i, j);
-  static_assert(std::is_same_v<std::decay_t<decltype(a)>,
-                               ptn::pat::mod::member_t<&Deca::a>>);
-  static_assert(std::is_same_v<std::decay_t<decltype(j)>,
-                               ptn::pat::mod::member_t<&Deca::j>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(a)>,
+                     ptn::detail::pat::mod::member_t<&Deca::a>>);
+  static_assert(
+      std::is_same_v<std::decay_t<decltype(j)>,
+                     ptn::detail::pat::mod::member_t<&Deca::j>>);
 }
 
 TEST(NamedPlaceholder, TenMemberGuard) {

@@ -17,21 +17,21 @@
 #include <utility>
 
 // Forward declarations.
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
   template <typename Pattern, typename Handler>
   struct case_expr;
 }
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct wildcard_t;
   struct binding_pattern;
-} // namespace ptn::pat::detail
-namespace ptn::pat {
+} // namespace ptn::detail::pat::detail
+namespace ptn::detail::pat {
   struct bind_factory;
 }
 // End of forward declarations.
 
-namespace ptn::core::traits {
+namespace ptn::detail::core::traits {
 
   // Basic type extraction.
 
@@ -485,25 +485,30 @@ namespace ptn::core::traits {
   template <typename T>
   inline constexpr bool is_void_like_v = is_void_like<T>::value;
 
-} // namespace ptn::core::traits
+} // namespace ptn::detail::core::traits
 
 // Specialize std::common_type for unreachable_t.
 // This is allowed because unreachable_t is a user-defined type.
 namespace std {
 
   template <>
-  struct common_type<ptn::core::traits::detail::unreachable_t,
-                     ptn::core::traits::detail::unreachable_t> {
-    using type = ptn::core::traits::detail::unreachable_t;
+  struct common_type<
+      ptn::detail::core::traits::detail::unreachable_t,
+      ptn::detail::core::traits::detail::unreachable_t> {
+    using type = ptn::detail::core::traits::detail::unreachable_t;
   };
 
   template <typename T>
-  struct common_type<T, ptn::core::traits::detail::unreachable_t> {
+  struct common_type<
+      T,
+      ptn::detail::core::traits::detail::unreachable_t> {
     using type = T;
   };
 
   template <typename T>
-  struct common_type<ptn::core::traits::detail::unreachable_t, T> {
+  struct common_type<
+      ptn::detail::core::traits::detail::unreachable_t,
+      T> {
     using type = T;
   };
 

@@ -10,7 +10,7 @@
 #include "ptn/pattern/type.hpp"
 #include "ptn/pattern/wildcard.hpp"
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   template <typename S>
   struct is_optional : std::false_type {};
@@ -110,46 +110,45 @@ namespace ptn::pat::detail {
       return std::tuple<>{};
     }
   };
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
   inline constexpr detail::some_factory some{};
   inline constexpr detail::none_pattern none{};
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
   template <>
-  struct canonical_pattern<ptn::pat::detail::some_factory> {
-    using type = ptn::pat::detail::some_pattern<
-        ptn::pat::detail::wildcard_t>;
+  struct canonical_pattern<pat::detail::some_factory> {
+    using type = pat::detail::some_pattern<pat::detail::wildcard_t>;
   };
 
   template <typename Sub, typename S>
-  struct binding_args<ptn::pat::detail::some_pattern<Sub>, S>
+  struct default_binding_args<pat::detail::some_pattern<Sub>, S>
       : binding_args<Sub,
                      meta::remove_cvref_t<
-                         decltype(ptn::pat::detail::nullable_value(
+                         decltype(pat::detail::nullable_value(
                              std::declval<const S &>()))>> {};
 
   template <typename Sub, typename S>
-  struct narrowed_subject<ptn::pat::detail::some_pattern<Sub>, S> {
+  struct default_narrowed_subject<pat::detail::some_pattern<Sub>,
+                                  S> {
     using inner = narrowed_subject<
         Sub,
-        decltype(ptn::pat::detail::nullable_value(
-            std::declval<S>()))>;
+        decltype(pat::detail::nullable_value(std::declval<S>()))>;
     using type = typename inner::type;
     static constexpr decltype(auto) get(S subject) {
       return inner::get(
-          ptn::pat::detail::nullable_value(static_cast<S>(subject)));
+          pat::detail::nullable_value(static_cast<S>(subject)));
     }
   };
   template <typename S>
-  struct narrowed_subject<ptn::pat::detail::some_factory, S>
+  struct default_narrowed_subject<pat::detail::some_factory, S>
       : narrowed_subject<
-            canonical_pattern_t<ptn::pat::detail::some_factory>,
+            canonical_pattern_t<pat::detail::some_factory>,
             S> {};
 
   template <typename Sub>
-  struct guard_resolver<ptn::pat::detail::some_pattern<Sub>>
+  struct guard_resolver<pat::detail::some_pattern<Sub>>
       : guard_resolver<Sub> {};
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

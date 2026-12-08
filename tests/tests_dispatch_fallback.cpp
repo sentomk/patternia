@@ -9,7 +9,7 @@
 using namespace ptn;
 
 namespace {
-  using ptn::core::common::eval_cases_typed;
+  using ptn::detail::core::common::eval_cases_typed;
 
   // The evaluator also supports incomplete case tuples. Public on()
   // requires a terminal case, so test its otherwise contract here.

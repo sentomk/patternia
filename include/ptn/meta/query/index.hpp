@@ -5,7 +5,7 @@
 #include <type_traits>
 #include "ptn/meta/dsa/type_list.hpp"
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // `contains<T, type_list<...>>`.
 
@@ -47,4 +47,4 @@ namespace ptn::meta {
   template <typename T, typename TL>
   inline constexpr int index_of_v = index_of<T, TL>::value;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta

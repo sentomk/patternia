@@ -16,19 +16,19 @@
 #include "ptn/core/common/common_traits.hpp"
 #include "ptn/pattern/base/pattern_traits.hpp"
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
   struct no_subpattern;
 
   template <std::size_t I, typename SubPattern>
   struct type_alt_pattern;
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
   template <typename Inner, typename Pred>
   struct guarded_pattern;
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
 
   // ------------------------------------------------------------
   // Match Expression Validation
@@ -122,7 +122,7 @@ namespace ptn::core::common {
   constexpr void static_assert_valid_pattern() {
     // (A) Provided type must satisfy Patternia's pattern contract.
     constexpr bool
-        is_pattern_type = ptn::pat::traits::is_pattern_v<Pattern>;
+        is_pattern_type = pat::traits::is_pattern_v<Pattern>;
     static_assert(is_pattern_type,
                   "[Patternia.match] The provided type is not a "
                   "valid pattern. "
@@ -139,11 +139,10 @@ namespace ptn::core::common {
 
     template <typename Case, typename Next, typename... Rest>
     struct fallback_is_last<Case, Next, Rest...>
-        : std::conditional_t<
-              ptn::core::traits::is_pattern_fallback_v<
-                  ptn::core::traits::case_pattern_t<Case>>,
-              std::false_type,
-              fallback_is_last<Next, Rest...>> {};
+        : std::conditional_t<core::traits::is_pattern_fallback_v<
+                                 core::traits::case_pattern_t<Case>>,
+                             std::false_type,
+                             fallback_is_last<Next, Rest...>> {};
   } // namespace detail
 
   // Detects unreachable cases in pattern matching.
@@ -157,12 +156,11 @@ namespace ptn::core::common {
 
     template <std::size_t I, typename SubPattern>
     struct alt_pattern_index<
-        ptn::pat::detail::type_alt_pattern<I, SubPattern>>
+        pat::detail::type_alt_pattern<I, SubPattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Inner, typename Pred>
-    struct alt_pattern_index<
-        ptn::pat::mod::guarded_pattern<Inner, Pred>>
+    struct alt_pattern_index<pat::mod::guarded_pattern<Inner, Pred>>
         : alt_pattern_index<Inner> {};
 
     template <typename Pattern>
@@ -171,19 +169,18 @@ namespace ptn::core::common {
 
     template <std::size_t I>
     struct plain_alt_pattern_index<
-        ptn::pat::detail::
-            type_alt_pattern<I, ptn::pat::detail::no_subpattern>>
+        pat::detail::type_alt_pattern<I, pat::detail::no_subpattern>>
         : std::integral_constant<std::size_t, I> {};
 
     template <typename Case>
     inline constexpr std::size_t
         alt_case_index_v = alt_pattern_index<
-            ptn::core::traits::case_pattern_t<Case>>::value;
+            core::traits::case_pattern_t<Case>>::value;
 
     template <typename Case>
     inline constexpr std::size_t
         plain_alt_case_index_v = plain_alt_pattern_index<
-            ptn::core::traits::case_pattern_t<Case>>::value;
+            core::traits::case_pattern_t<Case>>::value;
 
     template <std::size_t... Is>
     struct alt_index_set {};
@@ -350,8 +347,8 @@ namespace ptn::core::common {
   constexpr void static_assert_structural_elements() {
     // (A) has<...> only accepts member pointers or placeholders.
     constexpr bool
-        all_elements_valid = (ptn::pat::traits::
-                                  is_structural_element_v<Ms>
+        all_elements_valid = (pat::traits::is_structural_element_v<
+                                  Ms>
                               && ...);
     static_assert(all_elements_valid,
                   "[Patternia.has]: only data member pointers or "
@@ -377,7 +374,7 @@ namespace ptn::core::common {
   template <typename Subject, auto... Ms>
   constexpr void static_assert_structural_accessible() {
     constexpr bool all_members_accessible =
-        ((ptn::pat::traits::is_nullptr_placeholder_v<Ms>
+        ((pat::traits::is_nullptr_placeholder_v<Ms>
           || detail::has_member_access<Subject, Ms>::value)
          && ...);
     static_assert(all_members_accessible,
@@ -492,4 +489,4 @@ namespace ptn::core::common {
         "Tip: valid indices are [0, variant_size-1].");
   }
 
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common

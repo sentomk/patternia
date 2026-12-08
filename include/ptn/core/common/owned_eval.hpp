@@ -11,7 +11,7 @@
 #include "ptn/pattern/combinator.hpp"
 #include "ptn/pattern/negation.hpp"
 
-namespace ptn::core::common::detail {
+namespace ptn::detail::core::common::detail {
 
   // A successful visit keeps its binding storage alive until the
   // continuation returns. Only that continuation may consume it.
@@ -563,10 +563,9 @@ namespace ptn::core::common::detail {
   auto owned_result_type(std::index_sequence<I...>)
       -> owned_common_result<
           void,
-          owned_case_result_t<
-              decltype(ptn::core::dsl::detail::case_get<I>(
-                  std::declval<Cases>())),
-              S>...>;
+          owned_case_result_t<decltype(core::dsl::detail::case_get<
+                                       I>(std::declval<Cases>())),
+                              S>...>;
 
   // Case filters for eval_owned_cases_in_order. A filter only skips
   // cases that cannot match, so the first matching case is the same
@@ -726,13 +725,13 @@ namespace ptn::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
     else {
-      auto &current = ptn::core::dsl::detail::case_get<I>(cases);
+      auto &current = core::dsl::detail::case_get<I>(cases);
       using pattern = traits::case_pattern_t<
           std::decay_t<decltype(current)>>;
       auto on_hit = [&](auto &&bound)
                         PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
         return static_cast<Result>(invoke_owned_handler(
-            ptn::core::dsl::detail::case_get<I>(
+            core::dsl::detail::case_get<I>(
                 std::forward<Cases>(cases)),
             subject,
             std::forward<decltype(bound)>(bound),
@@ -752,7 +751,7 @@ namespace ptn::core::common::detail {
         if constexpr (!alt_only_t::binds
                       && !is_guarded_pattern_v<
                           std::decay_t<pattern>>) {
-          auto &&handler = ptn::core::dsl::detail::case_get<I>(
+          auto &&handler = core::dsl::detail::case_get<I>(
                                std::forward<Cases>(cases))
                                .handler;
           using handler_t = decltype(handler);
@@ -846,7 +845,7 @@ namespace ptn::core::common::detail {
       if constexpr (is_static_literal_pattern_v<pattern>
                     || is_simple_literal_pattern_v<pattern>) {
         return static_cast<Result>(invoke_owned_handler(
-            ptn::core::dsl::detail::case_get<CaseIndex>(
+            core::dsl::detail::case_get<CaseIndex>(
                 std::forward<Cases>(cases)),
             subject,
             std::tuple<>{},
@@ -874,12 +873,12 @@ namespace ptn::core::common::detail {
                       std::tuple_element_t<I, std::remove_reference_t<Cases>>>;
         if constexpr (is_static_literal_pattern_v<pattern>
                       || is_simple_literal_pattern_v<pattern>) {
-          return static_cast<Result>(invoke_owned_handler(
-              ptn::core::dsl::detail::case_get<I>(
-                  std::forward<Cases>(*pack)),
-              *owned,
-              std::tuple<>{},
-              std::index_sequence<>{}));
+          return static_cast<Result>(
+              invoke_owned_handler(core::dsl::detail::case_get<I>(
+                                       std::forward<Cases>(*pack)),
+                                   *owned,
+                                   std::tuple<>{},
+                                   std::index_sequence<>{}));
         }
         else {
           return eval_owned_cases_in_order<Result, I>(
@@ -910,7 +909,7 @@ namespace ptn::core::common::detail {
       using pattern = traits::case_pattern_t<
           std::tuple_element_t<I, std::remove_reference_t<Cases>>>;
       if constexpr (is_simple_literal_pattern_v<pattern>) {
-        if (ptn::core::dsl::detail::case_get<I>(cases).pattern.match(
+        if (core::dsl::detail::case_get<I>(cases).pattern.match(
                 std::as_const(subject))) {
           return owned_literal_case_entry::template invoke<I,
                                                            Result>(
@@ -1001,4 +1000,4 @@ namespace ptn::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
   }
-} // namespace ptn::core::common::detail
+} // namespace ptn::detail::core::common::detail

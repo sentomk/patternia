@@ -18,7 +18,7 @@
 #include "ptn/pattern/lit.hpp"
 #include "ptn/pattern/plain_value.hpp"
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Operator overloads.
 
@@ -45,19 +45,19 @@ namespace ptn::pat::base {
   // This distinction prevents parameterized lambdas from being
   // misidentified as values, avoiding closure type issues in
   // std::common_type_t resolution. The operator lives in
-  // `ptn::pat::base` so ADL can find it for built-in patterns even
-  // when user code stays fully qualified and does not add `using
-  // namespace ptn;`.
+  // `ptn::detail::pat::base` so ADL can find it for built-in
+  // patterns even when user code stays fully qualified and does not
+  // add `using namespace ptn;`.
   template <
       typename Pattern,
       typename Handler,
-      std::enable_if_t<std::is_base_of_v<ptn::pat::base::pattern_tag,
+      std::enable_if_t<std::is_base_of_v<pat::base::pattern_tag,
                                          std::decay_t<Pattern>>,
                        int> = 0>
   constexpr auto operator>>(Pattern &&pattern, Handler &&handler) {
     // `is<T>` and `alt<I>` are stored as their canonical_pattern
     // type so that dispatch and diagnostics recognize them.
-    using P = ptn::pat::base::canonical_pattern_t<Pattern>;
+    using P = pat::base::canonical_pattern_t<Pattern>;
     using H = std::decay_t<Handler>;
 
     if constexpr (traits::is_arg_expr_v<H>
@@ -68,8 +68,7 @@ namespace ptn::pat::base {
       return core::dsl::detail::case_expr<P, decltype(expression)>{
           P(std::forward<Pattern>(pattern)), std::move(expression)};
     }
-    else if constexpr (ptn::core::traits::detail::is_value_like_v<
-                           H>) {
+    else if constexpr (core::traits::detail::is_value_like_v<H>) {
       // Value Mode: Pattern >> Value syntax sugar
       using value_handler_t = core::dsl::detail::value_handler<H>;
 
@@ -100,15 +99,15 @@ namespace ptn::pat::base {
             typename Handler,
             std::enable_if_t<is_plain_value_v<Value>, int> = 0>
   constexpr auto operator>>(Value &&value, Handler &&handler) {
-    return ptn::pat::lit(std::forward<Value>(value))
+    return pat::lit(std::forward<Value>(value))
            >> std::forward<Handler>(handler);
   }
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::core::dsl::ops {
+namespace ptn::detail::core::dsl::ops {
 
-  using ptn::pat::base::operator>>;
-  using ptn::core::dsl::detail::operator|;
+  using ptn::detail::pat::base::operator>>;
+  using ptn::detail::core::dsl::detail::operator|;
 
-} // namespace ptn::core::dsl::ops
+} // namespace ptn::detail::core::dsl::ops

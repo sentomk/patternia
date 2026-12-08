@@ -54,8 +54,8 @@ namespace {
   struct Stopped {};
   using Event = std::variant<Started, Stopped>;
 
-  namespace dispatch = ptn::core::common::detail;
-  namespace engine   = ptn::core::engine::detail;
+  namespace dispatch = ptn::detail::core::common::detail;
+  namespace engine   = ptn::detail::core::engine::detail;
 
   constexpr auto point_xy = has<&Point::x, &Point::y>;
 
@@ -194,7 +194,7 @@ TEST(ToPipe, PlaceholderPassesBoundValueWithoutCopy) {
   Counted                      subject{5};
   std::variant<Counted, Point> alternative{Counted{6}};
   Holder                       holder{Counted{7}, 1};
-  constexpr pat::mod::member_t<&Holder::item> item{};
+  constexpr ptn::detail::pat::mod::member_t<&Holder::item> item{};
 
   Counted::copies = 0;
   EXPECT_EQ(match(subject) | on($ >> _ | address_of), &subject);

@@ -5,34 +5,40 @@
 
 #include <type_traits>
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Remove const/volatile qualifiers and references from T.
   template <typename T>
-  using remove_cvref_t = std::remove_cv_t<std::remove_reference_t<T>>;
+  using remove_cvref_t = std::remove_cv_t<
+      std::remove_reference_t<T>>;
 
   // Check whether T is a specialization of a given template.
-  // Only supports templates of the form: template<typename...> typename Template
+  // Only supports templates of the form: template<typename...>
+  // typename Template
   template <template <typename...> typename Template, typename T>
   struct is_spec_of : std::false_type {};
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct is_spec_of<Template, Template<Args...>> : std::true_type {};
 
   // Convenience value alias for is_spec_of.
   template <template <typename...> typename Template, typename T>
-  inline constexpr bool is_spec_of_v = is_spec_of<Template, T>::value;
+  inline constexpr bool
+      is_spec_of_v = is_spec_of<Template, T>::value;
 
-  // Detect whether a type is a template instantiation of the form Template<Args...>.
-  // This is intentionally lightweight and only supports type templates with type-parameter packs.
+  // Detect whether a type is a template instantiation of the form
+  // Template<Args...>. This is intentionally lightweight and only
+  // supports type templates with type-parameter packs.
   template <typename T>
   struct is_tmpl : std::false_type {};
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct is_tmpl<Template<Args...>> : std::true_type {};
 
   // Convenience value alias for is_tmpl.
   template <typename T>
   inline constexpr bool is_tmpl_v = is_tmpl<T>::value;
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta

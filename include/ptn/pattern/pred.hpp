@@ -21,7 +21,7 @@
 #include "ptn/pattern/base/fwd.h"
 #include "ptn/pattern/base/pattern_base.hpp"
 
-namespace ptn::pat {
+namespace ptn::detail::pat {
 
   namespace detail {
 
@@ -72,16 +72,16 @@ namespace ptn::pat {
         std::forward<Callable>(fn));
   }
 
-} // namespace ptn::pat
+} // namespace ptn::detail::pat
 
 // --- Binding Contract Declaration ---
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename Callable, typename Subject>
-  struct binding_args<ptn::pat::detail::pred_pattern<Callable>,
-                      Subject> {
+  struct default_binding_args<pat::detail::pred_pattern<Callable>,
+                              Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

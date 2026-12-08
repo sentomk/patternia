@@ -27,7 +27,7 @@
 #define PTN_DETAIL_UNLIKELY(x) (x)
 #endif
 
-namespace ptn::core::common::detail {
+namespace ptn::detail::core::common::detail {
 
   // Largest index range handled by a switch. Wider ranges need
   // another strategy; callers check this before choosing
@@ -163,6 +163,6 @@ namespace ptn::core::common::detail {
     }
   }
 
-} // namespace ptn::core::common::detail
+} // namespace ptn::detail::core::common::detail
 
 #undef PTN_DETAIL_UNLIKELY

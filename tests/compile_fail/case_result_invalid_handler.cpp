@@ -15,7 +15,7 @@ struct StringHandler {
 // Return-type deduction must diagnose an incompatible handler
 // without relying on the validation statements in match(). MSVC
 // instantiates it first.
-using result = core::traits::
+using result = ptn::detail::core::traits::
     case_result_t<int &, decltype(_ >> StringHandler{})>;
 
 int main() {

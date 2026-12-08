@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <type_traits>
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Internal placeholder node for the Nth bound value.
   template <std::size_t I>
@@ -39,4 +39,4 @@ namespace ptn::pat::mod {
   template <typename E>
   struct max_arg_index;
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod

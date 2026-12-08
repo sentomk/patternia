@@ -4,27 +4,21 @@
 //
 // This file provides the default binding contract that all patterns
 // can optionally specialize. Each pattern implementation file should
-// define its binding_args specialization to declare what values it
+// specialize default_binding_args to declare what values it
 // binds.
 //
 // Default: patterns bind no values (empty tuple).
 
 #include <tuple>
-#include <type_traits>
+#include "ptn/pattern/base/fwd.h"
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Default binding contract: patterns bind nothing.
   template <typename Pattern, typename Subject>
-  struct binding_args {
+  struct default_binding_args {
     using type = std::tuple<>;
   };
-
-  // Convenience alias template for binding_args<Pattern,
-  // Subject>::type.
-  template <typename Pattern, typename Subject>
-  using binding_args_t = typename binding_args<Pattern,
-                                               Subject>::type;
 
   // Narrowed value passed to a handler when a pattern binds nothing
   // and the handler is not callable with zero arguments.
@@ -35,7 +29,7 @@ namespace ptn::pat::base {
   // and `alt<I>` specialize this trait to expose the matched
   // alternative.
   template <typename Pattern, typename Subject>
-  struct narrowed_subject {
+  struct default_narrowed_subject {
     using type = Subject;
 
     static constexpr Subject get(Subject subject) noexcept {
@@ -43,9 +37,4 @@ namespace ptn::pat::base {
     }
   };
 
-  template <typename Pattern, typename Subject>
-  using narrowed_subject_t = typename narrowed_subject<
-      std::decay_t<Pattern>,
-      Subject>::type;
-
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

@@ -12,7 +12,7 @@
 #include "ptn/pattern/modifiers/fwd.h"
 #include "ptn/pattern/base/pattern_base.hpp"
 
-namespace ptn::pat::traits {
+namespace ptn::detail::pat::traits {
 
   // -----------------------------------------------------------------------
   // Pattern identification.
@@ -185,4 +185,4 @@ namespace ptn::pat::traits {
       : std::bool_constant<is_tuple_guard_predicate_v<L>
                            || is_tuple_guard_predicate_v<R>> {};
 
-} // namespace ptn::pat::traits
+} // namespace ptn::detail::pat::traits

@@ -10,7 +10,7 @@
 #include "ptn/core/common/eval.hpp"
 #include "ptn/core/common/inline.hpp"
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   struct match_impl {
 
@@ -25,7 +25,7 @@ namespace ptn::core::engine::detail {
     eval(TV          &subject,
          CasesTuple &&cases,
          Otherwise  &&otherwise_handler) {
-      return ptn::core::common::eval_cases_typed<Result>(
+      return core::common::eval_cases_typed<Result>(
           subject,
           std::forward<CasesTuple>(cases),
           std::forward<decltype(otherwise_handler)>(
@@ -33,4 +33,4 @@ namespace ptn::core::engine::detail {
     }
   };
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail

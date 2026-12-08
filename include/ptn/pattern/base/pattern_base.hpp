@@ -11,7 +11,7 @@
 #include <utility>
 #include "pattern_kind.hpp"
 
-namespace ptn::pat::detail {
+namespace ptn::detail::pat::detail {
 
   struct no_subpattern;
 
@@ -27,9 +27,9 @@ namespace ptn::pat::detail {
   template <std::size_t I>
   struct alt_factory;
 
-} // namespace ptn::pat::detail
+} // namespace ptn::detail::pat::detail
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Maps the factory objects behind `is<T>` and `alt<I>` to the
   // canonical pattern types that the dispatch and diagnostic
@@ -41,24 +41,24 @@ namespace ptn::pat::base {
   };
 
   template <typename T>
-  struct canonical_pattern<ptn::pat::detail::is_factory<T>> {
-    using type = ptn::pat::detail::
-        type_is_pattern<T, ptn::pat::detail::no_subpattern>;
+  struct canonical_pattern<pat::detail::is_factory<T>> {
+    using type = pat::detail::
+        type_is_pattern<T, pat::detail::no_subpattern>;
   };
 
   template <std::size_t I>
-  struct canonical_pattern<ptn::pat::detail::alt_factory<I>> {
-    using type = ptn::pat::detail::
-        type_alt_pattern<I, ptn::pat::detail::no_subpattern>;
+  struct canonical_pattern<pat::detail::alt_factory<I>> {
+    using type = pat::detail::
+        type_alt_pattern<I, pat::detail::no_subpattern>;
   };
 
   template <typename P>
   using canonical_pattern_t = typename canonical_pattern<
       std::decay_t<P>>::type;
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Marker tag for Patternia patterns.
   //
@@ -86,4 +86,4 @@ namespace ptn::pat::base {
     }
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

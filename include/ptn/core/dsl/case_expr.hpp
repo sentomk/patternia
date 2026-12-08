@@ -2,16 +2,16 @@
 
 // Public type alias for case expressions.
 //
-// This header provides the public interface for case expressions used in
-// Patternia's domain-specific language for pattern matching.
+// This header provides the public interface for case expressions
+// used in Patternia's domain-specific language for pattern matching.
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
   // Forward declaration of internal case-expression implementation.
   template <typename Pattern, typename Handler>
   struct case_expr;
-}
+} // namespace ptn::detail::core::dsl::detail
 
-namespace ptn::core::dsl {
+namespace ptn::detail::core::dsl {
 
   // Public type alias for case expressions.
   // Represents a pattern-handler pair in the match DSL.
@@ -19,4 +19,4 @@ namespace ptn::core::dsl {
   template <typename Pattern, typename Handler>
   using case_expr = detail::case_expr<Pattern, Handler>;
 
-} // namespace ptn::core::dsl
+} // namespace ptn::detail::core::dsl

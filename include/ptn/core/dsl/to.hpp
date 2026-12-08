@@ -24,7 +24,7 @@
 
 #include "ptn/core/common/inline.hpp"
 
-namespace ptn::core::dsl {
+namespace ptn::detail::core::dsl {
 
   namespace detail {
 
@@ -114,4 +114,4 @@ namespace ptn::core::dsl {
   template <typename T>
   inline constexpr to_fn<T> to{};
 
-} // namespace ptn::core::dsl
+} // namespace ptn::detail::core::dsl

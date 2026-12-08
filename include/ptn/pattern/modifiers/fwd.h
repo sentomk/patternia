@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace ptn::pat::mod {
+namespace ptn::detail::pat::mod {
 
   // Forward declare guarded pattern for use in guard_operator
   template <typename Inner, typename Pred>
@@ -76,4 +76,4 @@ namespace ptn::pat::mod {
   template <typename Op, typename RHS>
   struct binary_predicate;
 
-} // namespace ptn::pat::mod
+} // namespace ptn::detail::pat::mod

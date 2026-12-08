@@ -205,7 +205,7 @@ namespace {
 
   static int patternia_variant_route(const V &v) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
 
     return match(v)
            | on(is<int>() >> 1, is<std::string>() >> 2, _ >> 0);
@@ -213,7 +213,7 @@ namespace {
 
   static int patternia_pipe_variant_route(const V &v) {
     using namespace ptn;
-    using ptn::pat::is;
+    using ptn::is;
 
     return match(v)
            | on(is<int>() >> 1, is<std::string>() >> 2, _ >> 0);

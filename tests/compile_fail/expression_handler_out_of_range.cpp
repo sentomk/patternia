@@ -6,5 +6,5 @@ using namespace ptn;
 
 int main() {
   int n = 1;
-  return match(n) | on($ >> pat::mod::arg_t<1>{} + 1);
+  return match(n) | on($ >> ptn::detail::pat::mod::arg_t<1>{} + 1);
 }

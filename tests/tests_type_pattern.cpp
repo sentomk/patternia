@@ -455,8 +455,9 @@ namespace {
                                    decltype(is<int>() >> 1),
                                    decltype(_ >> 0)>;
   static_assert(
-      core::common::dispatch_plan_t<IntOrString, mixed_cases_t>::kind
-          == core::common::detail::dispatch_plan_kind::
+      ptn::detail::core::common::dispatch_plan_t<IntOrString,
+                                                 mixed_cases_t>::kind
+          == ptn::detail::core::common::detail::dispatch_plan_kind::
               variant_alt_bucketed,
       "these tests must cover bucketed variant dispatch");
 } // namespace

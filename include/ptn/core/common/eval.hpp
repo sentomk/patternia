@@ -22,7 +22,7 @@
 #include "ptn/core/common/optimize.hpp"
 #include "ptn/core/dsl/detail/case_expr_impl.hpp"
 
-namespace ptn::core::common {
+namespace ptn::detail::core::common {
 #if defined(_MSC_VER)
 #define PTN_DETAIL_NOINLINE __declspec(noinline)
 #elif defined(__GNUC__) || defined(__clang__)
@@ -197,7 +197,7 @@ namespace ptn::core::common {
     using bound_args_t = pat::base::binding_args_t<pattern_type,
                                                    Subject>;
 
-    ptn::core::common::static_assert_pattern_has_bind<
+    core::common::static_assert_pattern_has_bind<
         detail::has_bind_member_v<pattern_type, Subject &>>();
 
     if constexpr (std::tuple_size_v<bound_args_t> == 0) {
@@ -246,10 +246,9 @@ namespace ptn::core::common {
         }
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using case_t = std::remove_reference_t<
-            decltype(current_case)>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using case_t       = std::remove_reference_t<
+                  decltype(current_case)>;
 
         if (case_matcher<case_t, Subject>::matches(current_case,
                                                    subject)) {
@@ -401,10 +400,10 @@ namespace ptn::core::common {
       using bound_t                     = std::decay_t<BoundTuple>;
       constexpr std::size_t bound_arity = std::tuple_size_v<bound_t>;
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<
                         decltype(guarded.pred)>) {
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index<
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index<
                 std::decay_t<decltype(guarded.pred)>>::value,
             bound_arity>();
         return static_cast<bool>(guarded.pred(bound));
@@ -421,10 +420,9 @@ namespace ptn::core::common {
                                      BoundRef &bound_ref) {
       auto bound_tuple = std::forward_as_tuple(bound_ref);
 
-      if constexpr (ptn::pat::traits::is_tuple_guard_predicate_v<
-                        Pred>) {
-        ptn::core::common::static_assert_tuple_guard_index<
-            ptn::pat::mod::max_tuple_guard_index<
+      if constexpr (pat::traits::is_tuple_guard_predicate_v<Pred>) {
+        core::common::static_assert_tuple_guard_index<
+            pat::mod::max_tuple_guard_index<
                 std::decay_t<Pred>>::value,
             1>();
         return static_cast<bool>(pred(bound_tuple));
@@ -528,8 +526,8 @@ namespace ptn::core::common {
         // Reuses the case object directly so temporary `on(...)`
         // packs can stay on the rvalue fast path when the selected
         // plan does not need general matching state.
-        auto &&current_case = ptn::core::dsl::detail::case_get<
-            CaseIndex>(std::forward<CasesTuple>(cases));
+        auto &&current_case = core::dsl::detail::case_get<CaseIndex>(
+            std::forward<CasesTuple>(cases));
 
         if constexpr (core::dsl::detail::is_value_handler_v<
                           handler_t>) {
@@ -902,7 +900,7 @@ namespace ptn::core::common {
             [pack](auto case_index) PTN_DETAIL_LAMBDA_ALWAYS_INLINE
             -> Result {
               constexpr std::size_t I = decltype(case_index)::value;
-              auto &&current = ptn::core::dsl::detail::case_get<I>(
+              auto &&current = core::dsl::detail::case_get<I>(
                   std::forward<CasesTuple>(*pack));
               if constexpr (core::dsl::detail::is_value_handler_v<
                                 decltype(current.handler)>) {
@@ -1026,8 +1024,7 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
         return eval_typed_case_or_else<Result>(
             current_case, subject, [&]() -> Result {
               return eval_cases_impl_typed<I + 1, Result>(
@@ -1086,7 +1083,7 @@ namespace ptn::core::common {
             return true;
           }
           else {
-            return ptn::core::dsl::detail::case_get<I>(cases)
+            return core::dsl::detail::case_get<I>(cases)
                 .pattern.match(std::as_const(subject));
           }
         };
@@ -1094,8 +1091,7 @@ namespace ptn::core::common {
         auto hit = [&](auto i)
                        PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
           return static_cast<Result>(
-              ptn::core::dsl::detail::case_get<decltype(i)::value>(
-                  cases)
+              core::dsl::detail::case_get<decltype(i)::value>(cases)
                   .handler());
         };
         auto miss = [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
@@ -1137,11 +1133,10 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using pattern_t = std::decay_t<traits::case_pattern_t<
-            std::remove_reference_t<decltype(current_case)>>>;
-        using subject_t = std::remove_cv_t<Subject>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using pattern_t    = std::decay_t<traits::case_pattern_t<
+               std::remove_reference_t<decltype(current_case)>>>;
+        using subject_t    = std::remove_cv_t<Subject>;
 
         if constexpr (variant_alt_only_pattern<
                           variant_tested_pattern_t<pattern_t>,
@@ -1183,10 +1178,9 @@ namespace ptn::core::common {
             subject, std::forward<Otherwise>(otherwise_handler));
       }
       else {
-        auto &current_case = ptn::core::dsl::detail::case_get<I>(
-            cases);
-        using case_t = std::remove_reference_t<
-            decltype(current_case)>;
+        auto &current_case = core::dsl::detail::case_get<I>(cases);
+        using case_t       = std::remove_reference_t<
+                  decltype(current_case)>;
         using pattern_t = traits::case_pattern_t<case_t>;
 
         if constexpr (variant_pattern_maybe_matches_alt_index<
@@ -1565,6 +1559,6 @@ namespace ptn::core::common {
         std::forward<CasesTuple>(cases),
         std::forward<Otherwise>(otherwise_handler));
   }
-} // namespace ptn::core::common
+} // namespace ptn::detail::core::common
 
 #undef PTN_DETAIL_NOINLINE

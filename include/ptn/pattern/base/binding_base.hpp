@@ -6,11 +6,12 @@
 // pattern binding functionality and guard operations. It defines the
 // core interfaces that binding patterns must implement.
 
+#include "ptn/pattern/base/fwd.h"
 #include "ptn/pattern/modifiers/fwd.h"
 #include <type_traits>
 #include <utility>
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // Hook that lets a binding pattern rewrite its guard predicate
   // before the guarded pattern is built. The default is the
@@ -91,4 +92,4 @@ namespace ptn::pat::base {
     static constexpr bool is_binding = true;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

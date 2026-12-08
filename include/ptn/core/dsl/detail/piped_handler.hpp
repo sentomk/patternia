@@ -18,7 +18,7 @@
 #include "ptn/core/dsl/detail/expression_handler.hpp"
 #include "ptn/pattern/base/pattern_base.hpp"
 
-namespace ptn::core::dsl::detail {
+namespace ptn::detail::core::dsl::detail {
 
   // Calls `f(args...)`, or `std::invoke` for a pointer to member.
   // `std::invoke` is not constexpr in C++17, so plain callables are
@@ -206,9 +206,8 @@ namespace ptn::core::dsl::detail {
 
   template <typename F>
   inline constexpr bool
-      is_pipe_operand_v = !std::is_base_of_v<
-                              ptn::pat::base::pattern_tag,
-                              std::decay_t<F>>
+      is_pipe_operand_v = !std::is_base_of_v<pat::base::pattern_tag,
+                                             std::decay_t<F>>
                           && traits::detail::is_handler_like_v<F>;
 
   // `case | f`.
@@ -216,14 +215,12 @@ namespace ptn::core::dsl::detail {
   constexpr auto operator|(case_expr<Pattern, Handler> current,
                            F                         &&f) {
     static_assert(
-        !std::is_base_of_v<ptn::pat::base::pattern_tag,
-                           std::decay_t<F>>,
+        !std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>,
         "[Patternia.pipe]: the right side of | is a pattern. "
         "`case | f` passes the handler's result to a callable; "
         "combine patterns with `||` instead.");
     static_assert(
-        std::is_base_of_v<ptn::pat::base::pattern_tag,
-                          std::decay_t<F>>
+        std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>
             || traits::detail::is_handler_like_v<F>,
         "[Patternia.pipe]: the right side of | must be callable, "
         "such as a function, a lambda, a pointer to member or "
@@ -242,4 +239,4 @@ namespace ptn::core::dsl::detail {
     }
   }
 
-} // namespace ptn::core::dsl::detail
+} // namespace ptn::detail::core::dsl::detail

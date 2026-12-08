@@ -15,7 +15,7 @@
 #include "ptn/core/dsl/detail/piped_handler.hpp"
 #include "ptn/core/engine/detail/pipeline_match_context.hpp"
 
-namespace ptn::core::engine::detail {
+namespace ptn::detail::core::engine::detail {
 
   template <typename Handler>
   struct is_expression_handler : std::false_type {};
@@ -104,7 +104,7 @@ namespace ptn::core::engine::detail {
     return (cases);
   }
 
-} // namespace ptn::core::engine::detail
+} // namespace ptn::detail::core::engine::detail
 
 namespace ptn {
 
@@ -118,8 +118,8 @@ namespace ptn {
     using V = std::conditional_t<std::is_lvalue_reference_v<T>,
                                  T,
                                  std::remove_reference_t<T>>;
-    return core::engine::detail::pipeline_match_context<V>::create(
-        std::forward<T>(value));
+    return detail::core::engine::detail::pipeline_match_context<
+        V>::create(std::forward<T>(value));
   }
 
   // Caches an `on(...)` matcher behind a stateless factory.
@@ -147,10 +147,10 @@ namespace ptn {
 
     using cases_t = std::decay_t<std::invoke_result_t<factory_t &>>;
     static_assert(
-        core::dsl::detail::is_on_v<cases_t>,
+        detail::core::dsl::detail::is_on_v<cases_t>,
         "[Patternia.static_on]: factory must return on(...).");
 
-    return core::engine::detail::cached_cases(factory);
+    return detail::core::engine::detail::cached_cases(factory);
   }
 
 } // namespace ptn

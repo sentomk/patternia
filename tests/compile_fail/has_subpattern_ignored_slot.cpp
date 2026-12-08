@@ -11,5 +11,5 @@ struct Point {
 int main() {
   using namespace ptn;
   return match(Point{1, 2})
-         | on(has<&Point::x, pat::_ign>(0, 0) >> 1, _ >> 0);
+         | on(has<&Point::x, ptn::_ign>(0, 0) >> 1, _ >> 0);
 }

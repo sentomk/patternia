@@ -17,7 +17,7 @@
 #include "ptn/pattern/base/pattern_base.hpp"
 #include "ptn/pattern/lit.hpp"
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   // A plain value: arithmetic, enumeration and string-like values.
   // Patterns and callables are excluded.
@@ -49,4 +49,4 @@ namespace ptn::pat::base {
   using as_pattern_t = std::decay_t<decltype(as_pattern(
       std::declval<T>()))>;
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base

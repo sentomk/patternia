@@ -5,7 +5,7 @@
 
 #include "ptn/meta/dsa/type_list.hpp"
 
-namespace ptn::meta {
+namespace ptn::detail::meta {
 
   // Primary template for non-specialized types.
   // Exposes an empty argument list and no rebind alias.
@@ -16,7 +16,8 @@ namespace ptn::meta {
     // Intentionally no rebind alias for non-template types.
   };
 
-  template <template <typename...> typename Template, typename... Args>
+  template <template <typename...> typename Template,
+            typename... Args>
   struct template_info<Template<Args...>> {
     static constexpr bool is_specialization = true;
     using args                              = type_list<Args...>;
@@ -25,4 +26,4 @@ namespace ptn::meta {
     using rebind = Template<Us...>;
   };
 
-} // namespace ptn::meta
+} // namespace ptn::detail::meta

@@ -16,13 +16,13 @@ namespace {
   };
 
   constexpr auto point = has<&Point::x, &Point::y>;
-  constexpr pat::mod::member_t<&Point::x> px{};
-  constexpr pat::mod::member_t<&Point::y> py{};
+  constexpr ptn::detail::pat::mod::member_t<&Point::x> px{};
+  constexpr ptn::detail::pat::mod::member_t<&Point::y> py{};
 
   // This pattern owns its bound string in a temporary tuple rather
   // than borrowing storage from the subject.
   struct materialized_string
-      : pat::base::pattern_base<materialized_string> {
+      : ptn::pat::base::pattern_base<materialized_string> {
     bool match(int) const {
       return true;
     }
