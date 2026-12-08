@@ -3653,6 +3653,11 @@ below:</p>
 <li><code>PTN_ON</code> (macro)</li>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
 </ul>
+<p>Use the names above directly under <code>ptn</code>. The pattern implementations,
+matching engine and metaprogramming helpers live under <code>ptn::detail</code>.
+Custom patterns can still specialize <code>ptn::pat::base::binding_args</code> and
+<code>narrowed_subject</code>. The deprecated range mode tags remain available
+under <code>ptn::pat::mod</code> until v1.0.</p>
 <p>Configuration switch, defined by the user before including Patternia:</p>
 <ul>
 <li><code>PTN_NO_DOLLAR</code>: leave out <code>$</code>; see <a href="#bnd"><code>ptn::bnd</code></a>.</li>
