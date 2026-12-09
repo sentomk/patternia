@@ -40,6 +40,7 @@ set(PTN_TEST_SOURCES
   tests_narrowed_handler.cpp
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
+  tests_lambda_macro_probe.cpp
   tests_some_none.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
@@ -128,6 +129,21 @@ target_link_libraries(ptn_tests_no_dollar PRIVATE
   GTest::gtest_main
 )
 gtest_discover_tests(ptn_tests_no_dollar TEST_PREFIX "no_dollar.")
+
+# #153 probe: MSVC also with its conforming preprocessor; the main
+# suite covers the traditional one, which MSVC uses by default.
+if(MSVC)
+  add_executable(ptn_lambda_probe_conforming tests_lambda_macro_probe.cpp)
+  target_compile_options(ptn_lambda_probe_conforming PRIVATE
+    /Zc:preprocessor)
+  target_link_libraries(ptn_lambda_probe_conforming PRIVATE
+    patternia
+    GTest::gtest
+    GTest::gtest_main
+  )
+  gtest_discover_tests(ptn_lambda_probe_conforming
+    TEST_PREFIX "conforming_pp.")
+endif()
 
 # Exercise static structured bindings even when the main suite is
 # built with the project's C++17 default.
