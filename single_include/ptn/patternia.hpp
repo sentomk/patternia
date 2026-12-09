@@ -6163,7 +6163,7 @@ namespace ptn::detail::core::common {
               typename Subject,
               typename CasesTuple,
               typename Otherwise>
-    PTN_DETAIL_ALWAYS_INLINE Result
+    PTN_DETAIL_ALWAYS_INLINE constexpr Result
     eval_cases_impl_static_literal_dispatch(
         Subject     &subject,
         CasesTuple &&cases,
