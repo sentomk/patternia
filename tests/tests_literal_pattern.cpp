@@ -203,6 +203,57 @@ TEST(LiteralPattern, LitPtnOnMacroSelectsDenseCases) {
   EXPECT_EQ(other_result, 0);
 }
 
+namespace {
+  enum class Op : unsigned char {
+    Add,
+    Sub,
+    Mul,
+    Div
+  };
+
+  // Static literal cases dispatch through a keyed switch; these
+  // matches must still be usable in constant expressions.
+  constexpr int dense_literals(int x) {
+    return match(x)
+           | on(val<1> >> 10, val<2> >> 20, val<3> >> 30, _ >> 0);
+  }
+
+  constexpr int sparse_literals(int x) {
+    return match(x)
+           | on(val<-5> >> 1, val<0> >> 2, val<7> >> 3, _ >> 0);
+  }
+
+  constexpr int owned_literals(int x) {
+    return match(static_cast<int &&>(x))
+           | on(val<1> >> 10, val<2> >> 20, _ >> -1);
+  }
+
+  constexpr int enum_literals(Op op) {
+    return match(op)
+           | on(val<Op::Add> >> 1,
+                val<Op::Sub> >> 2,
+                val<Op::Mul> >> 3,
+                val<Op::Div> >> 4,
+                _ >> 0);
+  }
+
+  constexpr bool flip(bool b) {
+    return match(b) | on(val<true> >> false, val<false> >> true);
+  }
+} // namespace
+
+TEST(LiteralPattern, StaticLiteralMatchesAreConstantExpressions) {
+  static_assert(dense_literals(2) == 20);
+  static_assert(dense_literals(9) == 0);
+  static_assert(sparse_literals(-5) == 1);
+  static_assert(sparse_literals(6) == 0);
+  static_assert(owned_literals(1) == 10);
+  static_assert(owned_literals(5) == -1);
+  static_assert(enum_literals(Op::Mul) == 3);
+  static_assert(!flip(true));
+  EXPECT_EQ(dense_literals(3), 30);
+}
+
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
     || __cplusplus >= 202002L
 TEST(LiteralPattern, ValSupportsFloatingPointInCpp20) {
