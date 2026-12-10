@@ -8412,6 +8412,185 @@ namespace ptn::detail::pat::base {
 } // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/nullable.hpp ----
 
+// ---- begin ptn/pattern/tuple.hpp ----
+
+// Tuple pattern: `tup(ps...)` (experimental).
+//
+// Matches a tuple-like subject element by element: std::tuple,
+// std::pair, std::array, or any type that provides std::tuple_size
+// and get<I>, as for structured bindings.
+
+#include <cstddef>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
+
+namespace ptn::detail::pat::detail {
+
+  // A type is tuple-like when std::tuple_size<T> has a value.
+  template <typename T, typename = void>
+  struct is_tuple_like : std::false_type {};
+  template <typename T>
+  struct is_tuple_like<
+      T,
+      std::void_t<decltype(std::tuple_size<T>::value)>>
+      : std::true_type {};
+
+  // N elements, or no tuple-like shape at all.
+  template <typename T,
+            std::size_t N,
+            bool = is_tuple_like<T>::value>
+  struct has_tuple_size : std::false_type {};
+  template <typename T, std::size_t N>
+  struct has_tuple_size<T, N, true>
+      : std::bool_constant<std::tuple_size<T>::value == N> {};
+
+  template <std::size_t I, typename T, typename = void>
+  struct has_member_get : std::false_type {};
+  template <std::size_t I, typename T>
+  struct has_member_get<
+      I,
+      T,
+      std::void_t<decltype(std::declval<T>().template get<I>())>>
+      : std::true_type {};
+
+  // Element I, looked up as a structured binding does: a member
+  // get<I>() when there is one, otherwise get<I>(t) found by
+  // argument-dependent lookup.
+  template <std::size_t I, typename T>
+  constexpr decltype(auto) tuple_get(T &&t) {
+    if constexpr (has_member_get<I, T>::value) {
+      return std::forward<T>(t).template get<I>();
+    }
+    else {
+      using std::get;
+      return get<I>(std::forward<T>(t));
+    }
+  }
+
+  // The subject has exactly N elements. Reported once, from the
+  // first place that instantiates the check.
+  template <typename Subject, std::size_t N>
+  constexpr void static_assert_tuple_shape() {
+    constexpr bool tuple_like = is_tuple_like<Subject>::value;
+    static_assert(
+        tuple_like,
+        "[Patternia.tup]: tup(...) needs a tuple-like subject, such "
+        "as "
+        "std::tuple, std::pair, std::array, or a type with "
+        "std::tuple_size and get<I>. Tip: use has<...>(...) for the "
+        "members of a struct.");
+    if constexpr (tuple_like) {
+      static_assert(
+          std::tuple_size<Subject>::value == N,
+          "[Patternia.tup]: tup(...) takes exactly one subpattern "
+          "per "
+          "element of the subject. Tip: write _ for an element that "
+          "may hold any value.");
+    }
+  }
+
+  // Empty base for a tuple pattern whose subpatterns bind nothing.
+  struct tuple_non_binding_base {};
+
+  // `tup(ps...)`: matches when each element matches its subpattern,
+  // in order. Binds the bindings of the subpatterns, concatenated
+  // left to right. It is a binding pattern, and so takes a guard,
+  // when any subpattern binds.
+  template <typename... Ps>
+  struct tuple_pattern
+      : base::pattern_base<tuple_pattern<Ps...>>,
+        std::conditional_t<
+            (traits::is_binding_pattern_v<Ps> || ...),
+            base::binding_pattern_base<tuple_pattern<Ps...>>,
+            tuple_non_binding_base> {
+    std::tuple<Ps...> subpatterns;
+
+    constexpr explicit tuple_pattern(std::tuple<Ps...> subs)
+        : subpatterns(std::move(subs)) {
+    }
+
+    // A subject of another shape gets the library diagnostic only:
+    // the element accesses below are not instantiated for it.
+    template <typename Subject>
+    static constexpr bool
+        fits = has_tuple_size<Subject, sizeof...(Ps)>::value;
+
+    template <typename Subject>
+    constexpr bool match(const Subject &subject) const {
+      static_assert_tuple_shape<Subject, sizeof...(Ps)>();
+      if constexpr (fits<Subject>) {
+        return match_elements(subject,
+                              std::index_sequence_for<Ps...>{});
+      }
+      else {
+        return false;
+      }
+    }
+
+    template <typename Subject>
+    constexpr auto bind(const Subject &subject) const {
+      static_assert_tuple_shape<Subject, sizeof...(Ps)>();
+      if constexpr (fits<Subject>) {
+        return bind_elements(subject,
+                             std::index_sequence_for<Ps...>{});
+      }
+      else {
+        return std::tuple<>{};
+      }
+    }
+
+  private:
+    template <typename Subject, std::size_t... I>
+    constexpr bool match_elements(const Subject &subject,
+                                  std::index_sequence<I...>) const {
+      return (std::get<I>(subpatterns).match(tuple_get<I>(subject))
+              && ...);
+    }
+
+    template <typename Subject, std::size_t... I>
+    constexpr auto bind_elements(const Subject &subject,
+                                 std::index_sequence<I...>) const {
+      return std::tuple_cat(
+          std::get<I>(subpatterns).bind(tuple_get<I>(subject))...);
+    }
+  };
+
+} // namespace ptn::detail::pat::detail
+
+namespace ptn::detail::pat {
+
+  // Matches a tuple-like subject element by element. A plain value
+  // is treated as lit(value): tup(0, _).
+  template <typename... Ps>
+  constexpr auto tup(Ps &&...ps) {
+    using pattern_t = detail::tuple_pattern<
+        base::canonical_pattern_t<base::as_pattern_t<Ps>>...>;
+    return pattern_t(
+        std::tuple<
+            base::canonical_pattern_t<base::as_pattern_t<Ps>>...>(
+            base::canonical_pattern_t<base::as_pattern_t<Ps>>(
+                base::as_pattern(std::forward<Ps>(ps)))...));
+  }
+
+} // namespace ptn::detail::pat
+
+namespace ptn::detail::pat::base {
+
+  // A tuple pattern binds what its subpatterns bind, in order.
+  template <typename... Ps, typename Subject>
+  struct default_binding_args<pat::detail::tuple_pattern<Ps...>,
+                              Subject> {
+    using type = decltype(std::declval<const pat::detail::
+                                           tuple_pattern<Ps...> &>()
+                              .bind(
+                                  std::declval<const Subject &>()));
+  };
+
+} // namespace ptn::detail::pat::base
+// ---- end ptn/pattern/tuple.hpp ----
+
 // ---- begin ptn/pattern/combinator.hpp ----
 
 // Public API and implementation for pattern combinators (`any(...)`,
@@ -9081,6 +9260,98 @@ namespace ptn::detail::core::common::detail {
       static_assert_structural_accessible<subject_t, Ms...>();
       if constexpr ((detail::has_member_access<subject_t, Ms>::value
                      && ...)) {
+        return step<0, Hit>(pattern, subject, hit, miss);
+      }
+      else {
+        return std::forward<Miss>(miss)();
+      }
+    }
+  };
+
+  // Tuple patterns visit the elements in order, the same way member
+  // subpatterns visit members: earlier bindings stay alive until the
+  // last element matches, and a miss consumes nothing.
+  template <typename... Ps>
+  struct owned_pattern<pat::detail::tuple_pattern<Ps...>> {
+    static constexpr std::size_t count = sizeof...(Ps);
+
+    // A subject of another shape yields the subject type, so binding
+    // deduction succeeds and visit() reports the library diagnostic.
+    template <
+        typename S,
+        std::size_t I,
+        bool = pat::detail::has_tuple_size<std::remove_const_t<S>,
+                                           count>::value>
+    struct element_of {
+      using type = std::remove_reference_t<
+          decltype(pat::detail::tuple_get<I>(std::declval<S &>()))>;
+    };
+    template <typename S, std::size_t I>
+    struct element_of<S, I, false> {
+      using type = S;
+    };
+
+    template <typename S, typename Seq>
+    struct bindings_of;
+    template <typename S, std::size_t... I>
+    struct bindings_of<S, std::index_sequence<I...>> {
+      using type = decltype(std::tuple_cat(
+          std::declval<owned_bindings_t<
+              Ps,
+              typename element_of<S, I>::type>>()...));
+    };
+
+    template <typename S>
+    using bindings = typename bindings_of<
+        S,
+        std::index_sequence_for<Ps...>>::type;
+
+    template <std::size_t I,
+              typename Hit,
+              typename P,
+              typename S,
+              typename HitRef,
+              typename Miss,
+              typename... Bound>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    step(P      &pattern,
+         S      &subject,
+         HitRef &hit,
+         Miss   &miss,
+         Bound &&...bound) {
+      if constexpr (I == count) {
+        return std::forward<Hit>(hit)(
+            std::tuple_cat(forward_bindings(
+                std::forward<Bound>(bound),
+                std::make_index_sequence<std::tuple_size_v<
+                    std::remove_reference_t<Bound>>>{})...));
+      }
+      else {
+        using sub_t = std::tuple_element_t<I, std::tuple<Ps...>>;
+        return owned_pattern<sub_t>::visit(
+            std::get<I>(pattern.subpatterns),
+            pat::detail::tuple_get<I>(subject),
+            [&](auto &&next)
+                PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> decltype(auto) {
+                  return step<I + 1, Hit>(
+                      pattern,
+                      subject,
+                      hit,
+                      miss,
+                      std::forward<Bound>(bound)...,
+                      std::forward<decltype(next)>(next));
+                },
+            miss);
+      }
+    }
+
+    template <typename P, typename S, typename Hit, typename Miss>
+    PTN_DETAIL_ALWAYS_INLINE static constexpr decltype(auto)
+    visit(P &pattern, S &subject, Hit &&hit, Miss &&miss) {
+      using subject_t = std::remove_const_t<S>;
+      pat::detail::static_assert_tuple_shape<subject_t, count>();
+      if constexpr (pat::detail::has_tuple_size<subject_t,
+                                                count>::value) {
         return step<0, Hit>(pattern, subject, hit, miss);
       }
       else {
@@ -9774,6 +10045,28 @@ namespace ptn::detail::core::common::detail::coverage {
       : std::bool_constant<(
             is_total_v<Ps, decltype(std::declval<const S &>().*Ms)>
             && ...)> {};
+
+  // tup(...) on a subject of its size, every element subpattern
+  // total.
+  template <typename S, typename Seq, typename... Ps>
+  struct tuple_elements_total;
+  template <typename S, std::size_t... I, typename... Ps>
+  struct tuple_elements_total<S, std::index_sequence<I...>, Ps...>
+      : std::bool_constant<(
+            is_total_v<Ps,
+                       decltype(pat::detail::tuple_get<I>(
+                           std::declval<const S &>()))>
+            && ...)> {};
+
+  template <typename... Ps, typename S>
+  struct is_total<
+      pat::detail::tuple_pattern<Ps...>,
+      S,
+      std::enable_if_t<
+          pat::detail::has_tuple_size<S, sizeof...(Ps)>::value>>
+      : tuple_elements_total<S,
+                             std::index_sequence_for<Ps...>,
+                             Ps...> {};
 
   template <typename Tag, typename Sub, typename S>
   struct is_total<pat::detail::binding_as_pattern<Tag, Sub>, S>
@@ -10991,6 +11284,7 @@ namespace ptn {
   using ptn::detail::pat::is;
   using ptn::detail::pat::none;
   using ptn::detail::pat::some;
+  using ptn::detail::pat::tup;
 
   // Predicate pattern utility.
   using ptn::detail::pat::pred;

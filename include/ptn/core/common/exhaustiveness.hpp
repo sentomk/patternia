@@ -105,6 +105,28 @@ namespace ptn::detail::core::common::detail::coverage {
             is_total_v<Ps, decltype(std::declval<const S &>().*Ms)>
             && ...)> {};
 
+  // tup(...) on a subject of its size, every element subpattern
+  // total.
+  template <typename S, typename Seq, typename... Ps>
+  struct tuple_elements_total;
+  template <typename S, std::size_t... I, typename... Ps>
+  struct tuple_elements_total<S, std::index_sequence<I...>, Ps...>
+      : std::bool_constant<(
+            is_total_v<Ps,
+                       decltype(pat::detail::tuple_get<I>(
+                           std::declval<const S &>()))>
+            && ...)> {};
+
+  template <typename... Ps, typename S>
+  struct is_total<
+      pat::detail::tuple_pattern<Ps...>,
+      S,
+      std::enable_if_t<
+          pat::detail::has_tuple_size<S, sizeof...(Ps)>::value>>
+      : tuple_elements_total<S,
+                             std::index_sequence_for<Ps...>,
+                             Ps...> {};
+
   template <typename Tag, typename Sub, typename S>
   struct is_total<pat::detail::binding_as_pattern<Tag, Sub>, S>
       : std::bool_constant<is_total_v<Sub, S>> {};

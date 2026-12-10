@@ -140,7 +140,7 @@ subject. Coverage is checked at compile time for:
 | `std::variant<Ts...>` | every alternative: `is<T>` or `alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
 | `bool` | `val<true>` and `val<false>` |
 | `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
-| any subject | a last case that matches every value, such as `_`, `$` or `has<...>(_, _)` |
+| any subject | a last case that matches every value, such as `_`, `$`, `has<...>(_, _)` or `tup(_, _)` |
 
 ```cpp
 using Shape = std::variant<Circle, Square, Triangle>;
@@ -826,6 +826,57 @@ reference, including when the pointer itself is passed as an rvalue.
 
 ---
 
+## Tuple matching {#tuple-matching}
+
+### `ptn::tup(p...)` (experimental) {#tup}
+
+`ptn::tup(p...)` matches a tuple-like subject element by element: each
+element against the subpattern at its position. A plain value is a literal,
+and `ptn::_` accepts any value.
+
+```cpp
+const char *fizzbuzz(int i) {
+  return ptn::match(std::pair{i % 3, i % 5}) | ptn::on(
+    ptn::tup(0, 0)         >> "fizzbuzz",
+    ptn::tup(0, ptn::_)    >> "fizz",
+    ptn::tup(ptn::_, 0)    >> "buzz",
+    ptn::tup(ptn::_, ptn::_) >> "number"
+  );   // complete: the last case matches every pair
+}
+```
+
+`ptn::bnd` (or `$`) at a position binds that element. Handlers receive the
+bindings left to right; a guard on one element attaches at its slot:
+
+```cpp
+ptn::match(entry) | ptn::on(
+  ptn::tup(0, ptn::_)                   >> "no key",
+  ptn::tup(ptn::bnd[ptn::_ > 0], ptn::bnd) >> [](int key, const std::string &value) { /* ... */ },
+  ptn::_                                >> "other"
+);
+```
+
+- Tuple-like subjects are `std::tuple`, `std::pair`, `std::array`, and any
+  type that supports structured bindings through `std::tuple_size` and
+  `get<I>`, as a member or found by argument-dependent lookup.
+- `ptn::tup` takes one subpattern per element; a different count, or a
+  subject that is not tuple-like, is a compile error. Use
+  [`has<...>(p...)`](#has-subpatterns) for the members of a struct.
+- Subpatterns nest: `ptn::tup(ptn::is<int>(ptn::bnd), ptn::some(ptn::bnd))`.
+- A case whose subpatterns bind nothing passes its handler the subject.
+- For an owned subject (`match(std::move(t))`), `ptn::bnd` passes each
+  element as an rvalue, so a handler can take a move-only element by value.
+  A subpattern or guard that fails consumes nothing.
+- `ptn::tup` matches every value, and so completes a match as its last case,
+  when each of its subpatterns does, such as `ptn::tup(ptn::_, ptn::bnd)`.
+  Coverage across several cases, such as `tup(0, _)` with `tup(_, 0)`, is
+  not analysed yet.
+
+This form is experimental in v0.10. Matching several subjects at once,
+`match(a, b, ...)`, follows.
+
+---
+
 ## Predicate Pattern {#predicate-pattern}
 
 ### `pred(f)` {#pred}
@@ -1017,6 +1068,7 @@ below:
 - `ptn::has` (structured-binding member names deprecated)
 - `ptn::is`, `ptn::alt`
 - `ptn::some`, `ptn::none`
+- `ptn::tup` (experimental)
 - `ptn::pred`
 - `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)

@@ -192,6 +192,9 @@ handlers, such as `ptn::some(ptn::is<Circle>(ptn::has<&Circle::r>(ptn::bnd)))[pt
 
 ### Tuple patterns and multiple subjects
 
+**Implemented (experimental)** for `tup(...)`. See
+[`ptn::tup`](api.md#tup). Multiple subjects follow.
+
 `tup(...)` matches a tuple-like subject element by element, and
 `match(a, b, ...)` matches several subjects together:
 
