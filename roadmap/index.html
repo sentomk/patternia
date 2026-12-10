@@ -2463,6 +2463,8 @@ lambda:</p>
 <p>Single-binding cases continue to work with <code>_</code> in guards and expression
 handlers, such as <code>ptn::some(ptn::is&lt;Circle&gt;(ptn::has&lt;&amp;Circle::r&gt;(ptn::bnd)))[ptn::_ &gt; 0.0]</code>.</p>
 <h3 id="tuple-patterns-and-multiple-subjects">Tuple patterns and multiple subjects<a class="headerlink" href="#tuple-patterns-and-multiple-subjects" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented (experimental)</strong> for <code>tup(...)</code>. See
+<a href="../api/#tup"><code>ptn::tup</code></a>. Multiple subjects follow.</p>
 <p><code>tup(...)</code> matches a tuple-like subject element by element, and
 <code>match(a, b, ...)</code> matches several subjects together:</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>

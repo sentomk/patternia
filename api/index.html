@@ -1325,6 +1325,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tuple-matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuple matching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tuple matching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::tup(p...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#predicate-pattern" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2629,6 +2657,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tuple-matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuple matching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tuple matching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::tup(p...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#predicate-pattern" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2923,7 +2979,7 @@ subject. Coverage is checked at compile time for:</p>
 </tr>
 <tr>
 <td>any subject</td>
-<td>a last case that matches every value, such as <code>_</code>, <code>$</code> or <code>has&lt;...&gt;(_, _)</code></td>
+<td>a last case that matches every value, such as <code>_</code>, <code>$</code>, <code>has&lt;...&gt;(_, _)</code> or <code>tup(_, _)</code></td>
 </tr>
 </tbody>
 </table>
@@ -3498,6 +3554,48 @@ optional lets the selected handler move its value, including through
 <code>ptn::some(ptn::bnd)</code>. All supported pointers expose their pointee by const
 reference, including when the pointer itself is passed as an rvalue.</p>
 <hr />
+<h2 id="tuple-matching">Tuple matching<a class="headerlink" href="#tuple-matching" title="Permanent link">&para;</a></h2>
+<h3 id="tup"><code>ptn::tup(p...)</code> (experimental)<a class="headerlink" href="#tup" title="Permanent link">&para;</a></h3>
+<p><code>ptn::tup(p...)</code> matches a tuple-like subject element by element: each
+element against the subpattern at its position. A plain value is a literal,
+and <code>ptn::_</code> accepts any value.</p>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">fizzbuzz</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">pair</span><span class="p">{</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">})</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizzbuzz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="p">)</span><span class="w">    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"buzz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"number"</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete: the last case matches every pair</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>ptn::bnd</code> (or <code>$</code>) at a position binds that element. Handlers receive the
+bindings left to right; a guard on one element attaches at its slot:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="p">)</span><span class="w">                   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"no key"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">bnd</span><span class="p">[</span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">bnd</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">_</span><span class="w">                                </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"other"</span>
+<span class="p">);</span>
+</code></pre></div>
+<ul>
+<li>Tuple-like subjects are <code>std::tuple</code>, <code>std::pair</code>, <code>std::array</code>, and any
+  type that supports structured bindings through <code>std::tuple_size</code> and
+  <code>get&lt;I&gt;</code>, as a member or found by argument-dependent lookup.</li>
+<li><code>ptn::tup</code> takes one subpattern per element; a different count, or a
+  subject that is not tuple-like, is a compile error. Use
+  <a href="#has-subpatterns"><code>has&lt;...&gt;(p...)</code></a> for the members of a struct.</li>
+<li>Subpatterns nest: <code>ptn::tup(ptn::is&lt;int&gt;(ptn::bnd), ptn::some(ptn::bnd))</code>.</li>
+<li>A case whose subpatterns bind nothing passes its handler the subject.</li>
+<li>For an owned subject (<code>match(std::move(t))</code>), <code>ptn::bnd</code> passes each
+  element as an rvalue, so a handler can take a move-only element by value.
+  A subpattern or guard that fails consumes nothing.</li>
+<li><code>ptn::tup</code> matches every value, and so completes a match as its last case,
+  when each of its subpatterns does, such as <code>ptn::tup(ptn::_, ptn::bnd)</code>.
+  Coverage across several cases, such as <code>tup(0, _)</code> with <code>tup(_, 0)</code>, is
+  not analysed yet.</li>
+</ul>
+<p>This form is experimental in v0.10. Matching several subjects at once,
+<code>match(a, b, ...)</code>, follows.</p>
+<hr />
 <h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
 <h3 id="pred"><code>pred(f)</code><a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
 <p>Matches when <code>f(subject)</code> returns a value that converts to <code>true</code>. Use it for
@@ -3648,6 +3746,7 @@ below:</p>
 <li><code>ptn::has</code> (structured-binding member names deprecated)</li>
 <li><code>ptn::is</code>, <code>ptn::alt</code></li>
 <li><code>ptn::some</code>, <code>ptn::none</code></li>
+<li><code>ptn::tup</code> (experimental)</li>
 <li><code>ptn::pred</code></li>
 <li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
