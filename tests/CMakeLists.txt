@@ -40,6 +40,7 @@ set(PTN_TEST_SOURCES
   tests_narrowed_handler.cpp
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
+  tests_tup.cpp
   tests_some_none.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
@@ -243,6 +244,10 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/none_non_nullable.cpp
   compile_fail/some_non_nullable.cpp
   compile_fail/exhaustive_total_case_not_last.cpp
+  compile_fail/tup_not_tuple_like.cpp
+  compile_fail/tup_size_mismatch.cpp
+  compile_fail/tup_owned_size_mismatch.cpp
+  compile_fail/tup_partial_not_exhaustive.cpp
   compile_fail/lit_ci_deprecated.cpp
   compile_fail/rng_deprecated.cpp
   compile_fail/rng_mode_deprecated.cpp
@@ -329,6 +334,8 @@ set(PTN_CODEGEN_PROBES
   structural_guard_owned:max-instructions=45:reference=ptn_codegen_reference
   structural_subpatterns:reference=ptn_codegen_reference
   structural_subpatterns_owned:reference=ptn_codegen_reference:reference-slack=6
+  tuple_pattern:reference=ptn_codegen_reference
+  tuple_pattern_owned:reference=ptn_codegen_reference
   variant_simple_16:max-branches=3
   variant_bind_16:max-branches=3
   variant_owned_16:max-branches=3

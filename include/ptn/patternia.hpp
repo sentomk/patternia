@@ -36,6 +36,7 @@
 #include "ptn/pattern/combinator.hpp"      // any/all
 #include "ptn/pattern/type.hpp"            // is<T>, alt<I>
 #include "ptn/pattern/nullable.hpp"        // some, none
+#include "ptn/pattern/tuple.hpp"           // tup
 #include "ptn/pattern/pred.hpp"            // pred
 #include "ptn/pattern/negation.hpp"        // neg
 
@@ -72,6 +73,7 @@ namespace ptn {
   using ptn::detail::pat::is;
   using ptn::detail::pat::none;
   using ptn::detail::pat::some;
+  using ptn::detail::pat::tup;
 
   // Predicate pattern utility.
   using ptn::detail::pat::pred;
