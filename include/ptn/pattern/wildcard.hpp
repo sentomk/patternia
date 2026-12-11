@@ -32,6 +32,11 @@ namespace ptn::detail::pat {
       constexpr auto bind(const Subject &) const {
         return std::tuple<>{};
       }
+
+      // `_[cond]`: matches a value that satisfies cond, and binds
+      // nothing. Defined in wildcard_guard.hpp, after `bnd`.
+      template <typename Pred>
+      constexpr auto operator[](Pred &&pred) const;
     };
   } // namespace detail
 
