@@ -1041,6 +1041,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#wildcard-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        _[cond]
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2373,6 +2384,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#wildcard-guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        _[cond]
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3203,6 +3225,31 @@ not change.</p>
 <span class="p">);</span>
 </code></pre></div>
 <p>The wildcard does not bind values by itself.</p>
+<h3 id="wildcard-guard"><code>_[cond]</code><a class="headerlink" href="#wildcard-guard" title="Permanent link">&para;</a></h3>
+<p><code>_[cond]</code> matches a value that satisfies <code>cond</code> and binds nothing. It is to
+<code>_</code> what <code>$[cond]</code> is to <code>$</code>. <code>cond</code> is any guard: an expression over <code>_</code> or
+a callable.</p>
+<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">_</span><span class="p">[</span><span class="n">is_prime</span><span class="p">]</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"prime"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"even"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w">             </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"other"</span>
+<span class="p">);</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">half</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">_</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w">  </span><span class="c1">// receives the value</span>
+<span class="w">                         </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</code></pre></div>
+<p>Because it binds nothing, it tests a member or element without changing
+what the handler receives:</p>
+<div class="highlight"><pre><span></span><code><span class="n">pt</span><span class="p">(</span><span class="n">_</span><span class="p">[</span><span class="n">is_prime</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* the whole Point */</span><span class="w"> </span><span class="p">},</span>
+<span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">$</span><span class="p">)</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">second</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* only the second element */</span><span class="w"> </span><span class="p">},</span>
+</code></pre></div>
+<ul>
+<li>It works wherever a pattern does: top level, <code>any</code> / <code>all</code> / <code>neg</code>,
+  <code>is&lt;T&gt;(...)</code>, <code>some(...)</code>, member and element positions.</li>
+<li>It is never a fallback, and never counts as coverage, like every guard.</li>
+<li>On an owned subject the guard only reads the value, so the selected
+  handler can still take it.</li>
+</ul>
 <hr />
 <h2 id="literal-patterns">Literal Patterns<a class="headerlink" href="#literal-patterns" title="Permanent link">&para;</a></h2>
 <h3 id="litvalue"><code>lit(value)</code><a class="headerlink" href="#litvalue" title="Permanent link">&para;</a></h3>
@@ -3620,12 +3667,10 @@ conditions that no other pattern expresses.</p>
   reference or by copy. This also holds for an owned subject
   (<code>match(std::move(x))</code>): <code>pred</code> never moves from it, and a failed match
   leaves it available for later cases.</li>
-<li>Because <code>pred</code> is a pattern, it works where a guard cannot: inside <code>any</code>,
-  <code>all</code> and <code>neg</code> (<code>(even || 3)</code>, <code>!even</code>) and at nested positions.</li>
+<li><code>pred(f)</code> matches the same values as <a href="#wildcard-guard"><code>_[f]</code></a>, which also
+  binds nothing. Guards work inside <code>any</code>, <code>all</code> and <code>neg</code> and at nested
+  positions too: <code>any($[_ &gt; 0], 0)</code>, <code>!_[is_prime]</code>.</li>
 </ul>
-<p>Prefer a guard when the condition reads naturally as an expression over <code>_</code>:
-<code>$[_ % 2 == 0]</code> and <code>pred([](int v) { return v % 2 == 0; })</code> match the same
-values, but the guard is a condition on the case and the <code>pred</code> is a pattern.</p>
 <hr />
 <h2 id="pattern-combinators">Pattern Combinators<a class="headerlink" href="#pattern-combinators" title="Permanent link">&para;</a></h2>
 <h3 id="anyps"><code>any(ps...)</code><a class="headerlink" href="#anyps" title="Permanent link">&para;</a></h3>

@@ -1637,6 +1637,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#guards-that-bind-nothing-_cond" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guards that bind nothing: _[cond]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#subpatterns-on-members" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1997,6 +2008,17 @@
     <span class="md-ellipsis">
       
         Narrowed values for non-binding patterns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guards-that-bind-nothing-_cond" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guards that bind nothing: _[cond]
       
     </span>
   </a>
@@ -2415,6 +2437,12 @@ directly without wrapping the pattern in <code>$(...)</code>:</p>
 <p>A combinator such as <code>any(is&lt;A&gt;, is&lt;B&gt;)</code> passes the subject itself, not
 <code>A</code> or <code>B</code>, because C++ has no <code>A | B</code> type to narrow to. <code>$</code> / <code>ptn::bnd</code>
 now has one job: selecting parts of a value to bind.</p>
+<h3 id="guards-that-bind-nothing-_cond">Guards that bind nothing: <code>_[cond]</code><a class="headerlink" href="#guards-that-bind-nothing-_cond" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented.</strong> See <a href="../api/#wildcard-guard"><code>_[cond]</code></a>.</p>
+<p><code>_[cond]</code> matches a value that satisfies <code>cond</code> and binds nothing, as
+<code>$[cond]</code> does with a binding. It tests a member or element without
+changing what the handler receives: <code>pt(_[is_prime], 0)</code>. <code>pred(f)</code>
+says the same as <code>_[f]</code> and is to be deprecated (#163).</p>
 <h3 id="subpatterns-on-members">Subpatterns on members<a class="headerlink" href="#subpatterns-on-members" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented (experimental).</strong> See
 <a href="../api/#has-subpatterns"><code>has&lt;...&gt;(p...)</code></a>.</p>
