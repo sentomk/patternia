@@ -41,6 +41,7 @@ set(PTN_TEST_SOURCES
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
   tests_tup.cpp
+  tests_wildcard_guard.cpp
   tests_some_none.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
@@ -248,6 +249,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/tup_size_mismatch.cpp
   compile_fail/tup_owned_size_mismatch.cpp
   compile_fail/tup_partial_not_exhaustive.cpp
+  compile_fail/wildcard_guard_not_fallback.cpp
+  compile_fail/wildcard_guard_not_coverage.cpp
   compile_fail/lit_ci_deprecated.cpp
   compile_fail/rng_deprecated.cpp
   compile_fail/rng_mode_deprecated.cpp

@@ -130,6 +130,15 @@ A combinator such as `any(is<A>, is<B>)` passes the subject itself, not
 `A` or `B`, because C++ has no `A | B` type to narrow to. `$` / `ptn::bnd`
 now has one job: selecting parts of a value to bind.
 
+### Guards that bind nothing: `_[cond]`
+
+**Implemented.** See [`_[cond]`](api.md#wildcard-guard).
+
+`_[cond]` matches a value that satisfies `cond` and binds nothing, as
+`$[cond]` does with a binding. It tests a member or element without
+changing what the handler receives: `pt(_[is_prime], 0)`. `pred(f)`
+says the same as `_[f]` and is to be deprecated (#163).
+
 ### Subpatterns on members
 
 **Implemented (experimental).** See

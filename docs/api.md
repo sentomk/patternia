@@ -394,6 +394,37 @@ match(x) | on(
 
 The wildcard does not bind values by itself.
 
+### `_[cond]` {#wildcard-guard}
+
+`_[cond]` matches a value that satisfies `cond` and binds nothing. It is to
+`_` what `$[cond]` is to `$`. `cond` is any guard: an expression over `_` or
+a callable.
+
+```cpp
+match(n) | on(
+  _[is_prime]   >> "prime",
+  _[_ % 2 == 0] >> "even",
+  _             >> "other"
+);
+
+int half = match(n) | on(_[_ % 2 == 0] >> [](int v) { return v / 2; },  // receives the value
+                         _ >> 0);
+```
+
+Because it binds nothing, it tests a member or element without changing
+what the handler receives:
+
+```cpp
+pt(_[is_prime], 0) >> [](const Point &p) { /* the whole Point */ },
+tup(_[_ > 0], $)   >> [](int second) { /* only the second element */ },
+```
+
+- It works wherever a pattern does: top level, `any` / `all` / `neg`,
+  `is<T>(...)`, `some(...)`, member and element positions.
+- It is never a fallback, and never counts as coverage, like every guard.
+- On an owned subject the guard only reads the value, so the selected
+  handler can still take it.
+
 ---
 
 ## Literal Patterns {#literal-patterns}
@@ -906,12 +937,9 @@ Properties:
   reference or by copy. This also holds for an owned subject
   (`match(std::move(x))`): `pred` never moves from it, and a failed match
   leaves it available for later cases.
-- Because `pred` is a pattern, it works where a guard cannot: inside `any`,
-  `all` and `neg` (`(even || 3)`, `!even`) and at nested positions.
-
-Prefer a guard when the condition reads naturally as an expression over `_`:
-`$[_ % 2 == 0]` and `pred([](int v) { return v % 2 == 0; })` match the same
-values, but the guard is a condition on the case and the `pred` is a pattern.
+- `pred(f)` matches the same values as [`_[f]`](#wildcard-guard), which also
+  binds nothing. Guards work inside `any`, `all` and `neg` and at nested
+  positions too: `any($[_ > 0], 0)`, `!_[is_prime]`.
 
 ---
 
