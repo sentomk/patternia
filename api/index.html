@@ -1379,7 +1379,7 @@
   <a href="#pred" class="md-nav__link">
     <span class="md-ellipsis">
       
-        pred(f)
+        pred(f) (deprecated)
       
     </span>
   </a>
@@ -2722,7 +2722,7 @@
   <a href="#pred" class="md-nav__link">
     <span class="md-ellipsis">
       
-        pred(f)
+        pred(f) (deprecated)
       
     </span>
   </a>
@@ -3017,7 +3017,7 @@ subject. Coverage is checked at compile time for:</p>
 <ul>
 <li><code>any(...)</code> and <code>||</code> cover the union of their operands.</li>
 <li>A case with a guard never counts, and neither does a subpattern that
-  can fail at run time, such as <code>lit(...)</code>, <code>pred(...)</code> or a plain value:
+  can fail at run time, such as <code>lit(...)</code>, <code>_[cond]</code> or a plain value:
   <code>is&lt;Point&gt;(has&lt;&amp;Point::x&gt;(0))</code> does not cover <code>Point</code>.</li>
 <li>An incomplete list does not compile. The diagnostic names what is
   missing as template arguments of <code>ptn::exhaustiveness::missing_case</code>,
@@ -3273,7 +3273,7 @@ consider static dispatch.</p>
 <p>Deprecated in v0.10, removed in v1.0. Using it warns at compile time.</p>
 <p>Runtime ASCII case-insensitive string match. It folds only <code>A</code>-<code>Z</code>, which
 is rarely the comparison a program needs for text, so the comparison is left
-to the caller. Use <a href="#pred"><code>pred(f)</code></a> with your own comparison instead:</p>
+to the caller. Use a guard with your own comparison instead:</p>
 <div class="highlight"><pre><span></span><code><span class="c1">// Before</span>
 <span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">  </span><span class="n">lit_ci</span><span class="p">(</span><span class="s">"hello"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
@@ -3290,7 +3290,7 @@ to the caller. Use <a href="#pred"><code>pred(f)</code></a> with your own compar
 <span class="p">}</span>
 
 <span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">pred</span><span class="p">([](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">iequals</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="s">"hello"</span><span class="p">);</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="p">[([](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">iequals</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="s">"hello"</span><span class="p">);</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
 <span class="p">);</span>
 </code></pre></div>
@@ -3644,9 +3644,42 @@ bindings left to right; a guard on one element attaches at its slot:</p>
 <code>match(a, b, ...)</code>, follows.</p>
 <hr />
 <h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
-<h3 id="pred"><code>pred(f)</code><a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
-<p>Matches when <code>f(subject)</code> returns a value that converts to <code>true</code>. Use it for
-conditions that no other pattern expresses.</p>
+<h3 id="pred"><code>pred(f)</code> (deprecated)<a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
+<p>Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+<a href="#wildcard-guard"><code>_[f]</code></a> matches the same values and also binds nothing:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pred(is_even)</code></td>
+<td><code>_[is_even]</code></td>
+</tr>
+<tr>
+<td><code>pred([](int v) { return v &gt; 0; })</code></td>
+<td><code>_[_ &gt; 0]</code> or <code>_[([](int v) { return v &gt; 0; })]</code></td>
+</tr>
+<tr>
+<td><code>pt(pred(is_prime), 0)</code></td>
+<td><code>pt(_[is_prime], 0)</code></td>
+</tr>
+<tr>
+<td><code>any(pred(f), 0)</code>, <code>!pred(f)</code></td>
+<td><code>any(_[f], 0)</code>, <code>!_[f]</code></td>
+</tr>
+<tr>
+<td><code>$(pred(f))</code></td>
+<td><code>$[f]</code></td>
+</tr>
+</tbody>
+</table>
+<p>A lambda inside <code>_[...]</code> needs its own parentheses, since C++ reads <code>[[</code> as
+the start of an attribute.</p>
+<p>Matches when <code>f(subject)</code> returns a value that converts to <code>true</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">even</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="p">([](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
 
 <span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
@@ -3792,7 +3825,7 @@ below:</p>
 <li><code>ptn::is</code>, <code>ptn::alt</code></li>
 <li><code>ptn::some</code>, <code>ptn::none</code></li>
 <li><code>ptn::tup</code> (experimental)</li>
-<li><code>ptn::pred</code></li>
+<li><code>ptn::pred</code> (deprecated)</li>
 <li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>

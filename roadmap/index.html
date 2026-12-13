@@ -2442,7 +2442,7 @@ now has one job: selecting parts of a value to bind.</p>
 <p><code>_[cond]</code> matches a value that satisfies <code>cond</code> and binds nothing, as
 <code>$[cond]</code> does with a binding. It tests a member or element without
 changing what the handler receives: <code>pt(_[is_prime], 0)</code>. <code>pred(f)</code>
-says the same as <code>_[f]</code> and is to be deprecated (#163).</p>
+says the same as <code>_[f]</code> and is deprecated (#163).</p>
 <h3 id="subpatterns-on-members">Subpatterns on members<a class="headerlink" href="#subpatterns-on-members" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented (experimental).</strong> See
 <a href="../api/#has-subpatterns"><code>has&lt;...&gt;(p...)</code></a>.</p>
@@ -2712,7 +2712,7 @@ hidden by <code>_</code>, and that guards do not create false coverage proofs.</
   <code>(is&lt;Square&gt; || is&lt;Triangle&gt;)</code> covers both alternatives.</li>
 </ul>
 <p>Cases with a guard, and patterns whose result is only known at run
-time, such as <code>lit(...)</code>, <code>pred(...)</code> and plain values in subpatterns
+time, such as <code>lit(...)</code>, <code>_[cond]</code> and plain values in subpatterns
 (like <code>has&lt;&amp;Point::x&gt;(0)</code> or <code>Coin::Penny &gt;&gt; 1</code>), never count as
 coverage. When a match is not exhaustive and contains a runtime literal
 that would have closed the gap, the diagnostic suggests <code>val&lt;...&gt;</code>.</p>
@@ -2764,8 +2764,11 @@ flag-style enumerations with <code>_</code>.</p>
   static intervals that participate in exhaustiveness.</li>
 <li><code>lit_ci(value)</code> is deprecated in v0.10 and scheduled for removal
   before v1.0. Its ASCII-only case folding is a domain choice;
-  <code>pred(f)</code> with a comparison the caller writes expresses it and any
-  other folding rule.</li>
+  a guard such as <code>_[f]</code> with a comparison the caller writes
+  expresses it and any other folding rule.</li>
+<li><code>pred(f)</code> is deprecated in v0.10 and scheduled for removal before
+  v1.0. <code>_[f]</code> matches the same values, binds nothing, and uses the
+  guard syntax (#163).</li>
 <li>Member names through a tuple-like <code>has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
   and <code>PTN_BIND</code> warn in v0.10 and will be removed in v1.0. A
   structured binding picks its member by position. Writing
@@ -2837,7 +2840,7 @@ whose single subpattern continues to match the whole alternative.</p>
 <li>API freeze, with a migration guide from 0.x.</li>
 <li>Removal of <code>rng(lo, hi, mode)</code> and its mode tags (deprecated in
   v0.10).</li>
-<li>Removal of <code>lit_ci</code> (deprecated in v0.10).</li>
+<li>Removal of <code>lit_ci</code> and <code>pred</code> (deprecated in v0.10).</li>
 <li>Removal of <code>PTN_BIND</code> and of member names through a tuple-like
   <code>has&lt;...&gt;</code> (deprecated in v0.10).</li>
 <li>Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
@@ -2932,7 +2935,7 @@ concrete use case first.</p>
   <code>alt&lt;I&gt;</code>, <code>val&lt;V&gt;</code>), not function templates that return
   default-constructed objects.</li>
 <li>Function forms are reserved for patterns that take runtime arguments
-  or subpatterns (<code>lit(value)</code>, <code>pred(f)</code>, <code>is&lt;T&gt;(p)</code>).</li>
+  or subpatterns (<code>lit(value)</code>, <code>tup(p...)</code>, <code>is&lt;T&gt;(p)</code>).</li>
 <li>Names are short, lowercase, and read naturally in the DSL.</li>
 <li>No new macros. <code>PTN_ON</code> is the only macro meant to stay.</li>
 <li>C++17 is the baseline. Newer language features are optional
@@ -2964,7 +2967,7 @@ they are not re-proposed without new motivation.</p>
   comparison instead (e.g. <code>!(x &lt; y)</code> becomes <code>y &lt;= x</code>).</li>
 <li><strong>Member-call placeholders</strong> (<code>_.size() &gt; 3</code>): not expressible —
   C++ has no <code>operator.</code> overloading, so <code>.size()</code> cannot become an
-  expression node. Use <code>pred</code> with a lambda.</li>
+  expression node. Use a guard with a lambda, <code>_[f]</code>.</li>
 <li><strong>Chained comparisons</strong> (<code>1 &lt;= _ &lt;= 10</code>): breaks predicate
   semantics and produces unreadable diagnostics. Use a guard
   expression such as <code>_ &gt;= 1 &amp;&amp; _ &lt;= 10</code>, or <code>range&lt;L, H&gt;</code> for static

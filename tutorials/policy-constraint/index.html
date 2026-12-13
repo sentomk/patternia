@@ -1723,7 +1723,7 @@ Patternia turns those rules into an ordered case list.</p>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">req</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">    </span><span class="n">request</span><span class="p">(</span><span class="n">Role</span><span class="o">::</span><span class="n">Admin</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w">                        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
 <span class="w">    </span><span class="n">request</span><span class="p">(</span><span class="n">Role</span><span class="o">::</span><span class="n">User</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="nb">true</span><span class="p">)</span><span class="w">              </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
-<span class="w">    </span><span class="n">request</span><span class="p">(</span><span class="n">Role</span><span class="o">::</span><span class="n">Guest</span><span class="p">,</span><span class="w"> </span><span class="n">pred</span><span class="p">(</span><span class="n">is_public_resource</span><span class="p">),</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
+<span class="w">    </span><span class="n">request</span><span class="p">(</span><span class="n">Role</span><span class="o">::</span><span class="n">Guest</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">[</span><span class="n">is_public_resource</span><span class="p">],</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
 <span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
@@ -1736,7 +1736,7 @@ Patternia turns those rules into an ordered case list.</p>
 <li>the handler states the outcome</li>
 </ul>
 <p>That keeps policy code readable even when ordering matters.</p>
-<p>The guest rule checks only the resource id with <code>pred(is_public_resource)</code>.</p>
+<p>The guest rule checks only the resource id with <code>_[is_public_resource]</code>.</p>
 
 
 
