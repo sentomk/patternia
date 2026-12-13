@@ -110,17 +110,19 @@ namespace {
   }
 } // namespace
 
+// Named so that the case types below can be formed in decltype,
+// which cannot contain a lambda expression before C++20.
+constexpr auto negative = [](int value) { return value < 0; };
+constexpr auto positive = [](int value) { return value > 0; };
+
 TEST(DispatchMetadata, ResidualSlicesRetainAllCandidateCases) {
-  using V    = std::variant<int, std::string, double, bool>;
-  auto cases = std::make_tuple(
-      is<int>(0) >> 1,
-      is<int>(_[([](int value) { return value < 0; })]) >> 2,
-      is<std::string> >> 3,
-      is<int>(_[([](int value) { return value > 0; })]) >> 4);
+  using V     = std::variant<int, std::string, double, bool>;
+  using cases = decltype(std::make_tuple(is<int>(0) >> 1,
+                                         is<int>(_[negative]) >> 2,
+                                         is<std::string> >> 3,
+                                         is<int>(_[positive]) >> 4));
   expect_residual_slices(
-      dispatch::make_typed_variant_case_bucket_table<V,
-                                                     decltype(cases),
-                                                     4>(
+      dispatch::make_typed_variant_case_bucket_table<V, cases, 4>(
           std::make_index_sequence<4>{}));
 }
 
@@ -246,13 +248,11 @@ TEST(DispatchMetadata, StaticLiteralSummaryAtRunTime) {
 }
 
 TEST(DispatchMetadata, VariantCaseRangeAtRunTime) {
-  using V        = std::variant<int, std::string, double, bool>;
-  auto all_cases = std::make_tuple(
-      is<int>(0) >> 1,
-      is<int>(_[([](int value) { return value < 0; })]) >> 2,
-      is<std::string> >> 3,
-      is<int>(_[([](int value) { return value > 0; })]) >> 4);
-  using cases     = decltype(all_cases);
+  using V         = std::variant<int, std::string, double, bool>;
+  using cases     = decltype(std::make_tuple(is<int>(0) >> 1,
+                                         is<int>(_[negative]) >> 2,
+                                         is<std::string> >> 3,
+                                         is<int>(_[positive]) >> 4));
   const auto ints = case_range_at_run_time<V, cases, 0>(
       std::make_index_sequence<4>{});
   EXPECT_EQ(ints.begin, 0u);
