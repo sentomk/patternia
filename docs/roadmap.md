@@ -137,7 +137,7 @@ now has one job: selecting parts of a value to bind.
 `_[cond]` matches a value that satisfies `cond` and binds nothing, as
 `$[cond]` does with a binding. It tests a member or element without
 changing what the handler receives: `pt(_[is_prime], 0)`. `pred(f)`
-says the same as `_[f]` and is to be deprecated (#163).
+says the same as `_[f]` and is deprecated (#163).
 
 ### Subpatterns on members
 
@@ -441,7 +441,7 @@ hidden by `_`, and that guards do not create false coverage proofs.
   `(is<Square> || is<Triangle>)` covers both alternatives.
 
 Cases with a guard, and patterns whose result is only known at run
-time, such as `lit(...)`, `pred(...)` and plain values in subpatterns
+time, such as `lit(...)`, `_[cond]` and plain values in subpatterns
 (like `has<&Point::x>(0)` or `Coin::Penny >> 1`), never count as
 coverage. When a match is not exhaustive and contains a runtime literal
 that would have closed the gap, the diagnostic suggests `val<...>`.
@@ -504,8 +504,11 @@ flag-style enumerations with `_`.
   static intervals that participate in exhaustiveness.
 - `lit_ci(value)` is deprecated in v0.10 and scheduled for removal
   before v1.0. Its ASCII-only case folding is a domain choice;
-  `pred(f)` with a comparison the caller writes expresses it and any
-  other folding rule.
+  a guard such as `_[f]` with a comparison the caller writes
+  expresses it and any other folding rule.
+- `pred(f)` is deprecated in v0.10 and scheduled for removal before
+  v1.0. `_[f]` matches the same values, binds nothing, and uses the
+  guard syntax (#163).
 - Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
   and `PTN_BIND` warn in v0.10 and will be removed in v1.0. A
   structured binding picks its member by position. Writing
@@ -597,7 +600,7 @@ whose single subpattern continues to match the whole alternative.
 - API freeze, with a migration guide from 0.x.
 - Removal of `rng(lo, hi, mode)` and its mode tags (deprecated in
   v0.10).
-- Removal of `lit_ci` (deprecated in v0.10).
+- Removal of `lit_ci` and `pred` (deprecated in v0.10).
 - Removal of `PTN_BIND` and of member names through a tuple-like
   `has<...>` (deprecated in v0.10).
 - Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
@@ -670,7 +673,7 @@ Recent releases. Earlier versions are in the
   `alt<I>`, `val<V>`), not function templates that return
   default-constructed objects.
 - Function forms are reserved for patterns that take runtime arguments
-  or subpatterns (`lit(value)`, `pred(f)`, `is<T>(p)`).
+  or subpatterns (`lit(value)`, `tup(p...)`, `is<T>(p)`).
 - Names are short, lowercase, and read naturally in the DSL.
 - No new macros. `PTN_ON` is the only macro meant to stay.
 - C++17 is the baseline. Newer language features are optional
@@ -703,7 +706,7 @@ they are not re-proposed without new motivation.
   comparison instead (e.g. `!(x < y)` becomes `y <= x`).
 - **Member-call placeholders** (`_.size() > 3`): not expressible —
   C++ has no `operator.` overloading, so `.size()` cannot become an
-  expression node. Use `pred` with a lambda.
+  expression node. Use a guard with a lambda, `_[f]`.
 - **Chained comparisons** (`1 <= _ <= 10`): breaks predicate
   semantics and produces unreadable diagnostics. Use a guard
   expression such as `_ >= 1 && _ <= 10`, or `range<L, H>` for static

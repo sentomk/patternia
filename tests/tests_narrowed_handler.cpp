@@ -221,7 +221,7 @@ TEST(NarrowedHandler, TypeAndIndexWithNonBindingSubpatterns) {
       43);
   EXPECT_EQ(match(forty_two)
                 | on(
-                    alt<0>(pred([](int x) { return x > 10; })) >>
+                    alt<0>(_[([](int x) { return x > 10; })]) >>
                         [](int x) { return x * 2; },
                     _ >> 0),
             84);
@@ -252,7 +252,7 @@ TEST(NarrowedHandler, NonVariantPatternsReceiveSubject) {
             21);
   EXPECT_EQ(match(value)
                 | on(
-                    pred([](int x) { return x > 5; }) >>
+                    _[([](int x) { return x > 5; })] >>
                         [](int x) { return x - 1; },
                     _ >> 0),
             6);
@@ -263,8 +263,8 @@ TEST(NarrowedHandler, NonVariantPatternsReceiveSubject) {
       8);
   EXPECT_EQ(match(value)
                 | on(
-                    all(pred([](int x) { return x > 0; }),
-                        pred([](int x) { return x < 10; }))
+                    all(_[([](int x) { return x > 0; })],
+                        _[([](int x) { return x < 10; })])
                         >> [](int x) { return x * 2; },
                     _ >> 0),
             14);
@@ -399,9 +399,9 @@ TEST(NarrowedHandler, OwnedSubjectMovesNarrowedAlternative) {
   int    val_moved = match(std::variant<Tracked, int>(
                       std::in_place_type<Tracked>, counts, 12))
                   | on(
-                      is<Tracked>(pred([](const Tracked &t) {
+                      is<Tracked>(_[([](const Tracked &t) {
                         return t.value > 0;
-                      })) >>
+                      })]) >>
                           [](Tracked t) {
                             return std::exchange(t.value, -1);
                           },

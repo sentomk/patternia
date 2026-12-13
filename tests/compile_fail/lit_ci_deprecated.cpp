@@ -13,7 +13,7 @@
 #include <string>
 
 // EXPECT_ERROR: [Patternia.lit_ci]: deprecated in v0.10,
-// EXPECT_ERROR: removed in v1.0. Use pred with your own comparison
+// EXPECT_ERROR: removed in v1.0. Use a guard with your own
 int main() {
   std::string s = "Hello";
   return ptn::match(s)

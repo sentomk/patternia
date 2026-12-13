@@ -42,8 +42,8 @@ TEST(DispatchFallback, RuntimeLiteralsFallBackOnce) {
 
 TEST(DispatchFallback, PredicatesFallBackOnce) {
   expect_integer_fallback(std::make_tuple(
-      pred([](int value) { return value == 0; }) >> 10,
-      pred([](int value) { return value == 2; }) >> 12));
+      _[([](int value) { return value == 0; })] >> 10,
+      _[([](int value) { return value == 2; })] >> 12));
 }
 
 TEST(DispatchFallback, EmptyCasesAcceptNullaryAndSubjectFallbacks) {

@@ -155,7 +155,7 @@ double area(const Shape &s) {
 
 - `any(...)` and `||` cover the union of their operands.
 - A case with a guard never counts, and neither does a subpattern that
-  can fail at run time, such as `lit(...)`, `pred(...)` or a plain value:
+  can fail at run time, such as `lit(...)`, `_[cond]` or a plain value:
   `is<Point>(has<&Point::x>(0))` does not cover `Point`.
 - An incomplete list does not compile. The diagnostic names what is
   missing as template arguments of `ptn::exhaustiveness::missing_case`,
@@ -460,7 +460,7 @@ Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
 
 Runtime ASCII case-insensitive string match. It folds only `A`-`Z`, which
 is rarely the comparison a program needs for text, so the comparison is left
-to the caller. Use [`pred(f)`](#pred) with your own comparison instead:
+to the caller. Use a guard with your own comparison instead:
 
 ```cpp
 // Before
@@ -479,7 +479,7 @@ bool iequals(std::string_view a, std::string_view b) {
 }
 
 match(s) | on(
-  pred([](std::string_view v) { return iequals(v, "hello"); }) >> 1,
+  _[([](std::string_view v) { return iequals(v, "hello"); })] >> 1,
   _ >> 0
 );
 ```
@@ -910,10 +910,23 @@ This form is experimental in v0.10. Matching several subjects at once,
 
 ## Predicate Pattern {#predicate-pattern}
 
-### `pred(f)` {#pred}
+### `pred(f)` (deprecated) {#pred}
 
-Matches when `f(subject)` returns a value that converts to `true`. Use it for
-conditions that no other pattern expresses.
+Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+[`_[f]`](#wildcard-guard) matches the same values and also binds nothing:
+
+| Before | After |
+|---|---|
+| `pred(is_even)` | `_[is_even]` |
+| `pred([](int v) { return v > 0; })` | `_[_ > 0]` or `_[([](int v) { return v > 0; })]` |
+| `pt(pred(is_prime), 0)` | `pt(_[is_prime], 0)` |
+| `any(pred(f), 0)`, `!pred(f)` | `any(_[f], 0)`, `!_[f]` |
+| `$(pred(f))` | `$[f]` |
+
+A lambda inside `_[...]` needs its own parentheses, since C++ reads `[[` as
+the start of an attribute.
+
+Matches when `f(subject)` returns a value that converts to `true`.
 
 ```cpp
 constexpr auto even = pred([](int v) { return v % 2 == 0; });
@@ -1097,7 +1110,7 @@ below:
 - `ptn::is`, `ptn::alt`
 - `ptn::some`, `ptn::none`
 - `ptn::tup` (experimental)
-- `ptn::pred`
+- `ptn::pred` (deprecated)
 - `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)
 - `PTN_BIND` (deprecated compatibility macro)

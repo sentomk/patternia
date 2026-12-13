@@ -130,7 +130,7 @@ TEST(HasSubpatterns, SubpatternsAcceptCombinatorsAndPredicates) {
   auto classify = [](const Point &p) {
     return match(p)
            | on(pt(any(1, 2), !lit(0)) >> 1,
-                pt(pred([](int v) { return v < 0; }), _) >> 2,
+                pt(_[([](int v) { return v < 0; })], _) >> 2,
                 _ >> 0);
   };
   EXPECT_EQ(classify({1, 5}), 1);

@@ -60,6 +60,7 @@ set_source_files_properties(
   tests_named_placeholder.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
+  tests_pred_pattern.cpp
   PROPERTIES
   COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
 
@@ -252,6 +253,7 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/wildcard_guard_not_fallback.cpp
   compile_fail/wildcard_guard_not_coverage.cpp
   compile_fail/lit_ci_deprecated.cpp
+  compile_fail/pred_deprecated.cpp
   compile_fail/rng_deprecated.cpp
   compile_fail/rng_mode_deprecated.cpp
   compile_fail/ptn_bind_deprecated.cpp

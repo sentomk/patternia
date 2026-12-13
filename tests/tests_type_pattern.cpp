@@ -170,9 +170,9 @@ TEST(TypePattern, AltByIndexWithSubpattern) {
   std::variant<int, std::string> v = std::string("hi");
   // alt<I>(sub): the subpattern match()/bind() branches.
   auto r = ptn::match(v)
-           | ptn::on(ptn::alt<1>(ptn::pred([](const std::string &s) {
+           | ptn::on(ptn::alt<1>(ptn::_[([](const std::string &s) {
                        return s.size() == 2;
-                     })) >> 1,
+                     })]) >> 1,
                      ptn::_ >> 0);
   EXPECT_EQ(r, 1);
 }
