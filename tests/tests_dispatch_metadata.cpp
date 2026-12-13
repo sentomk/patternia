@@ -114,9 +114,9 @@ TEST(DispatchMetadata, ResidualSlicesRetainAllCandidateCases) {
   using V    = std::variant<int, std::string, double, bool>;
   auto cases = std::make_tuple(
       is<int>(0) >> 1,
-      is<int>(pred([](int value) { return value < 0; })) >> 2,
+      is<int>(_[([](int value) { return value < 0; })]) >> 2,
       is<std::string> >> 3,
-      is<int>(pred([](int value) { return value > 0; })) >> 4);
+      is<int>(_[([](int value) { return value > 0; })]) >> 4);
   expect_residual_slices(
       dispatch::make_typed_variant_case_bucket_table<V,
                                                      decltype(cases),
@@ -249,9 +249,9 @@ TEST(DispatchMetadata, VariantCaseRangeAtRunTime) {
   using V        = std::variant<int, std::string, double, bool>;
   auto all_cases = std::make_tuple(
       is<int>(0) >> 1,
-      is<int>(pred([](int value) { return value < 0; })) >> 2,
+      is<int>(_[([](int value) { return value < 0; })]) >> 2,
       is<std::string> >> 3,
-      is<int>(pred([](int value) { return value > 0; })) >> 4);
+      is<int>(_[([](int value) { return value > 0; })]) >> 4);
   using cases     = decltype(all_cases);
   const auto ints = case_range_at_run_time<V, cases, 0>(
       std::make_index_sequence<4>{});

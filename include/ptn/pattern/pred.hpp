@@ -66,7 +66,13 @@ namespace ptn::detail::pat {
   // The callable must be a unary function (or function object)
   // accepting the subject type and returning a value convertible to
   // bool.
+  //
+  // Deprecated in v0.10: `_[f]` matches the same values and binds
+  // nothing, with the guard syntax (#163).
   template <typename Callable>
+  [[deprecated("[Patternia.pred]: deprecated in v0.10, removed in "
+               "v1.0. Use _[f] instead, e.g. _[is_even] for "
+               "pred(is_even).")]]
   constexpr auto pred(Callable &&fn) {
     return detail::pred_pattern<std::decay_t<Callable>>(
         std::forward<Callable>(fn));

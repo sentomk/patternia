@@ -6978,13 +6978,11 @@ namespace ptn::detail::pat {
   }();
 
   // Deprecated in v0.10: ASCII-only case folding is a domain choice
-  // that `pred` lets the caller make explicitly.
+  // that a guard such as `_[f]` lets the caller make explicitly.
   template <typename V>
   [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
-               "v1.0. Use "
-               "pred with your own comparison instead, e.g. "
-               "pred([](std::string_view s) { return iequals(s, "
-               "\"hello\"); }).")]]
+               "v1.0. Use a guard with your own comparison instead, "
+               "e.g. _[is_hello] with is_hello(std::string_view).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
     core::common::static_assert_literal_store_type<store_t>();
@@ -11235,7 +11233,13 @@ namespace ptn::detail::pat {
   // The callable must be a unary function (or function object)
   // accepting the subject type and returning a value convertible to
   // bool.
+  //
+  // Deprecated in v0.10: `_[f]` matches the same values and binds
+  // nothing, with the guard syntax (#163).
   template <typename Callable>
+  [[deprecated("[Patternia.pred]: deprecated in v0.10, removed in "
+               "v1.0. Use _[f] instead, e.g. _[is_even] for "
+               "pred(is_even).")]]
   constexpr auto pred(Callable &&fn) {
     return detail::pred_pattern<std::decay_t<Callable>>(
         std::forward<Callable>(fn));

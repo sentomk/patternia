@@ -306,12 +306,12 @@ TEST(NegationPattern, NegWithPred) {
   auto is_even = [](int x) { return x % 2 == 0; };
   EXPECT_EQ(match(a)
                 | on(
-                    neg(pred(is_even)) >> [] { return 0; },
+                    neg(_[is_even]) >> [] { return 0; },
                     _ >> [] { return 1; }),
             0);
   EXPECT_EQ(match(b)
                 | on(
-                    neg(pred(is_even)) >> [] { return 0; },
+                    neg(_[is_even]) >> [] { return 0; },
                     _ >> [] { return 1; }),
             1);
 }
@@ -371,12 +371,9 @@ TEST(OperatorSugar, OrChainsLeft) {
 TEST(OperatorSugar, AndIsAll) {
   auto is_even = [](int x) { return x % 2 == 0; };
   int  a = 6, b = 2, c = 5;
-  EXPECT_EQ(match(a) | on((pred(is_even) && !lit(2)) >> 1, _ >> 0),
-            1);
-  EXPECT_EQ(match(b) | on((pred(is_even) && !lit(2)) >> 1, _ >> 0),
-            0);
-  EXPECT_EQ(match(c) | on((pred(is_even) && !lit(2)) >> 1, _ >> 0),
-            0);
+  EXPECT_EQ(match(a) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(c) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, DoubleBangIsIdentity) {
@@ -428,19 +425,19 @@ TEST(OperatorSugar, FullTruthTable) {
   };
 
   // (a || b) : both true, one true, none true
-  EXPECT_EQ(run(4, ptn::pred(pos) || ptn::pred(even)), 1);
-  EXPECT_EQ(run(-2, ptn::pred(pos) || ptn::pred(even)), 1);
-  EXPECT_EQ(run(-3, ptn::pred(pos) || ptn::pred(even)), 0);
+  EXPECT_EQ(run(4, ptn::_[pos] || ptn::_[even]), 1);
+  EXPECT_EQ(run(-2, ptn::_[pos] || ptn::_[even]), 1);
+  EXPECT_EQ(run(-3, ptn::_[pos] || ptn::_[even]), 0);
 
   // (a && b) : both true, one false, none true
-  EXPECT_EQ(run(4, ptn::pred(pos) && ptn::pred(even)), 1);
-  EXPECT_EQ(run(3, ptn::pred(pos) && ptn::pred(even)), 0);
-  EXPECT_EQ(run(-2, ptn::pred(pos) && ptn::pred(even)), 0);
+  EXPECT_EQ(run(4, ptn::_[pos] && ptn::_[even]), 1);
+  EXPECT_EQ(run(3, ptn::_[pos] && ptn::_[even]), 0);
+  EXPECT_EQ(run(-2, ptn::_[pos] && ptn::_[even]), 0);
 
   // !p combined with && / ||
-  EXPECT_EQ(run(-1, !ptn::pred(pos) && ptn::pred(even)), 0);
-  EXPECT_EQ(run(-4, !ptn::pred(pos) && ptn::pred(even)), 1);
-  EXPECT_EQ(run(0, !ptn::pred(pos) || ptn::pred(pos)), 1);
+  EXPECT_EQ(run(-1, !ptn::_[pos] && ptn::_[even]), 0);
+  EXPECT_EQ(run(-4, !ptn::_[pos] && ptn::_[even]), 1);
+  EXPECT_EQ(run(0, !ptn::_[pos] || ptn::_[pos]), 1);
 }
 
 enum class Suit : std::uint8_t {

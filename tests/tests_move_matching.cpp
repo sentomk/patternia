@@ -303,10 +303,10 @@ TEST(MoveMatching, CombinatorsObserveAndShortCircuit) {
     EXPECT_EQ(*p, 5);
     return true;
   })];
-  auto never  = pred([&](const auto &) {
+  auto never  = _[([&](const auto &) {
     ++skipped;
     return true;
-  });
+  })];
   EXPECT_EQ(match(std::make_unique<int>(5))
                 | on(
                     all(reject, never) >> -1,
@@ -325,7 +325,7 @@ TEST(MoveMatching, NegationAndAllDoNotConsumeBindings) {
                     $(all(
                         neg($[(
                             [](const auto &p) { return *p < 0; })]),
-                        pred([](const auto &p) { return *p == 8; })))
+                        _[([](const auto &p) { return *p == 8; })]))
                         >> [](std::unique_ptr<int> p) { return *p; },
                     _ >> 0);
   EXPECT_EQ(result, 8);

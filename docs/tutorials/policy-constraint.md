@@ -36,7 +36,7 @@ bool allowed(const Request &req) {
   return match(req) | on(
     request(Role::Admin, _, _)                        >> true,
     request(Role::User, $[_ >= 0], true)              >> true,
-    request(Role::Guest, pred(is_public_resource), _) >> true,
+    request(Role::Guest, _[is_public_resource], _) >> true,
     _ >> false
   );
 }
@@ -52,4 +52,4 @@ Each rule is self-contained:
 
 That keeps policy code readable even when ordering matters.
 
-The guest rule checks only the resource id with `pred(is_public_resource)`.
+The guest rule checks only the resource id with `_[is_public_resource]`.

@@ -131,7 +131,7 @@ namespace {
     return match(v)
            | on(                                  //
                (lit(1) || lit(2) || lit(3)) >> 1, //
-               (!lit(0) && pred(even)) >> 2,      //
+               (!lit(0) && _[even]) >> 2,         //
                _ >> 3);
   }
 

@@ -72,10 +72,10 @@ namespace {
   TEST(SomeNone,
        EmptySkipsNestedPredicateAndCombinatorsCoverBothStates) {
     int  calls   = 0;
-    auto counted = pred([&](int) {
+    auto counted = _[([&](int) {
       ++calls;
       return true;
-    });
+    })];
     auto cases   = on(some(counted) >> 1, any(none, some(_)) >> 2);
     EXPECT_EQ(match(std::optional<int>{}) | cases, 2);
     EXPECT_EQ(calls, 0);
