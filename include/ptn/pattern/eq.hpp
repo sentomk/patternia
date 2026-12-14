@@ -70,6 +70,15 @@ namespace ptn::detail::pat::detail {
         *this, eq_subpattern(std::forward<P>(p)));
   }
 
+#if PTN_DETAIL_CXX20_EQ
+  template <eq_constant V>
+  template <typename P>
+  constexpr auto static_text_pattern<V>::operator()(P &&p) const {
+    return eq_sub_pattern<static_text_pattern, eq_subpattern_t<P>>(
+        *this, eq_subpattern(std::forward<P>(p)));
+  }
+#endif
+
 } // namespace ptn::detail::pat::detail
 
 namespace ptn::detail::pat::base {

@@ -41,6 +41,7 @@ set(PTN_TEST_SOURCES
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
   tests_eq.cpp
+  tests_eq_cxx20.cpp
   tests_tup.cpp
   tests_unqualified.cpp
   tests_wildcard_guard.cpp
@@ -115,6 +116,17 @@ if(PTN_TEST_SINGLE_HEADER)
   )
   gtest_discover_tests(ptn_tests_single_header TEST_PREFIX "single_header.")
 endif()
+
+# eq is declared differently in C++17 and C++20 translation units, in
+# different inline namespaces, so one program may contain both.
+add_library(ptn_mixed_std_cxx17 OBJECT mixed_std/eq_cxx17.cpp)
+set_target_properties(ptn_mixed_std_cxx17 PROPERTIES CXX_STANDARD 17)
+target_link_libraries(ptn_mixed_std_cxx17 PRIVATE patternia)
+add_executable(ptn_tests_mixed_std mixed_std/main.cpp
+  $<TARGET_OBJECTS:ptn_mixed_std_cxx17>)
+set_target_properties(ptn_tests_mixed_std PROPERTIES CXX_STANDARD 20)
+target_link_libraries(ptn_tests_mixed_std PRIVATE patternia)
+add_test(NAME mixed_std.eq COMMAND ptn_tests_mixed_std)
 
 # PTN_NO_DOLLAR leaves out `$`, so the headers must compile without
 # any `$` identifier. GCC and Clang reject one under

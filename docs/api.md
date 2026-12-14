@@ -447,7 +447,7 @@ hold a subpattern. A plain value in a subpattern means equality, as in
   dispatch.
 - `ptn::eq<>(x)`: no constant; the value matches the subpattern `x`. For
   a plain value, that is equality with `x`, compared at run time, for
-  values known only then and for strings.
+  values known only then and, in C++17, for strings.
 
 ```cpp
 using namespace ptn::unqualified;
@@ -463,6 +463,30 @@ ptn::match(flag) | on(
   ptn::eq<false> >> "off"
 );
 ```
+
+In C++20, V may also be a string literal or a constant of a structural
+class type:
+
+```cpp
+ptn::match(command_name) | on(            // std::string, std::string_view or const char *
+  ptn::eq<"quit"> >> quit,
+  ptn::eq<"help"> >> help,
+  _ >> unknown
+);
+
+ptn::match(color) | on(
+  ptn::eq<Rgb{255, 0, 0}> >> "red",       // Rgb has a defaulted ==
+  _ >> "other"
+);
+```
+
+- A string constant is stored without its terminator and compared as a
+  `std::basic_string_view` of its character type, so `ptn::eq<L"hi">`
+  matches a `std::wstring` and `ptn::eq<u8"...">` a `std::u8string`.
+  Strings have no complete domain, so a match on them still needs `_`.
+- A number, enumerator or `bool` is the same pattern as in C++17.
+- C++17 and C++20 translation units declare `eq` in different inline
+  namespaces, so one program may contain both.
 
 Each position may be empty, and the rule stays the same:
 
