@@ -1084,7 +1084,7 @@
   <a href="#lit-val" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::lit(value) and ptn::val&lt;value&gt; (being removed)
+        ptn::lit(value) and ptn::val&lt;value&gt; (removed)
       
     </span>
   </a>
@@ -2444,7 +2444,7 @@
   <a href="#lit-val" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::lit(value) and ptn::val&lt;value&gt; (being removed)
+        ptn::lit(value) and ptn::val&lt;value&gt; (removed)
       
     </span>
   </a>
@@ -3299,11 +3299,10 @@ hold a subpattern. A plain value in a subpattern means equality, as in
 <li><code>ptn::eq&lt;V&gt;</code>: equal to the constant V, such as a number, an
   enumerator or <code>true</code>. V is part of the type, so the match can be
   complete on <code>bool</code> without <code>_</code>, and the engine can consider static
-  dispatch. Same pattern as <code>ptn::val&lt;V&gt;</code>.</li>
+  dispatch.</li>
 <li><code>ptn::eq&lt;&gt;(x)</code>: no constant; the value matches the subpattern <code>x</code>. For
   a plain value, that is equality with <code>x</code>, compared at run time, for
-  values known only then and for strings. Same pattern as
-  <code>ptn::lit(x)</code>.</li>
+  values known only then and for strings.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
@@ -3356,10 +3355,8 @@ after the constant matched, so a failed case moves nothing.</p>
 as one is a compile error. Every form works with the operators and
 combinators (<code>!ptn::eq&lt;0&gt;</code>, <code>ptn::eq&lt;1&gt; || ptn::eq&lt;2&gt;</code>) and as a
 subpattern (<code>ptn::is&lt;int&gt;(ptn::eq&lt;0&gt;)</code>).</p>
-<p><code>ptn::eq</code> replaces <code>ptn::val</code> and <code>ptn::lit</code> (#167). Both still work,
-and are removed before v1.0.</p>
-<h3 id="lit-val"><code>ptn::lit(value)</code> and <code>ptn::val&lt;value&gt;</code> (being removed)<a class="headerlink" href="#lit-val" title="Permanent link">&para;</a></h3>
-<p>Replaced by <a href="#eq"><code>ptn::eq</code></a> and removed before v1.0:</p>
+<h3 id="lit-val"><code>ptn::lit(value)</code> and <code>ptn::val&lt;value&gt;</code> (removed)<a class="headerlink" href="#lit-val" title="Permanent link">&para;</a></h3>
+<p>Replaced by <a href="#eq"><code>ptn::eq</code></a> and removed before v1.0 (#167):</p>
 <table>
 <thead>
 <tr>
@@ -3934,7 +3931,7 @@ below:</p>
 <li><code>ptn::on</code>, <code>ptn::on&lt;R&gt;</code></li>
 <li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
 <li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code></li>
-<li><code>ptn::lit</code>, <code>ptn::val</code> (being removed), <code>ptn::lit_ci</code> (deprecated)</li>
+<li><code>ptn::lit_ci</code> (deprecated)</li>
 <li><code>ptn::$</code>, <code>ptn::bnd</code></li>
 <li><code>ptn::_</code>, <code>ptn::rng</code> (deprecated)</li>
 <li><code>ptn::has</code> (structured-binding member names deprecated)</li>

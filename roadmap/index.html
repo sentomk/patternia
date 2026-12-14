@@ -2768,9 +2768,8 @@ combined value such as <code>Read | Write</code> is one of them, so match
 flag-style enumerations with <code>_</code>.</p>
 <h3 id="removed-in-v10">Removed in v1.0<a class="headerlink" href="#removed-in-v10" title="Permanent link">&para;</a></h3>
 <p>The API below warns as deprecated on <code>main</code> and is removed before the
-v1.0 release. <code>ptn::val&lt;V&gt;</code> and <code>ptn::lit(x)</code> are removed too, without a warning
-first, once the code base uses <code>ptn::eq&lt;V&gt;</code> and <code>ptn::eq&lt;&gt;(x)</code>
-instead (#167).</p>
+v1.0 release. <code>ptn::val&lt;V&gt;</code> and <code>ptn::lit(x)</code> were removed without a
+warning first, replaced by <code>ptn::eq&lt;V&gt;</code> and <code>ptn::eq&lt;&gt;(x)</code> (#167).</p>
 <ul>
 <li><code>ptn::rng(lo, hi, mode)</code> and its four mode tags (<code>closed</code>, <code>open</code>,
   <code>open_closed</code>, <code>closed_open</code>). Guard expressions (<code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code>)
