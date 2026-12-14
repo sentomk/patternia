@@ -40,6 +40,7 @@
 #include "ptn/pattern/pred.hpp"            // pred
 #include "ptn/pattern/negation.hpp"        // neg
 #include "ptn/pattern/wildcard_guard.hpp"  // _[cond]
+#include "ptn/pattern/eq.hpp"              // eq<V>(p), eq<>(p)
 
 namespace ptn {
   // Imports DSL operators.

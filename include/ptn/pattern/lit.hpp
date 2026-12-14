@@ -122,6 +122,16 @@ namespace ptn::detail::pat {
           : cmp(std::move(c)) {
       }
 
+      // `eq<V>()` has no subpattern and is `eq<V>` itself;
+      // `eq<V>(p)` also matches the value against p (defined in
+      // eq.hpp).
+      constexpr static_literal_pattern operator()() const {
+        return *this;
+      }
+
+      template <typename P>
+      constexpr auto operator()(P &&p) const;
+
       template <typename X>
       constexpr bool match(X const &x) const
           noexcept(noexcept(cmp(x, value))) {
@@ -165,12 +175,21 @@ namespace ptn::detail::pat {
     template <typename>
     inline constexpr bool eq_dependent_false = false;
 
-    // `eq<>`: no compile-time value. Calling it with a run-time
-    // value gives the same pattern as `lit(x)`.
+    // `eq<>`: no compile-time value, so its parentheses hold the
+    // subpattern the value must match. A value that is not a pattern
+    // is compared for equality, as anywhere a subpattern goes, and
+    // gives the same pattern as `lit(x)` (defined in eq.hpp).
     struct eq_runtime {
-      template <typename V>
-      constexpr auto operator()(V &&v) const {
-        return pat::lit(std::forward<V>(v));
+      template <typename P>
+      constexpr auto operator()(P &&p) const;
+
+      template <typename T = void>
+      constexpr auto operator()() const {
+        static_assert(
+            eq_dependent_false<T>,
+            "[Patternia.eq]: eq<>() has neither a value nor "
+            "a subpattern. Write eq<1> for a constant or "
+            "eq<>(x) for a value known at run time.");
       }
 
       // The deduced return type makes the body, and so the
@@ -204,8 +223,10 @@ namespace ptn::detail::pat {
   } // namespace detail
 
   // `eq<V>` matches a value equal to the constant V and is the same
-  // pattern as `val<V>`; `eq<>(x)` matches a value equal to x, known
-  // at run time, and is the same pattern as `lit(x)`.
+  // pattern as `val<V>`. The parentheses hold a subpattern, as for
+  // `is<T>(p)`: `eq<>(x)` matches a value equal to x, known at run
+  // time, and is the same pattern as `lit(x)`; `eq<V>(p)` requires
+  // both.
   //
   // The C++17 declaration sits in its own inline namespace so that a
   // later declaration for C++20 translation units, which also takes
