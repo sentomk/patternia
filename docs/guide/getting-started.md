@@ -20,11 +20,11 @@ Including `ptn/patternia.hpp` is enough to use the library.
 #include <ptn/patternia.hpp>
 
 int classify(int x) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
-  return match(x) | on(
-    lit(0) >> 0,
-    lit(5) >> 5,
+  return ptn::match(x) | on(
+    ptn::eq<0> >> 0,
+    ptn::eq<5> >> 5,
     _ >> -1
   );
 }
@@ -44,24 +44,24 @@ Patternia matches are expressions.
 Handlers can return values or perform side effects.
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 void log_value(int x) {
-  match(x) | on(
-    lit(1) >> [] { std::cout << "one\n"; },
-    lit(2) >> [] { std::cout << "two\n"; },
+  ptn::match(x) | on(
+    ptn::eq<1> >> [] { std::cout << "one\n"; },
+    ptn::eq<2> >> [] { std::cout << "two\n"; },
     _ >> [] { std::cout << "other\n"; }
   );
 }
 ```
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 int score(int x) {
-  return match(x) | on(
-    lit(1) >> 100,
-    lit(2) >> 200,
+  return ptn::match(x) | on(
+    ptn::eq<1> >> 100,
+    ptn::eq<2> >> 200,
     _ >> 0
   );
 }
@@ -74,10 +74,10 @@ int score(int x) {
 Use `$` or `$(...)` when the handler needs data from the match.
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 int identity(int x) {
-  return match(x) | on(
+  return ptn::match(x) | on(
     $ >> [](int v) { return v; },
     _ >> 0
   );
@@ -94,10 +94,10 @@ Use `$(...)` to bind under a subpattern.
 Attach a guard with `[]`.
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 const char *bucket(int x) {
-  return match(x) | on(
+  return ptn::match(x) | on(
     $[_ > 0 && _ < 10] >> "small",
     _ >> "other"
   );
@@ -108,24 +108,24 @@ To compare fields in a structural guard, bind each field with `$` and
 receive its value as a lambda parameter:
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 struct Point {
   int x;
   int y;
 };
 
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 
 bool on_unit_circle(const Point &p) {
-  return match(p) | on(
+  return ptn::match(p) | on(
     pt($, $)[([](int x, int y) { return x * x + y * y == 1; })] >> true,
     _ >> false
   );
 }
 
 bool on_diagonal(const Point &p) {
-  return match(p) | on(
+  return ptn::match(p) | on(
     pt($, $)[([](int x, int y) { return x == y; })] >> true,
     _ >> false
   );
@@ -136,10 +136,10 @@ bool on_diagonal(const Point &p) {
 
 ## Structural Matching
 
-Use `has<>` to describe object structure and `$(...)` to bind selected members.
+Use `ptn::has<>` to describe object structure and `$(...)` to bind selected members.
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 struct Point {
   int x;
@@ -147,8 +147,8 @@ struct Point {
 };
 
 int sum(const Point &p) {
-  return match(p) | on(
-    $(has<&Point::x, &Point::y>) >> [](int x, int y) {
+  return ptn::match(p) | on(
+    $(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
       return x + y;
     },
     _ >> 0
@@ -160,17 +160,17 @@ int sum(const Point &p) {
 
 ## Variant Matching
 
-Use `is<T>` for type-based dispatch and `alt<I>` for index-based dispatch.
+Use `ptn::is<T>` for type-based dispatch and `ptn::alt<I>` for index-based dispatch.
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 using Value = std::variant<int, std::string>;
 
 std::string describe(const Value &v) {
-  return match(v) | on(
-    is<int> >> "int",
-    $(is<std::string>) >> [](const std::string &s) {
+  return ptn::match(v) | on(
+    ptn::is<int> >> "int",
+    $(ptn::is<std::string>) >> [](const std::string &s) {
       return "str:" + s;
     },
     _ >> [] { return std::string("other"); }
@@ -185,12 +185,12 @@ std::string describe(const Value &v) {
 If the same case pack is reused on a hot path, cache it:
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 int classify_fast(int x) {
-  return match(x) | PTN_ON(
-    val<1> >> 1,
-    val<2> >> 2,
+  return ptn::match(x) | PTN_ON(
+    ptn::eq<1> >> 1,
+    ptn::eq<2> >> 2,
     _ >> 0
   );
 }
@@ -199,13 +199,13 @@ int classify_fast(int x) {
 Or:
 
 ```cpp
-using namespace ptn;
+using namespace ptn::unqualified;
 
 int classify_fast(int x) {
-  return match(x) | static_on([] {
+  return ptn::match(x) | ptn::static_on([] {
     return on(
-      val<1> >> 1,
-      val<2> >> 2,
+      ptn::eq<1> >> 1,
+      ptn::eq<2> >> 2,
       _ >> 0
     );
   });
