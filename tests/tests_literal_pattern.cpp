@@ -16,10 +16,9 @@ using namespace ptn;
 namespace {
   template <std::size_t... I>
   auto sparse_dense_cases(std::index_sequence<I...>) {
-    return on(
-        (val<static_cast<int>(I * 4) - 256> >> static_cast<int>(
-             I + 1))...,
-        _ >> -1);
+    return on((eq<static_cast<int>(I * 4) - 256> >> static_cast<int>(
+                   I + 1))...,
+              _ >> -1);
   }
 
   int literal_handler() {
@@ -47,8 +46,8 @@ TEST(LiteralPattern, DenseDispatchCoversFullSpanAndGaps) {
 }
 
 TEST(LiteralPattern, ExplicitLiteralSupportsBuiltinHandlers) {
-  auto values    = on(lit(0) >> 1, _ >> (1 << 2));
-  auto functions = on(lit(0) >> &literal_handler, _ >> 0);
+  auto values    = on(eq<>(0) >> 1, _ >> (1 << 2));
+  auto functions = on(eq<>(0) >> &literal_handler, _ >> 0);
   int  zero      = 0;
   int  other     = 1;
   EXPECT_EQ(match(zero) | values, 1);
@@ -57,59 +56,57 @@ TEST(LiteralPattern, ExplicitLiteralSupportsBuiltinHandlers) {
   EXPECT_EQ(match(other) | functions, 0);
 }
 
-TEST(LiteralPattern, LitMatchesExpectedValue) {
+TEST(LiteralPattern, RuntimeEqMatchesExpectedValue) {
   int x      = 5;
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(5) >> 42, ptn::_ >> -1);
+               | ptn::on(ptn::eq<>(5) >> 42, ptn::_ >> -1);
 
   EXPECT_EQ(result, 42);
 }
 
-TEST(LiteralPattern, LitOtherwiseFallback) {
+TEST(LiteralPattern, RuntimeEqOtherwiseFallback) {
   int x      = 3;
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(5) >> 42, ptn::_ >> -1);
+               | ptn::on(ptn::eq<>(5) >> 42, ptn::_ >> -1);
 
   EXPECT_EQ(result, -1);
 }
 
-TEST(LiteralPattern, LitMatchesStringLiteral) {
+TEST(LiteralPattern, RuntimeEqMatchesStringLiteral) {
   std::string s      = "hello";
   int         result = ptn::match(s)
-               | ptn::on(ptn::lit("hello") >> 1, ptn::_ >> 0);
+               | ptn::on(ptn::eq<>("hello") >> 1, ptn::_ >> 0);
 
   EXPECT_EQ(result, 1);
 }
 
-TEST(LiteralPattern, LitStringOtherwiseFallback) {
+TEST(LiteralPattern, RuntimeEqStringOtherwiseFallback) {
   std::string s      = "world";
   int         result = ptn::match(s)
-               | ptn::on(ptn::lit("hello") >> 1, ptn::_ >> 0);
+               | ptn::on(ptn::eq<>("hello") >> 1, ptn::_ >> 0);
 
   EXPECT_EQ(result, 0);
 }
 
-TEST(LiteralPattern, LitMatchesCompileTimeValue) {
+TEST(LiteralPattern, EqMatchesCompileTimeValue) {
   int x      = 5;
   int result = ptn::match(x)
-               | ptn::on(ptn::val<5> >> 42, ptn::_ >> -1);
+               | ptn::on(ptn::eq<5> >> 42, ptn::_ >> -1);
 
   EXPECT_EQ(result, 42);
 }
 
-TEST(LiteralPattern, LitCompileTimeOtherwiseFallback) {
+TEST(LiteralPattern, EqCompileTimeOtherwiseFallback) {
   int x      = 3;
   int result = ptn::match(x)
-               | ptn::on(ptn::val<5> >> 42, ptn::_ >> -1);
+               | ptn::on(ptn::eq<5> >> 42, ptn::_ >> -1);
 
   EXPECT_EQ(result, -1);
 }
 
-TEST(LiteralPattern, LitSelectsSparseDenseCases) {
-  auto cases = on(ptn::val<1> >> 1,
-                  ptn::val<2> >> 2,
-                  ptn::val<10> >> 10,
-                  _ >> 0);
+TEST(LiteralPattern, EqSelectsSparseDenseCases) {
+  auto cases = on(
+      ptn::eq<1> >> 1, ptn::eq<2> >> 2, ptn::eq<10> >> 10, _ >> 0);
 
   int one   = 1;
   int two   = 2;
@@ -122,25 +119,25 @@ TEST(LiteralPattern, LitSelectsSparseDenseCases) {
   EXPECT_EQ(ptn::match(other) | cases, 0);
 }
 
-TEST(LiteralPattern, LitInlineOnSelectsDenseCases) {
+TEST(LiteralPattern, EqInlineOnSelectsDenseCases) {
   int one   = 1;
   int ten   = 10;
   int other = 7;
 
   int one_result = ptn::match(one)
-                   | on(ptn::val<1> >> 1,
-                        ptn::val<2> >> 2,
-                        ptn::val<10> >> 10,
+                   | on(ptn::eq<1> >> 1,
+                        ptn::eq<2> >> 2,
+                        ptn::eq<10> >> 10,
                         _ >> 0);
   int ten_result = ptn::match(ten)
-                   | on(ptn::val<1> >> 1,
-                        ptn::val<2> >> 2,
-                        ptn::val<10> >> 10,
+                   | on(ptn::eq<1> >> 1,
+                        ptn::eq<2> >> 2,
+                        ptn::eq<10> >> 10,
                         _ >> 0);
   int other_result = ptn::match(other)
-                     | on(ptn::val<1> >> 1,
-                          ptn::val<2> >> 2,
-                          ptn::val<10> >> 10,
+                     | on(ptn::eq<1> >> 1,
+                          ptn::eq<2> >> 2,
+                          ptn::eq<10> >> 10,
                           _ >> 0);
 
   EXPECT_EQ(one_result, 1);
@@ -148,27 +145,27 @@ TEST(LiteralPattern, LitInlineOnSelectsDenseCases) {
   EXPECT_EQ(other_result, 0);
 }
 
-TEST(LiteralPattern, LitStaticOnFactorySelectsDenseCases) {
+TEST(LiteralPattern, EqStaticOnFactorySelectsDenseCases) {
   int one   = 1;
   int ten   = 10;
   int other = 7;
 
   int one_result   = ptn::match(one) | ptn::static_on([] {
-                     return on(ptn::val<1> >> 1,
-                               ptn::val<2> >> 2,
-                               ptn::val<10> >> 10,
+                     return on(ptn::eq<1> >> 1,
+                               ptn::eq<2> >> 2,
+                               ptn::eq<10> >> 10,
                                _ >> 0);
                    });
   int ten_result   = ptn::match(ten) | ptn::static_on([] {
-                     return on(ptn::val<1> >> 1,
-                               ptn::val<2> >> 2,
-                               ptn::val<10> >> 10,
+                     return on(ptn::eq<1> >> 1,
+                               ptn::eq<2> >> 2,
+                               ptn::eq<10> >> 10,
                                _ >> 0);
                    });
   int other_result = ptn::match(other) | ptn::static_on([] {
-                       return on(ptn::val<1> >> 1,
-                                 ptn::val<2> >> 2,
-                                 ptn::val<10> >> 10,
+                       return on(ptn::eq<1> >> 1,
+                                 ptn::eq<2> >> 2,
+                                 ptn::eq<10> >> 10,
                                  _ >> 0);
                      });
 
@@ -177,25 +174,25 @@ TEST(LiteralPattern, LitStaticOnFactorySelectsDenseCases) {
   EXPECT_EQ(other_result, 0);
 }
 
-TEST(LiteralPattern, LitPtnOnMacroSelectsDenseCases) {
+TEST(LiteralPattern, EqPtnOnMacroSelectsDenseCases) {
   int one   = 1;
   int ten   = 10;
   int other = 7;
 
   int one_result = ptn::match(one)
-                   | PTN_ON(ptn::val<1> >> 1,
-                            ptn::val<2> >> 2,
-                            ptn::val<10> >> 10,
+                   | PTN_ON(ptn::eq<1> >> 1,
+                            ptn::eq<2> >> 2,
+                            ptn::eq<10> >> 10,
                             _ >> 0);
   int ten_result = ptn::match(ten)
-                   | PTN_ON(ptn::val<1> >> 1,
-                            ptn::val<2> >> 2,
-                            ptn::val<10> >> 10,
+                   | PTN_ON(ptn::eq<1> >> 1,
+                            ptn::eq<2> >> 2,
+                            ptn::eq<10> >> 10,
                             _ >> 0);
   int other_result = ptn::match(other)
-                     | PTN_ON(ptn::val<1> >> 1,
-                              ptn::val<2> >> 2,
-                              ptn::val<10> >> 10,
+                     | PTN_ON(ptn::eq<1> >> 1,
+                              ptn::eq<2> >> 2,
+                              ptn::eq<10> >> 10,
                               _ >> 0);
 
   EXPECT_EQ(one_result, 1);
@@ -215,30 +212,30 @@ namespace {
   // matches must still be usable in constant expressions.
   constexpr int dense_literals(int x) {
     return match(x)
-           | on(val<1> >> 10, val<2> >> 20, val<3> >> 30, _ >> 0);
+           | on(eq<1> >> 10, eq<2> >> 20, eq<3> >> 30, _ >> 0);
   }
 
   constexpr int sparse_literals(int x) {
     return match(x)
-           | on(val<-5> >> 1, val<0> >> 2, val<7> >> 3, _ >> 0);
+           | on(eq<-5> >> 1, eq<0> >> 2, eq<7> >> 3, _ >> 0);
   }
 
   constexpr int owned_literals(int x) {
     return match(static_cast<int &&>(x))
-           | on(val<1> >> 10, val<2> >> 20, _ >> -1);
+           | on(eq<1> >> 10, eq<2> >> 20, _ >> -1);
   }
 
   constexpr int enum_literals(Op op) {
     return match(op)
-           | on(val<Op::Add> >> 1,
-                val<Op::Sub> >> 2,
-                val<Op::Mul> >> 3,
-                val<Op::Div> >> 4,
+           | on(eq<Op::Add> >> 1,
+                eq<Op::Sub> >> 2,
+                eq<Op::Mul> >> 3,
+                eq<Op::Div> >> 4,
                 _ >> 0);
   }
 
   constexpr bool flip(bool b) {
-    return match(b) | on(val<true> >> false, val<false> >> true);
+    return match(b) | on(eq<true> >> false, eq<false> >> true);
   }
 } // namespace
 
@@ -256,10 +253,10 @@ TEST(LiteralPattern, StaticLiteralMatchesAreConstantExpressions) {
 
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
     || __cplusplus >= 202002L
-TEST(LiteralPattern, ValSupportsFloatingPointInCpp20) {
+TEST(LiteralPattern, EqSupportsFloatingPointInCpp20) {
   double x   = 3.25;
   int    hit = ptn::match(x)
-            | ptn::on(ptn::val<3.25> >> 7, ptn::_ >> -1);
+            | ptn::on(ptn::eq<3.25> >> 7, ptn::_ >> -1);
 
   EXPECT_EQ(hit, 7);
 }
@@ -269,7 +266,7 @@ TEST(LiteralPattern,
      DenseIndexTableKeepsFirstDuplicateAndEmptySlots) {
   namespace detail = ptn::detail::core::common::detail;
   using cases      = decltype(on(
-      val<-2> >> 10, val<2> >> 20, val<-2> >> 30, _ >> -1));
+      eq<-2> >> 10, eq<2> >> 20, eq<-2> >> 30, _ >> -1));
   using plan       = detail::dispatch_plan<int, cases::tuple_type>;
   using metadata   = plan::metadata_t;
   static_assert(plan::kind
@@ -305,13 +302,13 @@ TEST(LiteralPattern,
             table);
 }
 
-TEST(LiteralPattern, LitChainSelectsFirstMatchingCase) {
+TEST(LiteralPattern, RuntimeEqChainSelectsFirstMatchingCase) {
   namespace detail = ptn::detail::core::common::detail;
   const int three  = 3;
-  auto      cases  = on(lit(1) >> 10,
-                  lit(three) >> 20,
-                  lit(3) >> 30,
-                  lit(1) >> 40,
+  auto      cases  = on(eq<>(1) >> 10,
+                  eq<>(three) >> 20,
+                  eq<>(3) >> 30,
+                  eq<>(1) >> 40,
                   _ >> -1);
   using plan       = detail::dispatch_plan<int,
                                            decltype(cases)::tuple_type>;
@@ -332,14 +329,14 @@ TEST(LiteralPattern, LitChainSelectsFirstMatchingCase) {
   EXPECT_EQ(match(4) | cases, -1);
 }
 
-TEST(LiteralPattern, LitChainRunsOnlyTheSelectedHandler) {
+TEST(LiteralPattern, RuntimeEqChainRunsOnlyTheSelectedHandler) {
   int  calls[4] = {};
   int  fallback = 0;
   auto cases    = on(
-      lit(5) >> [&] { return ++calls[0]; },
-      lit(6) >> [&] { return ++calls[1]; },
-      lit(5) >> [&] { return ++calls[2]; },
-      lit(7) >> [&] { return ++calls[3]; },
+      eq<>(5) >> [&] { return ++calls[0]; },
+      eq<>(6) >> [&] { return ++calls[1]; },
+      eq<>(5) >> [&] { return ++calls[2]; },
+      eq<>(7) >> [&] { return ++calls[3]; },
       _ >> [&] { return -(++fallback); });
 
   for (int value : {5, 6, 7, 8, 5}) {
@@ -352,14 +349,14 @@ TEST(LiteralPattern, LitChainRunsOnlyTheSelectedHandler) {
   EXPECT_EQ(fallback, 1);
 }
 
-TEST(LiteralPattern, LitChainWithOnlyAFallback) {
+TEST(LiteralPattern, RuntimeEqChainWithOnlyAFallback) {
   int value = 9;
   EXPECT_EQ(match(value) | on(_ >> 1), 1);
   EXPECT_EQ(match(9) | on(_ >> 2), 2);
 }
 
 TEST(LiteralPattern, CasePackIsTupleLike) {
-  using pack = decltype(on(lit(1) >> 1, _ >> 2))::tuple_type;
+  using pack = decltype(on(eq<>(1) >> 1, _ >> 2))::tuple_type;
   static_assert(std::tuple_size_v<pack> == 2);
   static_assert(std::tuple_size_v<const pack> == 2);
   static_assert(std::is_same_v<std::tuple_element_t<1, pack>,
@@ -372,8 +369,8 @@ TEST(LiteralPattern, CasePackKeepsValueCategoryOfHandlers) {
   // stays usable. A named pack is only read.
   int  value = 2;
   auto owned = match(value)
-               | on(lit(1) >> std::string("one"),
-                    lit(2) >> std::string("two"),
+               | on(eq<>(1) >> std::string("one"),
+                    eq<>(2) >> std::string("two"),
                     _ >> std::string("other"));
   EXPECT_EQ(owned, "two");
 
@@ -381,11 +378,11 @@ TEST(LiteralPattern, CasePackKeepsValueCategoryOfHandlers) {
   EXPECT_EQ(
       match(value)
           | on(
-              lit(2) >> [p = std::move(pointer)] { return *p; },
+              eq<>(2) >> [p = std::move(pointer)] { return *p; },
               _ >> 0),
       42);
 
-  const auto named = on(lit(1) >> std::string("one"),
+  const auto named = on(eq<>(1) >> std::string("one"),
                         _ >> std::string("other"));
   EXPECT_EQ(match(value) | named, "other");
   int one = 1;
@@ -409,9 +406,9 @@ namespace {
 // offsets past the span. These cases put the span at the ends of the
 // key's range, where the subtraction wraps.
 TEST(LiteralPattern, DenseDispatchAtTheLowEndOfASignedByte) {
-  auto cases = on(val<std::int8_t(-128)> >> 1,
-                  val<std::int8_t(-127)> >> 2,
-                  val<std::int8_t(-126)> >> 3,
+  auto cases = on(eq<std::int8_t(-128)> >> 1,
+                  eq<std::int8_t(-127)> >> 2,
+                  eq<std::int8_t(-126)> >> 3,
                   _ >> 0);
   static_assert(
       is_dense_literal_plan_v<std::int8_t, decltype(cases)>);
@@ -425,8 +422,8 @@ TEST(LiteralPattern, DenseDispatchAtTheLowEndOfASignedByte) {
 }
 
 TEST(LiteralPattern, DenseDispatchAtTheHighEndOfAnUnsignedByte) {
-  auto cases = on(val<std::uint8_t(253)> >> 1,
-                  val<std::uint8_t(255)> >> 3,
+  auto cases = on(eq<std::uint8_t(253)> >> 1,
+                  eq<std::uint8_t(255)> >> 3,
                   _ >> 0);
   static_assert(
       is_dense_literal_plan_v<std::uint8_t, decltype(cases)>);
@@ -447,9 +444,9 @@ TEST(LiteralPattern, DenseDispatchAtTheEndsOfSixtyFourBitKeys) {
   constexpr u64 top = std::numeric_limits<u64>::max();
 
   auto low = on(
-      val<lo> >> 1, val<lo + 1> >> 2, val<lo + 2> >> 3, _ >> 0);
+      eq<lo> >> 1, eq<lo + 1> >> 2, eq<lo + 2> >> 3, _ >> 0);
   auto high = on(
-      val<top - 2> >> 1, val<top - 1> >> 2, val<top> >> 3, _ >> 0);
+      eq<top - 2> >> 1, eq<top - 1> >> 2, eq<top> >> 3, _ >> 0);
   static_assert(is_dense_literal_plan_v<i64, decltype(low)>);
   static_assert(is_dense_literal_plan_v<u64, decltype(high)>);
 
@@ -479,7 +476,7 @@ TEST(LiteralPattern, DenseDispatchAtTheEndsOfSixtyFourBitKeys) {
 
 TEST(LiteralPattern, DenseDispatchOnBoolKeys) {
   // bool has no std::make_unsigned; its offset uses unsigned char.
-  auto flags = on(val<false> >> 1, val<true> >> 2, _ >> 0);
+  auto flags = on(eq<false> >> 1, eq<true> >> 2, _ >> 0);
   static_assert(is_dense_literal_plan_v<bool, decltype(flags)>);
   bool no  = false;
   bool yes = true;
@@ -516,12 +513,12 @@ namespace {
   };
 } // namespace
 
-// Issue #112: `val<e>` on a scoped enum subject takes the
+// Issue #112: `eq<e>` on a scoped enum subject takes the
 // dense-table plan, like an unscoped enum or an integer.
-TEST(LiteralPattern, ScopedEnumValUsesDensePlan) {
-  auto cases = on(val<ScopedKey::a> >> 1,
-                  val<ScopedKey::b> >> 2,
-                  val<ScopedKey::c> >> 3,
+TEST(LiteralPattern, ScopedEnumEqUsesDensePlan) {
+  auto cases = on(eq<ScopedKey::a> >> 1,
+                  eq<ScopedKey::b> >> 2,
+                  eq<ScopedKey::c> >> 3,
                   _ >> 0);
   static_assert(is_dense_literal_plan_v<ScopedKey, decltype(cases)>);
   static_assert(
@@ -534,14 +531,14 @@ TEST(LiteralPattern, ScopedEnumValUsesDensePlan) {
   const ScopedKey key = ScopedKey::c;
   EXPECT_EQ(match(key) | cases, 3);
 
-  auto plain = on(val<pa> >> 1, val<pb> >> 2, val<pc> >> 3, _ >> 0);
+  auto plain = on(eq<pa> >> 1, eq<pb> >> 2, eq<pc> >> 3, _ >> 0);
   static_assert(is_dense_literal_plan_v<PlainKey, decltype(plain)>);
 }
 
 TEST(LiteralPattern, ScopedEnumWithByteUnderlyingTypeUsesDensePlan) {
-  auto cases = on(val<ScopedByte::lo> >> 1,
-                  val<ScopedByte::mid> >> 2,
-                  val<ScopedByte::hi> >> 3,
+  auto cases = on(eq<ScopedByte::lo> >> 1,
+                  eq<ScopedByte::mid> >> 2,
+                  eq<ScopedByte::hi> >> 3,
                   _ >> 0);
   static_assert(
       is_dense_literal_plan_v<ScopedByte, decltype(cases)>);
@@ -558,9 +555,8 @@ TEST(LiteralPattern, ScopedEnumWithByteUnderlyingTypeUsesDensePlan) {
 // not compare with a scoped enum subject, so it must not reach the
 // dense plan through the underlying type.
 TEST(LiteralPattern, ScopedEnumRejectsForeignLiteralsInDensePlan) {
-  using foreign_enum = decltype(on(val<OtherScoped::a> >> 1,
-                                   _ >> 0));
-  using integer      = decltype(on(val<0> >> 1, _ >> 0));
+  using foreign_enum = decltype(on(eq<OtherScoped::a> >> 1, _ >> 0));
+  using integer      = decltype(on(eq<0> >> 1, _ >> 0));
   static_assert(
       !dispatch::is_static_literal_subject_compatible<
           ptn::detail::core::traits::case_pattern_t<

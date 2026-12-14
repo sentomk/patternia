@@ -118,12 +118,12 @@ TEST(CombinatorPattern, AnyAndAllWorkWithZeroBindHandlers) {
 
   int any_result = match(x)
                    | on(
-                       any(lit(1), lit(2)) >> [] { return 11; },
+                       any(eq<>(1), eq<>(2)) >> [] { return 11; },
                        _ >> 0);
 
   int all_result = match(x)
                    | on(
-                       all(any(lit(2), lit(3)), lit(2)) >>
+                       all(any(eq<>(2), eq<>(3)), eq<>(2)) >>
                            [] { return 22; },
                        _ >> 0);
 
@@ -133,30 +133,28 @@ TEST(CombinatorPattern, AnyAndAllWorkWithZeroBindHandlers) {
 
 TEST(CombinatorPattern, AnyWithValStaticLiterals) {
   int x      = 2;
-  int result = match(x)
-               | on(any(val<1>, val<2>, val<3>) >> 1, _ >> 0);
+  int result = match(x) | on(any(eq<1>, eq<2>, eq<3>) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 1);
 }
 
 TEST(CombinatorPattern, AnyWithValStaticLiteralsMiss) {
   int x      = 5;
-  int result = match(x)
-               | on(any(val<1>, val<2>, val<3>) >> 1, _ >> 0);
+  int result = match(x) | on(any(eq<1>, eq<2>, eq<3>) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 0);
 }
 
 TEST(CombinatorPattern, AllWithValStaticLiterals) {
   int x      = 2;
-  int result = match(x) | on(all(val<2>, val<2>) >> 1, _ >> 0);
+  int result = match(x) | on(all(eq<2>, eq<2>) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 1);
 }
 
 TEST(CombinatorPattern, AllWithValStaticLiteralsMiss) {
   int x      = 2;
-  int result = match(x) | on(all(val<1>, val<2>) >> 1, _ >> 0);
+  int result = match(x) | on(all(eq<1>, eq<2>) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 0);
 }
@@ -185,14 +183,14 @@ TEST(CombinatorPattern, AnyMatchesVariantType) {
 
 TEST(CombinatorPattern, SingleSubPatternAny) {
   int x      = 7;
-  int result = match(x) | on(any(lit(7)) >> 1, _ >> 0);
+  int result = match(x) | on(any(eq<>(7)) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 1);
 }
 
 TEST(CombinatorPattern, SingleSubPatternAll) {
   int x      = 7;
-  int result = match(x) | on(all(lit(7)) >> 1, _ >> 0);
+  int result = match(x) | on(all(eq<>(7)) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 1);
 }
@@ -200,7 +198,8 @@ TEST(CombinatorPattern, SingleSubPatternAll) {
 TEST(CombinatorPattern, NestedAnyInsideAll) {
   int x      = 4;
   int result = match(x)
-               | on(all(any(lit(1), lit(2), lit(3), lit(4)), val<4>)
+               | on(all(any(eq<>(1), eq<>(2), eq<>(3), eq<>(4)),
+                        eq<4>)
                         >> 42,
                     _ >> 0);
 
@@ -210,8 +209,7 @@ TEST(CombinatorPattern, NestedAnyInsideAll) {
 TEST(CombinatorPattern, NestedAllInsideAny) {
   int x      = 5;
   int result = match(x)
-               | on(any(all(val<5>, val<5>), all(val<6>, val<6>))
-                        >> 99,
+               | on(any(all(eq<5>, eq<5>), all(eq<6>, eq<6>)) >> 99,
                     _ >> 0);
 
   EXPECT_EQ(result, 99);
@@ -220,13 +218,13 @@ TEST(CombinatorPattern, NestedAllInsideAny) {
 TEST(CombinatorPattern, NestedAnyMissOuterAllHit) {
   int x      = 10;
   int result = match(x)
-               | on(all(any(lit(1), lit(2)), val<10>) >> 1, _ >> 0);
+               | on(all(any(eq<>(1), eq<>(2)), eq<10>) >> 1, _ >> 0);
 
   EXPECT_EQ(result, 0);
 }
 
 TEST(CombinatorPattern, AnyReusedAcrossMatches) {
-  auto pattern = any(val<1>, val<2>, val<3>);
+  auto pattern = any(eq<1>, eq<2>, eq<3>);
 
   int a = 1;
   int b = 2;
@@ -238,7 +236,7 @@ TEST(CombinatorPattern, AnyReusedAcrossMatches) {
 }
 
 TEST(CombinatorPattern, AllReusedAcrossMatches) {
-  auto pattern = all(any(val<1>, val<2>), val<2>);
+  auto pattern = all(any(eq<1>, eq<2>), eq<2>);
 
   int a = 2;
   int b = 3;
@@ -253,8 +251,7 @@ TEST(CombinatorPattern, AnyInsidePtnOnMacro) {
   int c = 5;
 
   auto run = [](int x) {
-    return match(x)
-           | PTN_ON(any(val<1>, val<2>, val<3>) >> 1, _ >> 0);
+    return match(x) | PTN_ON(any(eq<1>, eq<2>, eq<3>) >> 1, _ >> 0);
   };
 
   EXPECT_EQ(run(a), 1);
@@ -268,7 +265,7 @@ TEST(CombinatorPattern, AllInsidePtnOnMacro) {
 
   auto run = [](int x) {
     return match(x)
-           | PTN_ON(all(any(val<1>, val<2>), val<2>) >> 1, _ >> 0);
+           | PTN_ON(all(any(eq<1>, eq<2>), eq<2>) >> 1, _ >> 0);
   };
 
   EXPECT_EQ(run(a), 1);
@@ -279,16 +276,16 @@ TEST(CombinatorPattern, AllInsidePtnOnMacro) {
 
 TEST(NegationPattern, BasicNegation) {
   int a = 1, b = 2;
-  EXPECT_EQ(match(a)
-                | on(
-                    neg(val<1>) >> [] { return 0; },
-                    _ >> [] { return 1; }),
-            1);
-  EXPECT_EQ(match(b)
-                | on(
-                    neg(val<1>) >> [] { return 0; },
-                    _ >> [] { return 1; }),
-            0);
+  EXPECT_EQ(
+      match(a)
+          | on(
+              neg(eq<1>) >> [] { return 0; }, _ >> [] { return 1; }),
+      1);
+  EXPECT_EQ(
+      match(b)
+          | on(
+              neg(eq<1>) >> [] { return 0; }, _ >> [] { return 1; }),
+      0);
 }
 
 TEST(NegationPattern, NegWildcardNeverMatches) {
@@ -321,12 +318,12 @@ TEST(NegationPattern, NegNegIsIdentity) {
   // double negation: neg(neg(p)) matches iff p matches
   EXPECT_EQ(match(a)
                 | on(
-                    neg(neg(val<1>)) >> [] { return 42; },
+                    neg(neg(eq<1>)) >> [] { return 42; },
                     _ >> [] { return 0; }),
             42);
   EXPECT_EQ(match(b)
                 | on(
-                    neg(neg(val<2>)) >> [] { return 42; },
+                    neg(neg(eq<2>)) >> [] { return 42; },
                     _ >> [] { return 0; }),
             42);
 }
@@ -338,48 +335,50 @@ TEST(NegationPattern, NegNegIsIdentity) {
 
 TEST(OperatorSugar, NegationIsNeg) {
   static_assert(
-      std::is_same_v<decltype(!lit(1)), decltype(neg(lit(1)))>);
+      std::is_same_v<decltype(!eq<>(1)), decltype(neg(eq<>(1)))>);
 }
 
 TEST(OperatorSugar, BangMatchesNeg) {
   int a = 5, b = 1;
-  EXPECT_EQ(match(a) | on(!lit(1) >> 1, _ >> 0), 1);
-  EXPECT_EQ(match(b) | on(!lit(1) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(a) | on(!eq<>(1) >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on(!eq<>(1) >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, BangOnVal) {
   int a = 404, b = 200;
-  EXPECT_EQ(match(a) | on(!val<200> >> 1, _ >> 0), 1);
-  EXPECT_EQ(match(b) | on(!val<200> >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(a) | on(!eq<200> >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on(!eq<200> >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, OrIsAny) {
   int a = 2, b = 3;
   // NOTE: `>>` binds tighter than `||`, hence the parentheses.
-  EXPECT_EQ(match(a) | on((lit(1) || lit(2)) >> 1, _ >> 0), 1);
-  EXPECT_EQ(match(b) | on((lit(1) || lit(2)) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(a) | on((eq<>(1) || eq<>(2)) >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on((eq<>(1) || eq<>(2)) >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, OrChainsLeft) {
   int a = 3, b = 4;
-  EXPECT_EQ(match(a) | on((lit(1) || lit(2) || lit(3)) >> 1, _ >> 0),
-            1);
-  EXPECT_EQ(match(b) | on((lit(1) || lit(2) || lit(3)) >> 1, _ >> 0),
-            0);
+  EXPECT_EQ(
+      match(a) | on((eq<>(1) || eq<>(2) || eq<>(3)) >> 1, _ >> 0),
+      1);
+  EXPECT_EQ(
+      match(b) | on((eq<>(1) || eq<>(2) || eq<>(3)) >> 1, _ >> 0),
+      0);
 }
 
 TEST(OperatorSugar, AndIsAll) {
   auto is_even = [](int x) { return x % 2 == 0; };
   int  a = 6, b = 2, c = 5;
-  EXPECT_EQ(match(a) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 1);
-  EXPECT_EQ(match(b) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 0);
-  EXPECT_EQ(match(c) | on((_[is_even] && !lit(2)) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(a) | on((_[is_even] && !eq<>(2)) >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on((_[is_even] && !eq<>(2)) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(c) | on((_[is_even] && !eq<>(2)) >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, DoubleBangIsIdentity) {
   int a = 1, b = 2;
-  EXPECT_EQ(match(a) | on(!!lit(1) >> 1, _ >> 0), 1);
-  EXPECT_EQ(match(b) | on(!!lit(1) >> 1, _ >> 0), 0);
+  EXPECT_EQ(match(a) | on(!!eq<>(1) >> 1, _ >> 0), 1);
+  EXPECT_EQ(match(b) | on(!!eq<>(1) >> 1, _ >> 0), 0);
 }
 
 TEST(OperatorSugar, GuardOperatorsUnaffected) {
@@ -456,7 +455,7 @@ TEST(PlainValues, OnlyValueLikeTypesArePlainValues) {
   static_assert(is_plain_value_v<const char(&)[4]>);
   static_assert(is_plain_value_v<std::string>);
   static_assert(is_plain_value_v<Suit>);
-  static_assert(!is_plain_value_v<decltype(lit(1))>);
+  static_assert(!is_plain_value_v<decltype(eq<>(1))>);
   static_assert(!is_plain_value_v<decltype(_)>);
   static_assert(!is_plain_value_v<decltype(callable)>);
 }
@@ -482,7 +481,7 @@ TEST(PlainValues, AllAndNegAcceptPlainValues) {
 
 TEST(PlainValues, MixWithPatterns) {
   auto run = [](int x) {
-    return match(x) | on(any(val<1>, 2, lit(3)) >> 1, _ >> 0);
+    return match(x) | on(any(eq<1>, 2, eq<>(3)) >> 1, _ >> 0);
   };
 
   EXPECT_EQ(run(1), 1);
@@ -508,10 +507,10 @@ TEST(PlainValues, EnumerationsAndStrings) {
 
 TEST(PlainValues, RightOperandOfOrAndAnd) {
   auto space = [](char c) {
-    return match(c) | on((lit(' ') || '\n' || '\t') >> 1, _ >> 0);
+    return match(c) | on((eq<>(' ') || '\n' || '\t') >> 1, _ >> 0);
   };
   auto five = [](int x) {
-    return match(x) | on((!lit(0) && 5) >> 1, _ >> 0);
+    return match(x) | on((!eq<>(0) && 5) >> 1, _ >> 0);
   };
 
   EXPECT_EQ(space(' '), 1);
@@ -537,10 +536,11 @@ TEST(PlainValues, GuardOperatorsStillBuildGuards) {
 
 TEST(PlainValues, BoolOperandIsComparedNotTested) {
   // A bool on the right of && is a plain value like any other, so
-  // (neg(0) && flag) is all(neg(0), lit(flag)): it matches a subject
-  // equal to flag, not every non-zero subject while flag is true.
-  // Checked on the type, so no int == bool comparison is compiled.
+  // (neg(0) && flag) is all(neg(0), eq<>(flag)): it matches a
+  // subject equal to flag, not every non-zero subject while flag is
+  // true. Checked on the type, so no int == bool comparison is
+  // compiled.
   static_assert(
       std::is_same_v<decltype(neg(0) && std::declval<bool &>()),
-                     decltype(all(neg(0), lit(true)))>);
+                     decltype(all(neg(0), eq<>(true)))>);
 }
