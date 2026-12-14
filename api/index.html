@@ -3291,14 +3291,19 @@ what the handler receives:</p>
 <hr />
 <h2 id="literal-patterns">Literal Patterns<a class="headerlink" href="#literal-patterns" title="Permanent link">&para;</a></h2>
 <h3 id="eq"><code>ptn::eq&lt;value&gt;</code> and <code>ptn::eq&lt;&gt;(value)</code><a class="headerlink" href="#eq" title="Permanent link">&para;</a></h3>
-<p>Matches a value equal to the given one. The brackets say when the value
-is known, as in the rest of the API (<code>ptn::is&lt;T&gt;</code>, <code>ptn::alt&lt;I&gt;</code>):</p>
+<p>Matches a value equal to the given one. As for <code>ptn::is&lt;T&gt;(p)</code>, the
+angle brackets hold what is known at compile time and the parentheses
+hold a subpattern. A plain value in a subpattern means equality, as in
+<code>ptn::is&lt;int&gt;(0)</code> or <code>ptn::tup(0, _)</code>, so:</p>
 <ul>
-<li><code>ptn::eq&lt;V&gt;</code>: V is a constant, such as a number, an enumerator or
-  <code>true</code>. Same pattern as <code>ptn::val&lt;V&gt;</code>: it can complete a match on <code>bool</code>
-  without <code>_</code>, and the engine can consider static dispatch.</li>
-<li><code>ptn::eq&lt;&gt;(x)</code>: x is known at run time, or is a string. Same pattern
-  as <code>ptn::lit(x)</code>.</li>
+<li><code>ptn::eq&lt;V&gt;</code>: equal to the constant V, such as a number, an
+  enumerator or <code>true</code>. V is part of the type, so the match can be
+  complete on <code>bool</code> without <code>_</code>, and the engine can consider static
+  dispatch. Same pattern as <code>ptn::val&lt;V&gt;</code>.</li>
+<li><code>ptn::eq&lt;&gt;(x)</code>: no constant; the value matches the subpattern <code>x</code>. For
+  a plain value, that is equality with <code>x</code>, compared at run time, for
+  values known only then and for strings. Same pattern as
+  <code>ptn::lit(x)</code>.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
@@ -3313,13 +3318,46 @@ is known, as in the rest of the API (<code>ptn::is&lt;T&gt;</code>, <code>ptn::a
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"off"</span>
 <span class="p">);</span>
 </code></pre></div>
-<p><code>ptn::eq&lt;&gt;</code> without a value is not a pattern, and using it as one is a
-compile error that shows both forms. Both forms work with the operators
-and combinators (<code>!ptn::eq&lt;0&gt;</code>, <code>ptn::eq&lt;1&gt; || ptn::eq&lt;2&gt;</code>) and as
-subpatterns (<code>ptn::is&lt;int&gt;(ptn::eq&lt;0&gt;)</code>); a plain value in a
-subpattern, as in <code>ptn::tup(0, _)</code>, keeps meaning <code>ptn::eq&lt;&gt;(0)</code>.</p>
-<p><code>ptn::eq</code> replaces <code>ptn::val</code> and <code>ptn::lit</code> (#167). Both still work, and are removed
-before v1.0.</p>
+<p>Each position may be empty, and the rule stays the same:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;V&gt;()</code></td>
+<td>a value equal to V; empty parentheses add no subpattern</td>
+</tr>
+<tr>
+<td><code>ptn::eq&lt;&gt;(x)</code></td>
+<td>a value equal to <code>x</code>, compared at run time</td>
+</tr>
+<tr>
+<td><code>ptn::eq&lt;&gt;(p)</code>, <code>p</code> a pattern</td>
+<td>what <code>p</code> matches; <code>ptn::eq&lt;&gt;(p)</code> is <code>p</code></td>
+</tr>
+<tr>
+<td><code>ptn::eq&lt;V&gt;(p)</code></td>
+<td>a value equal to V that also matches <code>p</code>, which gives the bindings: <code>ptn::eq&lt;7&gt;($) &gt;&gt; [](int v) { ... }</code></td>
+</tr>
+<tr>
+<td><code>ptn::eq&lt;&gt;()</code></td>
+<td>nothing to match: a compile error that shows the forms above</td>
+</tr>
+</tbody>
+</table>
+<p><code>ptn::eq&lt;V&gt;(p)</code> counts as coverage of V only when <code>p</code> matches every
+value, as <code>_</code> and <code>$</code> do. For an owned subject, <code>p</code> sees the value only
+after the constant matched, so a failed case moves nothing.</p>
+<p><code>ptn::eq&lt;&gt;</code> without parentheses is not a pattern either, and using it
+as one is a compile error. Every form works with the operators and
+combinators (<code>!ptn::eq&lt;0&gt;</code>, <code>ptn::eq&lt;1&gt; || ptn::eq&lt;2&gt;</code>) and as a
+subpattern (<code>ptn::is&lt;int&gt;(ptn::eq&lt;0&gt;)</code>).</p>
+<p><code>ptn::eq</code> replaces <code>ptn::val</code> and <code>ptn::lit</code> (#167). Both still work,
+and are removed before v1.0.</p>
 <h3 id="lit-val"><code>ptn::lit(value)</code> and <code>ptn::val&lt;value&gt;</code> (being removed)<a class="headerlink" href="#lit-val" title="Permanent link">&para;</a></h3>
 <p>Replaced by <a href="#eq"><code>ptn::eq</code></a> and removed before v1.0:</p>
 <table>
