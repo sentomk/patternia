@@ -509,9 +509,8 @@ flag-style enumerations with `_`.
 ### Removed in v1.0
 
 The API below warns as deprecated on `main` and is removed before the
-v1.0 release. `ptn::val<V>` and `ptn::lit(x)` are removed too, without a warning
-first, once the code base uses `ptn::eq<V>` and `ptn::eq<>(x)`
-instead (#167).
+v1.0 release. `ptn::val<V>` and `ptn::lit(x)` were removed without a
+warning first, replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
 
 - `ptn::rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
   `open_closed`, `closed_open`). Guard expressions (`$[_ >= 0 && _ <= 10]`)

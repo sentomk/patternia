@@ -1,6 +1,6 @@
 // EXPECT_ERROR: [Patternia.on]: expected a case created with
 // EXPECT_ERROR: built-in bit shift
-// EXPECT_ERROR: lit(0) >> 1
+// EXPECT_ERROR: eq<0> >> 1
 // FORBID_ERROR: binding_args
 #include <ptn/patternia.hpp>
 

@@ -444,11 +444,10 @@ hold a subpattern. A plain value in a subpattern means equality, as in
 - `ptn::eq<V>`: equal to the constant V, such as a number, an
   enumerator or `true`. V is part of the type, so the match can be
   complete on `bool` without `_`, and the engine can consider static
-  dispatch. Same pattern as `ptn::val<V>`.
+  dispatch.
 - `ptn::eq<>(x)`: no constant; the value matches the subpattern `x`. For
   a plain value, that is equality with `x`, compared at run time, for
-  values known only then and for strings. Same pattern as
-  `ptn::lit(x)`.
+  values known only then and for strings.
 
 ```cpp
 using namespace ptn::unqualified;
@@ -484,12 +483,10 @@ as one is a compile error. Every form works with the operators and
 combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as a
 subpattern (`ptn::is<int>(ptn::eq<0>)`).
 
-`ptn::eq` replaces `ptn::val` and `ptn::lit` (#167). Both still work,
-and are removed before v1.0.
 
-### `ptn::lit(value)` and `ptn::val<value>` (being removed) {#lit-val}
+### `ptn::lit(value)` and `ptn::val<value>` (removed) {#lit-val}
 
-Replaced by [`ptn::eq`](#eq) and removed before v1.0:
+Replaced by [`ptn::eq`](#eq) and removed before v1.0 (#167):
 
 | Before | After |
 |---|---|
@@ -1150,7 +1147,7 @@ below:
 - `ptn::on`, `ptn::on<R>`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`
-- `ptn::lit`, `ptn::val` (being removed), `ptn::lit_ci` (deprecated)
+- `ptn::lit_ci` (deprecated)
 - `ptn::$`, `ptn::bnd`
 - `ptn::_`, `ptn::rng` (deprecated)
 - `ptn::has` (structured-binding member names deprecated)

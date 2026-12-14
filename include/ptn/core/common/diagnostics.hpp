@@ -103,7 +103,7 @@ namespace ptn::detail::core::common {
         traits::is_case_expr_v<Case>,
         "[Patternia.on]: expected a case created with 'pattern >> "
         "handler'. If you wrote '0 >> 1', C++ evaluates a built-in "
-        "bit shift. Write 'lit(0) >> 1' instead.");
+        "bit shift. Write 'eq<0> >> 1' instead.");
   }
 
   // Validates a single case expression structure and handler
@@ -317,16 +317,16 @@ namespace ptn::detail::core::common {
     constexpr bool not_void = !std::is_void_v<StoreT>;
     static_assert(
         not_void,
-        "[Patternia.lit]: Literal value cannot be of type void.");
+        "[Patternia.eq]: Literal value cannot be of type void.");
     // (B) Literal storage must be a value type (not a reference).
     constexpr bool not_ref = !std::is_reference_v<StoreT>;
     static_assert(not_ref,
-                  "[Patternia.lit]: Literal value must be a value "
+                  "[Patternia.eq]: Literal value must be a value "
                   "type (non-reference).");
     // (C) Literal storage must be movable.
     constexpr bool movable = std::is_move_constructible_v<StoreT>;
     static_assert(movable,
-                  "[Patternia.lit]: Literal value must be "
+                  "[Patternia.eq]: Literal value must be "
                   "move-constructible.");
     // (D) Literal storage must support equality comparison.
     constexpr bool comparable = std::is_constructible_v<
@@ -334,7 +334,7 @@ namespace ptn::detail::core::common {
         decltype(std::declval<const StoreT &>()
                  == std::declval<const StoreT &>())>;
     static_assert(comparable,
-                  "[Patternia.lit]: Literal value type must support "
+                  "[Patternia.eq]: Literal value type must support "
                   "operator==.");
   }
 
