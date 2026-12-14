@@ -41,6 +41,7 @@ set(PTN_TEST_SOURCES
   tests_has_subpatterns.cpp
   tests_exhaustiveness.cpp
   tests_tup.cpp
+  tests_unqualified.cpp
   tests_wildcard_guard.cpp
   tests_some_none.cpp
   tests_lit_ci_deprecated.cpp

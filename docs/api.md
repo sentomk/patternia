@@ -1125,6 +1125,59 @@ Configuration switch, defined by the user before including Patternia:
 
 - `PTN_NO_DOLLAR`: leave out `$`; see [`ptn::bnd`](#bnd).
 
+### `ptn::unqualified` {#unqualified}
+
+Write `ptn::match` and every pattern with the `ptn::` prefix, and
+import only the case syntax without it:
+
+```cpp
+using namespace ptn::unqualified;   // on, _, $, bnd
+
+int sign(int n) {
+  return ptn::match(n)
+         | on(ptn::val<0> >> 0,
+              $[_ > 0] >> [](int v) { return v; },
+              _ >> -1);
+}
+```
+
+`ptn::unqualified` holds `on` (with `on<R>`), `_`, `$` and `bnd`, the
+same entities as in `ptn`. Without `$` under `PTN_NO_DOLLAR`, it still
+holds `bnd`. Operators such as `>>`, `||` and `!` need no import.
+
+The prefix protects the other names. Under `using namespace ptn;`, a
+local variable or parameter named `val`, `is` or `tup` hides the
+pattern, and the code fails to parse:
+
+```cpp
+using namespace ptn;
+int run(int val) {
+  return match(val) | on(val<1> >> 10, _ >> 0);   // error: expected primary-expression
+}
+```
+
+An unqualified `match(t)` also looks in the namespace of `t`'s type,
+with or without a using-directive. A `match` function there, common
+in parser and regex code, can be chosen instead of Patternia's:
+
+```cpp
+namespace lex { struct Token { int kind; }; bool match(const Token &); }
+
+int f(const lex::Token &t) {
+  return match(t) | on(_ >> 7);   // calls lex::match; error: no match for 'operator|'
+}
+```
+
+`ptn::match(t)` is never affected.
+
+The names in `ptn::unqualified` are short symbols or are found only
+through Patternia's own types, so these clashes do not reach them, with
+one exception: from C++26, `_` can name a variable that is meant to be
+unused, such as `auto _ = std::lock_guard(m);`. In a scope with such a
+variable, `_` is ambiguous or hidden; write `ptn::_` there.
+
+`using namespace ptn;` keeps working.
+
 ---
 
 ## Minimal Example

@@ -76,6 +76,9 @@ Patternia is a design-focused C++ library. Please ensure that contributions adhe
 - **No RTTI or virtual dispatch**
 - **Zero-overhead abstractions**
 - Maintain consistency with existing DSL and API design
+- Export every new matching API directly in `ptn::`, and write it with
+  the prefix in documentation and examples; only `on`, `_`, `$` and
+  `bnd` are imported through `using namespace ptn::unqualified;`
 
 ### 4. Tests Required
 

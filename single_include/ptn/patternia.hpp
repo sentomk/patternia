@@ -11351,6 +11351,24 @@ namespace ptn {
 
 } // namespace ptn
 
+// The names meant to be written without the `ptn::` prefix:
+//
+//   using namespace ptn::unqualified;
+//   ptn::match(x) | on(ptn::is<int> >> 1, $[_ > 0] >> f, _ >> 0);
+//
+// Every other name, `ptn::match` and each pattern included, keeps
+// the prefix: a local variable or parameter with the same name would
+// shadow it, and an unqualified `match(x)` can also find a `match`
+// function in the namespace of x's type.
+namespace ptn::unqualified {
+  using ptn::_;
+  using ptn::bnd;
+  using ptn::on;
+#ifndef PTN_NO_DOLLAR
+  using ptn::$;
+#endif
+} // namespace ptn::unqualified
+
 // Optional sugar for the statically cached `on(...)` factory form.
 //
 // Builds the cases on first use and caches them in a function-local

@@ -675,6 +675,10 @@ Recent releases. Earlier versions are in the
 - Function forms are reserved for patterns that take runtime arguments
   or subpatterns (`lit(value)`, `tup(p...)`, `is<T>(p)`).
 - Names are short, lowercase, and read naturally in the DSL.
+- Every matching API is a name directly in `ptn::` and is written with
+  the prefix, `ptn::match` and every pattern included. Only the case
+  syntax, `on`, `_`, `$` and `bnd`, is also in `ptn::unqualified` for
+  use without it; new APIs are not added there.
 - No new macros. `PTN_ON` is the only macro meant to stay.
 - C++17 is the baseline. Newer language features are optional
   improvements and never change C++17 behavior.
