@@ -21,8 +21,9 @@ namespace eq_tests {
     }
   };
 
-  // A function named like ptn::lit in the namespace of the value
-  // passed to eq<>(x). Argument-dependent lookup must not reach it.
+  // A function named like the internal lit in the namespace of the
+  // value passed to eq<>(x). Argument-dependent lookup must not
+  // reach it.
   constexpr int lit(Id) {
     return 0;
   }
@@ -41,30 +42,34 @@ namespace {
   }
 } // namespace
 
-TEST(Eq, ConstantIsTheValPattern) {
+TEST(Eq, ConstantIsTheStaticLiteralPattern) {
+  static_assert(std::is_same_v<decltype(ptn::eq<1>),
+                               decltype(ptn::detail::pat::val<1>)>);
   static_assert(
-      std::is_same_v<decltype(ptn::eq<1>), decltype(ptn::val<1>)>);
-  static_assert(std::is_same_v<decltype(ptn::eq<Coin::Dime>),
-                               decltype(ptn::val<Coin::Dime>)>);
-  static_assert(std::is_same_v<decltype(ptn::eq<'a'>),
-                               decltype(ptn::val<'a'>)>);
+      std::is_same_v<decltype(ptn::eq<Coin::Dime>),
+                     decltype(ptn::detail::pat::val<Coin::Dime>)>);
+  static_assert(
+      std::is_same_v<decltype(ptn::eq<'a'>),
+                     decltype(ptn::detail::pat::val<'a'>)>);
 }
 
-TEST(Eq, RuntimeValueIsTheLitPattern) {
+TEST(Eq, RuntimeValueIsTheRuntimeLiteralPattern) {
   int threshold = 3;
-  static_assert(std::is_same_v<decltype(ptn::eq<>(threshold)),
-                               decltype(ptn::lit(threshold))>);
-  static_assert(std::is_same_v<decltype(ptn::eq<>("quit")),
-                               decltype(ptn::lit("quit"))>);
   static_assert(
-      std::is_same_v<decltype(ptn::eq<>(std::string("a"))),
-                     decltype(ptn::lit(std::string("a")))>);
+      std::is_same_v<decltype(ptn::eq<>(threshold)),
+                     decltype(ptn::detail::pat::lit(threshold))>);
+  static_assert(
+      std::is_same_v<decltype(ptn::eq<>("quit")),
+                     decltype(ptn::detail::pat::lit("quit"))>);
+  static_assert(std::is_same_v<decltype(ptn::eq<>(std::string("a"))),
+                               decltype(ptn::detail::pat::lit(
+                                   std::string("a")))>);
 }
 
 TEST(Eq, RuntimeValueIgnoresUserLitFunctions) {
   const eq_tests::Id id{3};
   static_assert(std::is_same_v<decltype(ptn::eq<>(id)),
-                               decltype(ptn::lit(id))>);
+                               decltype(ptn::detail::pat::lit(id))>);
   auto r = ptn::match(eq_tests::Id{3})
            | on(ptn::eq<>(id) >> 1, _ >> 0);
   EXPECT_EQ(r, 1);

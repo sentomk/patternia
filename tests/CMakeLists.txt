@@ -211,6 +211,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/has_factory_removed.cpp
   compile_fail/lit_v_factory_removed.cpp
   compile_fail/lit_factory_removed.cpp
+  compile_fail/lit_removed.cpp
+  compile_fail/val_removed.cpp
   compile_fail/any_requires_subpattern.cpp
   compile_fail/all_requires_subpattern.cpp
   compile_fail/any_requires_pattern_args.cpp

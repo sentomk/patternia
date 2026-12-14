@@ -1,7 +1,8 @@
 #pragma once
 
-// Public API and implementation for literal value patterns (`eq<>`,
-// `lit()`, `val<>`, and `lit_ci()`).
+// Literal value patterns: the public `eq<>` and the deprecated
+// `lit_ci()`. `lit()` and `val<>` stay as the implementation of `eq`
+// and are no longer exported from `ptn`.
 //
 // This file provides factory functions to create patterns that match
 // against specific literal values. It includes both public API and
