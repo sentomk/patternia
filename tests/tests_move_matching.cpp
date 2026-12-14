@@ -412,7 +412,7 @@ TEST(MoveMatching, ReusableCasePackDoesNotMoveItsHandler) {
 
 TEST(MoveMatching, OneShotMoveOnlyValueHandlerReturnsOwnedValue) {
   auto result = match(3)
-                | on(lit(3) >> std::make_unique<int>(31),
+                | on(eq<>(3) >> std::make_unique<int>(31),
                      _ >> std::unique_ptr<int>{});
   ASSERT_NE(result, nullptr);
   EXPECT_EQ(*result, 31);
@@ -457,7 +457,7 @@ TEST(MoveMatching,
 TEST(MoveMatching, VoidAndNullaryHandlersRemainSupported) {
   int calls = 0;
   match(3)
-      | on(lit(2) >> [&] { calls += 100; }, $ >> [&] { ++calls; });
+      | on(eq<>(2) >> [&] { calls += 100; }, $ >> [&] { ++calls; });
   match(Record{})
       | on($(has<>) >> [&] { ++calls; }, _ >> [&] { calls += 100; });
   EXPECT_EQ(calls, 2);
@@ -643,27 +643,27 @@ namespace {
 
   int dense_literal_owned(int v) {
     return match(int(v))
-           | on(val<1> >> 11,
-                val<2> >> 22,
-                val<3> >> 33,
-                val<4> >> 44,
-                val<5> >> 55,
-                val<6> >> 66,
-                val<7> >> 77,
-                val<8> >> 88,
+           | on(eq<1> >> 11,
+                eq<2> >> 22,
+                eq<3> >> 33,
+                eq<4> >> 44,
+                eq<5> >> 55,
+                eq<6> >> 66,
+                eq<7> >> 77,
+                eq<8> >> 88,
                 _ >> 0);
   }
 
   int dense_literal_borrowed(const int &v) {
     return match(v)
-           | on(val<1> >> 11,
-                val<2> >> 22,
-                val<3> >> 33,
-                val<4> >> 44,
-                val<5> >> 55,
-                val<6> >> 66,
-                val<7> >> 77,
-                val<8> >> 88,
+           | on(eq<1> >> 11,
+                eq<2> >> 22,
+                eq<3> >> 33,
+                eq<4> >> 44,
+                eq<5> >> 55,
+                eq<6> >> 66,
+                eq<7> >> 77,
+                eq<8> >> 88,
                 _ >> 0);
   }
 
@@ -693,9 +693,9 @@ TEST(MoveMatching, OwnedDenseLiteralsSelectTheSameCaseAsBorrowed) {
 TEST(MoveMatching, OwnedDenseLiteralsWorkOnEnums) {
   auto name = [](Color c) {
     return match(Color(c))
-           | on(val<Color::Red> >> 1,
-                val<Color::Green> >> 2,
-                val<Color::Blue> >> 3,
+           | on(eq<Color::Red> >> 1,
+                eq<Color::Green> >> 2,
+                eq<Color::Blue> >> 3,
                 _ >> -1);
   };
   EXPECT_EQ(name(Color::Red), 1);
@@ -709,9 +709,9 @@ TEST(MoveMatching, OwnedDenseLiteralRunsOnlyTheSelectedHandler) {
   auto run      = [&](int v) {
     match(int(v))
         | on(
-            val<1> >> [&] { ++calls[0]; },
-            val<2> >> [&] { ++calls[1]; },
-            val<3> >> [&] { ++calls[2]; },
+            eq<1> >> [&] { ++calls[0]; },
+            eq<2> >> [&] { ++calls[1]; },
+            eq<3> >> [&] { ++calls[2]; },
             _ >> [&] { ++calls[3]; });
   };
   run(2);
@@ -726,24 +726,24 @@ TEST(MoveMatching, OwnedDenseLiteralRunsOnlyTheSelectedHandler) {
 
 TEST(MoveMatching, OwnedDenseLiteralKeepsOneShotHandlerContract) {
   EXPECT_EQ(match(2)
-                | on(val<1> >> NullaryRvalueHandler(10),
-                     val<2> >> NullaryRvalueHandler(20),
-                     val<3> >> NullaryRvalueHandler(30),
+                | on(eq<1> >> NullaryRvalueHandler(10),
+                     eq<2> >> NullaryRvalueHandler(20),
+                     eq<3> >> NullaryRvalueHandler(30),
                      _ >> NullaryRvalueHandler(0)),
             20);
   EXPECT_EQ(match(9)
-                | on(val<1> >> NullaryRvalueHandler(10),
-                     val<2> >> NullaryRvalueHandler(20),
-                     val<3> >> NullaryRvalueHandler(30),
+                | on(eq<1> >> NullaryRvalueHandler(10),
+                     eq<2> >> NullaryRvalueHandler(20),
+                     eq<3> >> NullaryRvalueHandler(30),
                      _ >> NullaryRvalueHandler(0)),
             0);
 
-  std::unique_ptr<int>
-      owned = match(3)
-              | on(val<1> >> std::make_unique<int>(1),
-                   val<2> >> std::make_unique<int>(2),
-                   val<3> >> std::make_unique<int>(3),
-                   _ >> std::unique_ptr<int>());
+  std::unique_ptr<int> owned = match(3)
+                               | on(
+                                   eq<1> >> std::make_unique<int>(1),
+                                   eq<2> >> std::make_unique<int>(2),
+                                   eq<3> >> std::make_unique<int>(3),
+                                   _ >> std::unique_ptr<int>());
   ASSERT_NE(owned, nullptr);
   EXPECT_EQ(*owned, 3);
 }
@@ -751,9 +751,9 @@ TEST(MoveMatching, OwnedDenseLiteralKeepsOneShotHandlerContract) {
 TEST(MoveMatching, OwnedDenseLiteralReusesAnLvalueCasePack) {
   int  calls = 0;
   auto cases = on(
-      val<1> >> [&] { return ++calls; },
-      val<2> >> [&] { return calls += 10; },
-      val<3> >> [&] { return calls += 100; },
+      eq<1> >> [&] { return ++calls; },
+      eq<2> >> [&] { return calls += 10; },
+      eq<3> >> [&] { return calls += 100; },
       _ >> [&] { return calls; });
   EXPECT_EQ(match(1) | cases, 1);
   EXPECT_EQ(match(2) | cases, 11);
@@ -761,34 +761,34 @@ TEST(MoveMatching, OwnedDenseLiteralReusesAnLvalueCasePack) {
   EXPECT_EQ(match(7) | cases, 21);
 }
 
-// Runtime `lit(...)` literals on an owned subject are compared in
+// Runtime `eq<>(...)` literals on an owned subject are compared in
 // source order through an inlined chain, as on a borrowed subject.
 // The selected case and the handler contract must not change.
 namespace {
   int runtime_literal_owned(int v) {
     return match(int(v))
-           | on(lit(1) >> 11,
-                lit(2) >> 22,
-                lit(3) >> 33,
-                lit(40) >> 44,
-                lit(-5) >> 55,
-                lit(2) >> 99,
+           | on(eq<>(1) >> 11,
+                eq<>(2) >> 22,
+                eq<>(3) >> 33,
+                eq<>(40) >> 44,
+                eq<>(-5) >> 55,
+                eq<>(2) >> 99,
                 _ >> 0);
   }
 
   int runtime_literal_borrowed(const int &v) {
     return match(v)
-           | on(lit(1) >> 11,
-                lit(2) >> 22,
-                lit(3) >> 33,
-                lit(40) >> 44,
-                lit(-5) >> 55,
-                lit(2) >> 99,
+           | on(eq<>(1) >> 11,
+                eq<>(2) >> 22,
+                eq<>(3) >> 33,
+                eq<>(40) >> 44,
+                eq<>(-5) >> 55,
+                eq<>(2) >> 99,
                 _ >> 0);
   }
 
-  using runtime_literal_cases_t = std::tuple<decltype(lit(1) >> 11),
-                                             decltype(lit(2) >> 22),
+  using runtime_literal_cases_t = std::tuple<decltype(eq<>(1) >> 11),
+                                             decltype(eq<>(2) >> 22),
                                              decltype(_ >> 0)>;
   static_assert(ptn::detail::core::common::dispatch_plan_t<
                     int,
@@ -812,9 +812,9 @@ TEST(MoveMatching, OwnedRuntimeLiteralsSelectTheSameCaseAsBorrowed) {
 TEST(MoveMatching, OwnedRuntimeLiteralsWorkOnEnums) {
   auto name = [](Color c) {
     return match(Color(c))
-           | on(lit(Color::Red) >> 1,
-                lit(Color::Green) >> 2,
-                lit(Color::Blue) >> 3,
+           | on(eq<>(Color::Red) >> 1,
+                eq<>(Color::Green) >> 2,
+                eq<>(Color::Blue) >> 3,
                 _ >> -1);
   };
   EXPECT_EQ(name(Color::Red), 1);
@@ -828,9 +828,9 @@ TEST(MoveMatching, OwnedRuntimeLiteralRunsOnlyTheSelectedHandler) {
   auto run      = [&](int v) {
     match(int(v))
         | on(
-            lit(1) >> [&] { ++calls[0]; },
-            lit(2) >> [&] { ++calls[1]; },
-            lit(3) >> [&] { ++calls[2]; },
+            eq<>(1) >> [&] { ++calls[0]; },
+            eq<>(2) >> [&] { ++calls[1]; },
+            eq<>(3) >> [&] { ++calls[2]; },
             _ >> [&] { ++calls[3]; });
   };
   run(2);
@@ -845,24 +845,24 @@ TEST(MoveMatching, OwnedRuntimeLiteralRunsOnlyTheSelectedHandler) {
 
 TEST(MoveMatching, OwnedRuntimeLiteralKeepsOneShotHandlerContract) {
   EXPECT_EQ(match(2)
-                | on(lit(1) >> NullaryRvalueHandler(10),
-                     lit(2) >> NullaryRvalueHandler(20),
-                     lit(3) >> NullaryRvalueHandler(30),
+                | on(eq<>(1) >> NullaryRvalueHandler(10),
+                     eq<>(2) >> NullaryRvalueHandler(20),
+                     eq<>(3) >> NullaryRvalueHandler(30),
                      _ >> NullaryRvalueHandler(0)),
             20);
   EXPECT_EQ(match(9)
-                | on(lit(1) >> NullaryRvalueHandler(10),
-                     lit(2) >> NullaryRvalueHandler(20),
-                     lit(3) >> NullaryRvalueHandler(30),
+                | on(eq<>(1) >> NullaryRvalueHandler(10),
+                     eq<>(2) >> NullaryRvalueHandler(20),
+                     eq<>(3) >> NullaryRvalueHandler(30),
                      _ >> NullaryRvalueHandler(0)),
             0);
 
   std::unique_ptr<int> owned = match(3)
-                               | on(lit(1)
+                               | on(eq<>(1)
                                         >> std::make_unique<int>(1),
-                                    lit(2)
+                                    eq<>(2)
                                         >> std::make_unique<int>(2),
-                                    lit(3)
+                                    eq<>(3)
                                         >> std::make_unique<int>(3),
                                     _ >> std::unique_ptr<int>());
   ASSERT_NE(owned, nullptr);
@@ -872,9 +872,9 @@ TEST(MoveMatching, OwnedRuntimeLiteralKeepsOneShotHandlerContract) {
 TEST(MoveMatching, OwnedRuntimeLiteralReusesAnLvalueCasePack) {
   int  calls = 0;
   auto cases = on(
-      lit(1) >> [&] { return ++calls; },
-      lit(2) >> [&] { return calls += 10; },
-      lit(3) >> [&] { return calls += 100; },
+      eq<>(1) >> [&] { return ++calls; },
+      eq<>(2) >> [&] { return calls += 10; },
+      eq<>(3) >> [&] { return calls += 100; },
       _ >> [&] { return calls; });
   EXPECT_EQ(match(1) | cases, 1);
   EXPECT_EQ(match(2) | cases, 11);
@@ -886,9 +886,9 @@ TEST(MoveMatching, OwnedRuntimeLiteralWorksOnAConstSubject) {
   const int three = 3;
   // The move is deliberate: it makes the subject a const rvalue.
   // NOLINTBEGIN(performance-move-const-arg)
-  EXPECT_EQ(
-      match(std::move(three)) | on(lit(1) >> 1, lit(3) >> 3, _ >> 0),
-      3);
+  EXPECT_EQ(match(std::move(three))
+                | on(eq<>(1) >> 1, eq<>(3) >> 3, _ >> 0),
+            3);
   // NOLINTEND(performance-move-const-arg)
 }
 
