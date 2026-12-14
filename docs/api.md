@@ -10,7 +10,7 @@ hide:
 Patternia exposes one public matching shape:
 
 ```cpp
-match(subject) | on(
+ptn::match(subject) | on(
   case_1,
   case_2,
   _ >> fallback
@@ -20,18 +20,22 @@ match(subject) | on(
 The pipeline is immediate.
 There is no deferred builder stage.
 
+The examples write `ptn::match` and every pattern with the `ptn::`
+prefix, and assume `using namespace ptn::unqualified;` for `on`, `_`,
+`$` and `bnd`; see [`ptn::unqualified`](#unqualified).
+
 ---
 
 ## Match Expression {#match-expression}
 
-### `match(subject)` {#matchsubject}
+### `ptn::match(subject)` {#matchsubject}
 
-`match(subject)` creates the evaluation context for one subject value.
+`ptn::match(subject)` creates the evaluation context for one subject value.
 
 ```cpp
 int x = 7;
-auto r = match(x) | on(
-  lit(7) >> 1,
+auto r = ptn::match(x) | on(
+  ptn::eq<7> >> 1,
   _ >> 0
 );
 ```
@@ -49,7 +53,7 @@ Rules:
 
 ```cpp
 auto task = std::make_unique<Task>();
-match(std::move(task)) | on(
+ptn::match(std::move(task)) | on(
   $[([](const auto& p) { return p && p->ready(); })]
     >> [](std::unique_ptr<Task> p) { run(std::move(p)); },
   $ >> [](std::unique_ptr<Task> p) { defer(std::move(p)); }
@@ -61,12 +65,12 @@ guards then observe the context's value through const references.
 A rejected case leaves that value available to later cases. Only the
 selected handler receives consuming bindings. The same rules apply
 to structural members and variant alternatives, including nested
-guards and `any`, `all`, and `neg` combinations.
+guards and `ptn::any`, `ptn::all`, and `ptn::neg` combinations.
 
 The context owns its subject even if evaluation is delayed:
 
 ```cpp
-auto pending = match(std::make_unique<Task>());
+auto pending = ptn::match(std::make_unique<Task>());
 // The temporary is now stored in pending.
 std::move(pending) | on(
   $ >> [](std::unique_ptr<Task> p) { run(std::move(p)); }
@@ -98,7 +102,7 @@ reference wrapper must still ensure that the referenced storage
 outlives the result.
 
 Owned subjects are dispatched like borrowed ones: dense literal lists
-through one `switch`, `lit(...)` lists through the same compare-then-
+through one `switch`, `ptn::eq<>(...)` lists through the same compare-then-
 switch selection, and variants with five or more alternatives through
 a `switch` on `index()`. Other case lists, and variants with up to
 four alternatives, are evaluated in source order. See
@@ -106,12 +110,12 @@ four alternatives, are evaluated in source order. See
 
 ### `on(case1, case2, ...)` {#oncases}
 
-`on(...)` groups the case list consumed by `match(subject)`.
+`on(...)` groups the case list consumed by `ptn::match(subject)`.
 
 ```cpp
-match(x) | on(
-  lit(1) >> "one",
-  lit(2) >> "two",
+ptn::match(x) | on(
+  ptn::eq<1> >> "one",
+  ptn::eq<2> >> "two",
   _ >> "other"
 );
 ```
@@ -127,8 +131,9 @@ Rules:
 
 With two integer operands, `0 >> 1` is C++'s built-in bit shift,
 not a case expression. `on(...)` rejects its result and suggests
-`lit(0) >> 1`. Use `lit(0) >> func` for a function-pointer handler
-as well: C++ rejects `0 >> func` before Patternia can validate it.
+writing the constant as a pattern: `ptn::eq<0> >> 1`. Write
+`ptn::eq<0> >> func` for a function-pointer handler as well: C++
+rejects `0 >> func` before Patternia can validate it.
 
 ### Exhaustive matches {#exhaustive-matches}
 
@@ -137,26 +142,26 @@ subject. Coverage is checked at compile time for:
 
 | Subject | Covered when the cases include |
 |---|---|
-| `std::variant<Ts...>` | every alternative: `is<T>` or `alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
-| `bool` | `val<true>` and `val<false>` |
+| `std::variant<Ts...>` | every alternative: `ptn::is<T>` or `ptn::alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
+| `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
 | `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
-| any subject | a last case that matches every value, such as `_`, `$`, `has<...>(_, _)` or `tup(_, _)` |
+| any subject | a last case that matches every value, such as `_`, `$`, `ptn::has<...>(_, _)` or `ptn::tup(_, _)` |
 
 ```cpp
 using Shape = std::variant<Circle, Square, Triangle>;
 
 double area(const Shape &s) {
-  return match(s) | on(
-    is<Circle>                  >> [](const Circle &c) { return c.area(); },
-    (is<Square> || is<Triangle>) >> 0.0
+  return ptn::match(s) | on(
+    ptn::is<Circle>                        >> [](const Circle &c) { return c.area(); },
+    (ptn::is<Square> || ptn::is<Triangle>) >> 0.0
   );   // complete: no `_` needed
 }
 ```
 
-- `any(...)` and `||` cover the union of their operands.
+- `ptn::any(...)` and `||` cover the union of their operands.
 - A case with a guard never counts, and neither does a subpattern that
-  can fail at run time, such as `lit(...)`, `_[cond]` or a plain value:
-  `is<Point>(has<&Point::x>(0))` does not cover `Point`.
+  can fail at run time, such as `ptn::eq<>(...)`, `_[cond]` or a plain value:
+  `ptn::is<Point>(ptn::has<&Point::x>(0))` does not cover `Point`.
 - An incomplete list does not compile. The diagnostic names what is
   missing as template arguments of `ptn::exhaustiveness::missing_case`,
   for example `missing_case<alternative<2, Triangle>>` or
@@ -181,8 +186,8 @@ common type of their own.
 enum class Action { Start, Stop };
 using Transition = std::variant<Started, Stopped>;
 
-Transition next = match(action) | on<Transition>(
-  val<Action::Start> >> Started{},
+Transition next = ptn::match(action) | on<Transition>(
+  ptn::eq<Action::Start> >> Started{},
   _                  >> Stopped{}
 );
 ```
@@ -203,9 +208,9 @@ Rules:
   or make a case list exhaustive, and it does not change how cases are
   dispatched. All rules of `on(...)` still apply.
 
-`on<R>` works with borrowed and owned subjects, with `static_on`, and
+`on<R>` works with borrowed and owned subjects, with `ptn::static_on`, and
 with `const` or `constexpr` case packs. `PTN_ON(...)` always deduces
-the result type; write `static_on([] { return on<R>(...); })` to cache
+the result type; write `ptn::static_on([] { return on<R>(...); })` to cache
 a pack with an explicit result type.
 
 ### `pattern >> handler` {#pattern-handler}
@@ -213,9 +218,9 @@ a pack with an explicit result type.
 This is the core case-expression form.
 
 ```cpp
-lit(1) >> 42
-is<int> >> [](int v) { return v * 2; }
-$(has<&Point::x, &Point::y>) >> [](int x, int y) { return x + y; }
+ptn::eq<1> >> 42
+ptn::is<int> >> [](int v) { return v * 2; }
+$(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) { return x + y; }
 ```
 
 Handler forms:
@@ -230,14 +235,14 @@ Handler argument resolution:
   callable handler that cannot take them but can be called with no
   arguments ignores them: `$ >> [] { return 1; }` is valid.
 - When a pattern binds nothing, a handler callable with no arguments is
-  called with none (this keeps value handlers, `[] { ... }`, `to<T>`,
+  called with none (this keeps value handlers, `[] { ... }`, `ptn::to<T>`,
   and variadic handlers such as `[](auto &&...xs)` unchanged).
   Otherwise, a handler callable with the pattern's narrowed value
-  receives it: the matched alternative for `is<T>` / `alt<I>` (also
-  with non-binding subpatterns such as `is<Circle>(has<&Circle::r>)`),
+  receives it: the matched alternative for `ptn::is<T>` / `ptn::alt<I>` (also
+  with non-binding subpatterns such as `ptn::is<Circle>(ptn::has<&Circle::r>)`),
   the contained value or pointee for `ptn::some`,
   and the subject itself for any other pattern (including combinators
-  such as `any(is<A>, is<B>)`). Generic lambdas follow the same rule.
+  such as `ptn::any(ptn::is<A>, ptn::is<B>)`). Generic lambdas follow the same rule.
   Borrowed subjects pass a `const` reference; owned subjects pass an
   rvalue reference.
 
@@ -253,7 +258,7 @@ the case is selected, or use a lambda:
 _ >> Outcome{Ignored{}}
 
 // Stores the empty Ignored and constructs the Outcome when selected.
-_ >> Ignored{} | to<Outcome>
+_ >> Ignored{} | ptn::to<Outcome>
 on<Outcome>(..., _ >> Ignored{})
 _ >> [] { return Outcome{Ignored{}}; }
 ```
@@ -270,20 +275,20 @@ value, so a bare placeholder does not leak a reference to a temporary
 binding.
 
 ```cpp
-match(n) | on(
+ptn::match(n) | on(
   $[_ > 0] >> (_ * 2 + 1),
   $        >> -_
 );
 
-constexpr auto pt = has<&Point::x, &Point::y>;
-match(p) | on(
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
+ptn::match(p) | on(
   pt($, 0) >> (_ * 2),
   _        >> 0
 );
 ```
 
 - `_` refers to the first bound value (or the narrowed value when the
-  pattern binds nothing, such as `is<int> >> (_ * 2)` or
+  pattern binds nothing, such as `ptn::is<int> >> (_ * 2)` or
   `_ >> (_ + 1)`). Use `$ >> _` or `_ >> _` to return the subject.
 - To combine multiple bound members, use a lambda handler. Its
   parameters receive the values in the order of the member subpatterns.
@@ -301,36 +306,36 @@ match(p) | on(
   external state each time the handler runs, or pass the result on
   with [`| f`](#case-pipe).
 
-### `to<T>` {#to}
+### `ptn::to<T>` {#to}
 
-`to<T>` is a callable that constructs a `T` from its arguments. As a
+`ptn::to<T>` is a callable that constructs a `T` from its arguments. As a
 handler it receives the case's bindings, in order, and runs only when
 the case is selected:
 
 ```cpp
 struct Point { int x; int y; };
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 
-match(p) | on(
-  $(pt) >> to<Point>,      // Point{x, y}
-  _     >> to<Point>       // Point{}
+ptn::match(p) | on(
+  $(pt) >> ptn::to<Point>,      // Point{x, y}
+  _     >> ptn::to<Point>       // Point{}
 );
 
-match(n) | on($ >> to<Celsius>);   // Celsius{n}
+ptn::match(n) | on($ >> ptn::to<Celsius>);   // Celsius{n}
 ```
 
 - An aggregate is initialized with braces, `T{args...}`; any other
-  type with parentheses, `T(args...)`. `to<std::vector<int>>` called
+  type with parentheses, `T(args...)`. `ptn::to<std::vector<int>>` called
   with `3` gives three elements, not one.
 - `T` is a non-array, non-abstract object type without `const` or
   `volatile`.
-- `to<T>` only passes the bindings on unchanged. To transform them
-  first, write a lambda, or use `| to<T>` after an expression.
-- `to<T>` takes whatever bindings the case has, like the lambda
+- `ptn::to<T>` only passes the bindings on unchanged. To transform them
+  first, write a lambda, or use `| ptn::to<T>` after an expression.
+- `ptn::to<T>` takes whatever bindings the case has, like the lambda
   `[](auto &&...args) { return T{args...}; }`. If `T` cannot be built
   from them, that is a compile error, even when `T` has a default
-  constructor: `$ >> to<std::string>` on an `int` does not give an
-  empty string. Use `_ >> to<T>` for `T{}`.
+  constructor: `$ >> ptn::to<std::string>` on an `int` does not give an
+  empty string. Use `_ >> ptn::to<T>` for `T{}`.
 
 ### `case | f` {#case-pipe}
 
@@ -340,27 +345,27 @@ same: the pattern, its bindings and the case's place in the list do
 not change.
 
 ```cpp
-match(n) | on(
-  $[_ < 0] >> -_ | to<Celsius>,
+ptn::match(n) | on(
+  $[_ < 0] >> -_ | ptn::to<Celsius>,
   $        >> _ | parse | validate
 );
 
-match(std::move(job)) | on(
-  $[_ == nullptr] >> to<Rejected>,
+ptn::match(std::move(job)) | on(
+  $[_ == nullptr] >> ptn::to<Rejected>,
   $               >> _ | schedule      // the owned unique_ptr moves in
 );
 
-match(code) | on(
-  lit(0) >> "ok" | to<std::string>,
-  _      >> "error" | to<std::string>
+ptn::match(code) | on(
+  ptn::eq<0> >> "ok" | ptn::to<std::string>,
+  _          >> "error" | ptn::to<std::string>
 );
 ```
 
 - C++ gives `>>` higher precedence than `|`, so `| f` applies to the
   whole case: `$ >> _ * 2 | f` is `($ >> (_ * 2)) | f`.
 - Any handler can come before `|`: an expression, a value, a lambda,
-  `to<T>`, or another `| f`. Any callable can come after it: a
-  function, a lambda, a pointer to member (`| &Point::y`) or `to<T>`.
+  `ptn::to<T>`, or another `| f`. Any callable can come after it: a
+  function, a lambda, a pointer to member (`| &Point::y`) or `ptn::to<T>`.
   A pattern or a non-callable value after `|` is a compile error.
 - `f` receives one value, the handler's result, and is checked
   against it at compile time even when the case is never selected. A
@@ -368,12 +373,12 @@ match(code) | on(
 - After a bare placeholder, such as `_` or a member name, `f`
   receives the bound value itself rather than a copy: a `const`
   reference for a borrowed subject, an rvalue for an owned one. So
-  `$(is<T>) >> _ | f` costs the same as `$(is<T>) >> f`.
+  `$(ptn::is<T>) >> _ | f` costs the same as `$(ptn::is<T>) >> f`.
 - `f`'s result is the case's result. An rvalue reference result is
   returned by value, since it would refer into a temporary.
 - `case | f` keeps the dispatch plan and the generated code of the
   equivalent lambda, and a pack whose handlers and callables are all
-  stateless is still cached as `const` by `static_on`.
+  stateless is still cached as `const` by `ptn::static_on`.
 
 There is no form for several values (`f(x, y * 2)`): write a lambda.
 
@@ -386,8 +391,8 @@ There is no form for several values (`f(x, y * 2)`): write a lambda.
 `_` is the public wildcard and fallback pattern.
 
 ```cpp
-match(x) | on(
-  lit(1) >> "one",
+ptn::match(x) | on(
+  ptn::eq<1> >> "one",
   _ >> "other"
 );
 ```
@@ -401,13 +406,13 @@ The wildcard does not bind values by itself.
 a callable.
 
 ```cpp
-match(n) | on(
+ptn::match(n) | on(
   _[is_prime]   >> "prime",
   _[_ % 2 == 0] >> "even",
   _             >> "other"
 );
 
-int half = match(n) | on(_[_ % 2 == 0] >> [](int v) { return v / 2; },  // receives the value
+int half = ptn::match(n) | on(_[_ % 2 == 0] >> [](int v) { return v / 2; },  // receives the value
                          _ >> 0);
 ```
 
@@ -415,12 +420,12 @@ Because it binds nothing, it tests a member or element without changing
 what the handler receives:
 
 ```cpp
-pt(_[is_prime], 0) >> [](const Point &p) { /* the whole Point */ },
-tup(_[_ > 0], $)   >> [](int second) { /* only the second element */ },
+pt(_[is_prime], 0)    >> [](const Point &p) { /* the whole Point */ },
+ptn::tup(_[_ > 0], $) >> [](int second) { /* only the second element */ },
 ```
 
-- It works wherever a pattern does: top level, `any` / `all` / `neg`,
-  `is<T>(...)`, `some(...)`, member and element positions.
+- It works wherever a pattern does: top level, `ptn::any` / `ptn::all` / `ptn::neg`,
+  `ptn::is<T>(...)`, `ptn::some(...)`, member and element positions.
 - It is never a fallback, and never counts as coverage, like every guard.
 - On an owned subject the guard only reads the value, so the selected
   handler can still take it.
@@ -432,13 +437,13 @@ tup(_[_ > 0], $)   >> [](int second) { /* only the second element */ },
 ### `ptn::eq<value>` and `ptn::eq<>(value)` {#eq}
 
 Matches a value equal to the given one. The brackets say when the value
-is known, as in the rest of the API (`is<T>`, `alt<I>`):
+is known, as in the rest of the API (`ptn::is<T>`, `ptn::alt<I>`):
 
 - `ptn::eq<V>`: V is a constant, such as a number, an enumerator or
-  `true`. Same pattern as `val<V>`: it can complete a match on `bool`
+  `true`. Same pattern as `ptn::val<V>`: it can complete a match on `bool`
   without `_`, and the engine can consider static dispatch.
 - `ptn::eq<>(x)`: x is known at run time, or is a string. Same pattern
-  as `lit(x)`.
+  as `ptn::lit(x)`.
 
 ```cpp
 using namespace ptn::unqualified;
@@ -461,35 +466,23 @@ and combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as
 subpatterns (`ptn::is<int>(ptn::eq<0>)`); a plain value in a
 subpattern, as in `ptn::tup(0, _)`, keeps meaning `ptn::eq<>(0)`.
 
-`eq` replaces `val` and `lit` (#167). Both still work, and are removed
+`ptn::eq` replaces `ptn::val` and `ptn::lit` (#167). Both still work, and are removed
 before v1.0.
 
-### `lit(value)`
+### `ptn::lit(value)` and `ptn::val<value>` (being removed) {#lit-val}
 
-Runtime literal match.
+Replaced by [`ptn::eq`](#eq) and removed before v1.0:
 
-```cpp
-match(x) | on(
-  lit(5) >> 42,
-  _ >> -1
-);
-```
+| Before | After |
+|---|---|
+| `ptn::val<1>` | `ptn::eq<1>` |
+| `ptn::lit(x)` | `ptn::eq<>(x)` |
+| `ptn::lit("quit")` | `ptn::eq<>("quit")` |
 
-### `val<value>`
+Each pair is the same pattern, so the change does not affect what a
+match does or how it compiles.
 
-Compile-time literal match.
-Useful when the literal is known at compile time and the lowering engine can
-consider static dispatch.
-
-```cpp
-match(x) | on(
-  val<1> >> 1,
-  val<2> >> 2,
-  _ >> 0
-);
-```
-
-### `lit_ci(value)` (deprecated)
+### `ptn::lit_ci(value)` (deprecated) {#lit_civalue-deprecated}
 
 Deprecated, removed in v1.0. Using it warns at compile time.
 
@@ -499,8 +492,8 @@ to the caller. Use a guard with your own comparison instead:
 
 ```cpp
 // Before
-match(s) | on(
-  lit_ci("hello") >> 1,
+ptn::match(s) | on(
+  ptn::lit_ci("hello") >> 1,
   _ >> 0
 );
 
@@ -513,7 +506,7 @@ bool iequals(std::string_view a, std::string_view b) {
          });
 }
 
-match(s) | on(
+ptn::match(s) | on(
   _[([](std::string_view v) { return iequals(v, "hello"); })] >> 1,
   _ >> 0
 );
@@ -535,8 +528,8 @@ $(subpattern)   // bind under a subpattern
 Examples:
 
 ```cpp
-match(x) | on(
-  lit(0) >> -1,
+ptn::match(x) | on(
+  ptn::eq<0> >> -1,
   $ >> [](int v) { return v; }
 );
 ```
@@ -546,12 +539,12 @@ it matches every value and binds the whole subject. Borrowed subjects
 bind by const reference; owned subjects follow the
 [ownership rules](#owning-a-subject).
 An existing trailing `_` remains valid. Guarded bindings such as
-`$[_ > 0]` and bindings with subpatterns such as `$(is<int>)` still
+`$[_ > 0]` and bindings with subpatterns such as `$(ptn::is<int>)` still
 need a fallback.
 
 ```cpp
-match(v) | on(
-  $(is<std::string>) >> [](const std::string &s) {
+ptn::match(v) | on(
+  $(ptn::is<std::string>) >> [](const std::string &s) {
     return s.size();
   },
   _ >> 0
@@ -606,7 +599,7 @@ object.
 Attach a guard to a binding pattern with `pattern[guard]`.
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ > 0 && _ < 10] >> "small",
   _ >> "other"
 );
@@ -638,7 +631,7 @@ explicit name.
 
 ### Structured-binding member names (deprecated) {#structured-binding-member-names}
 
-Decomposing a `has<...>` pattern, as in `auto [x, y] = pt;`, is deprecated
+Decomposing a `ptn::has<...>` pattern, as in `auto [x, y] = pt;`, is deprecated
 and will be removed in v1.0. The declaration warns even if the
 names are unused. Use [member subpatterns](#has-subpatterns) to test or
 bind each field where it is listed.
@@ -650,20 +643,20 @@ removed in v1.0. Referencing a declared name triggers the warning.
 Both ways of declaring placeholders use the same migration:
 
 ```cpp
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 
 // Before: choose either declaration for the old cases.
 PTN_BIND(Point, x, y);
 // or: auto [x, y] = pt;
 
-match(p) | on(
+ptn::match(p) | on(
   pt[x == 0 && y == 0] >> 0,
   $(pt)[x == y]        >> (x + y),
   _                    >> -1
 );
 
 // After
-match(p) | on(
+ptn::match(p) | on(
   pt(0, 0) >> 0,
   pt($, $)[([](int x, int y) { return x == y; })] >>
       [](int x, int y) { return x + y; },
@@ -681,22 +674,22 @@ Member subpatterns work inside `PTN_ON` in C++17. Write the pattern
 inline or give a function-local pattern static storage so the macro's
 captureless lambda can use it.
 
-### `rng(lo, hi, mode)` (deprecated)
+### `ptn::rng(lo, hi, mode)` (deprecated) {#rnglo-hi-mode-deprecated}
 
 Deprecated, removed in v1.0, together with its mode tags
 `pat::mod::closed`, `open`, `open_closed` and `closed_open`. Using any of them
 warns at compile time.
 
-`rng` was a range helper for single-bound-value guards. Write the comparison
+`ptn::rng` was a range helper for single-bound-value guards. Write the comparison
 as a guard expression instead:
 
 | Before | After |
 |---|---|
-| `$[rng(0, 10)]` | `$[_ >= 0 && _ <= 10]` |
-| `$[rng(0, 10, pat::mod::open)]` | `$[_ > 0 && _ < 10]` |
-| `$[rng(0, 10, pat::mod::open_closed)]` | `$[_ > 0 && _ <= 10]` |
-| `$[rng(0, 10, pat::mod::closed_open)]` | `$[_ >= 0 && _ < 10]` |
-| `$ >> rng(0, 10)` | `$ >> (_ >= 0 && _ <= 10)` |
+| `$[ptn::rng(0, 10)]` | `$[_ >= 0 && _ <= 10]` |
+| `$[ptn::rng(0, 10, pat::mod::open)]` | `$[_ > 0 && _ < 10]` |
+| `$[ptn::rng(0, 10, pat::mod::open_closed)]` | `$[_ > 0 && _ <= 10]` |
+| `$[ptn::rng(0, 10, pat::mod::closed_open)]` | `$[_ >= 0 && _ < 10]` |
+| `$ >> ptn::rng(0, 10)` | `$ >> (_ >= 0 && _ <= 10)` |
 
 A guard does not count as coverage for exhaustiveness checking. For a static
 interval that does, the roadmap plans `range<L, H>`.
@@ -713,7 +706,7 @@ Use `_` for one bound value and a lambda for comparisons across members. The for
 $[_ > 0]
 
 // Multiple structural members
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 pt($, $)[([](int x, int y) { return x < y; })]
 ```
 
@@ -721,9 +714,9 @@ pt($, $)[([](int x, int y) { return x < y; })]
 
 ## Structural Matching {#structural-matching}
 
-### `has<&T::member...>`
+### `ptn::has<&T::member...>` {#hastmember}
 
-`has<>` describes structure.
+`ptn::has<>` describes structure.
 Wrap it with `$(...)` to extract values.
 
 ```cpp
@@ -732,8 +725,8 @@ struct Point {
   int y;
 };
 
-match(p) | on(
-  $(has<&Point::x, &Point::y>) >> [](int x, int y) {
+ptn::match(p) | on(
+  $(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
     return x + y;
   },
   _ >> 0
@@ -746,19 +739,19 @@ Properties:
 - Unlisted members are ignored.
 - Validation happens at compile time.
 
-### `has<&T::member...>(p...)` (experimental) {#has-subpatterns}
+### `ptn::has<&T::member...>(p...)` (experimental) {#has-subpatterns}
 
-Calling a `has<...>` pattern with one subpattern per listed member matches
+Calling a `ptn::has<...>` pattern with one subpattern per listed member matches
 each member against its subpattern, in the order listed. A plain value is
-treated as `lit(value)`, and `_` accepts any value:
+treated as `ptn::eq<>(value)`, and `_` accepts any value:
 
 ```cpp
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 
-match(p) | on(
+ptn::match(p) | on(
   pt(0, 0)          >> "origin",
   pt(_, 0)          >> "on x axis",
-  has<&Point::y>(0) >> "on x axis",   // same as the case above
+  ptn::has<&Point::y>(0) >> "on x axis",   // same as the case above
   _                 >> "elsewhere"
 );
 ```
@@ -769,33 +762,33 @@ condition on one member attaches at its slot as `$[...]`; a guard that
 combines several bindings is a lambda:
 
 ```cpp
-match(p) | on(
+ptn::match(p) | on(
   pt($[_ > 0], 0)                                 >> "positive x axis",
   pt($, $)[([](int x, int y) { return x == y; })] >> "diagonal",
   _                                               >> "elsewhere"
 );
 
-int doubled_x = match(p) | on(pt($, 0) >> [](int x) { return x * 2; }, _ >> 0);
+int doubled_x = ptn::match(p) | on(pt($, 0) >> [](int x) { return x * 2; }, _ >> 0);
 ```
 
 A lambda guard needs the extra parentheses: C++ reads `[[` as the start of
 an attribute.
 
-Subpatterns nest to any depth and may be any pattern, including `is<T>`,
-`any`, `neg` and `pred`:
+Subpatterns nest to any depth and may be any pattern, including `ptn::is<T>`,
+`ptn::any`, `ptn::neg` and `ptn::pred`:
 
 ```cpp
-constexpr auto order = has<&Order::sku, &Order::qty, &Order::unit>;
+constexpr auto order = ptn::has<&Order::sku, &Order::qty, &Order::unit>;
 
-match(e) | on(
-  is<Order>(order(_, 0, _))          >> 0,
-  is<Order>(order(_, $[_ > 100], $)) >> [](int q, int u) { return q * u * 9 / 10; },
-  is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
-  _                                  >> 0
+ptn::match(e) | on(
+  ptn::is<Order>(order(_, 0, _))          >> 0,
+  ptn::is<Order>(order(_, $[_ > 100], $)) >> [](int q, int u) { return q * u * 9 / 10; },
+  ptn::is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
+  _                                       >> 0
 );
 
-match(line) | on(
-  has<&Line::a, &Line::b>(pt($, _), pt(_, $)) >> [](int ax, int by) { return ax + by; },
+ptn::match(line) | on(
+  ptn::has<&Line::a, &Line::b>(pt($, _), pt(_, $)) >> [](int ax, int by) { return ax + by; },
   _                                            >> 0
 );
 ```
@@ -809,7 +802,7 @@ Properties:
   for any non-binding pattern: `pt(_, 0) >> [](const Point &p) { ... }`.
 - `$(pt(...))` binds the whole subject first, then the subpatterns'
   bindings: `$(pt($, 5)) >> [](const Point &p, int x) { ... }`.
-- For an owned subject (`match(std::move(x))`), `$` passes each member as an
+- For an owned subject (`ptn::match(std::move(x))`), `$` passes each member as an
   rvalue, so a handler can take a move-only member by value. A subpattern or
   guard that fails consumes nothing, and later cases see the subject intact.
 - This form is experimental: its syntax may still change before v1.0
@@ -819,28 +812,28 @@ Properties:
 
 ## Variant Matching {#variant-matching}
 
-### `is<T>`
+### `ptn::is<T>` {#ist}
 
 Type-based `std::variant` match.
 
 ```cpp
-match(v) | on(
-  is<int> >> "int",
-  is<std::string> >> [](const std::string &s) {
+ptn::match(v) | on(
+  ptn::is<int> >> "int",
+  ptn::is<std::string> >> [](const std::string &s) {
     return "str:" + s;
   },
   _ >> [] { return std::string("other"); }
 );
 ```
 
-### `alt<I>`
+### `ptn::alt<I>` {#alti}
 
 Index-based `std::variant` match.
 
 ```cpp
-match(v) | on(
-  alt<0> >> "first",
-  alt<1> >> [](const std::string &s) {
+ptn::match(v) | on(
+  ptn::alt<0> >> "first",
+  ptn::alt<1> >> [](const std::string &s) {
     return "second:" + s;
   },
   _ >> "other"
@@ -849,15 +842,15 @@ match(v) | on(
 
 Rules:
 
-- `is<T>` requires `T` to appear exactly once.
-- `alt<I>` requires `I` to be in range.
-- A handler taking one argument on `is<T>` or `alt<I>` receives the
-  matched alternative directly without `$(...)`. Use `$(is<T>)` or
-  `$(alt<I>)` when attaching a guard (`$(is<int>)[_ > 0]`), or put `$`
-  on a nested `has<...>` to bind its members (`is<T>($(has<...>))`).
+- `ptn::is<T>` requires `T` to appear exactly once.
+- `ptn::alt<I>` requires `I` to be in range.
+- A handler taking one argument on `ptn::is<T>` or `ptn::alt<I>` receives the
+  matched alternative directly without `$(...)`. Use `$(ptn::is<T>)` or
+  `$(ptn::alt<I>)` when attaching a guard (`$(ptn::is<int>)[_ > 0]`), or put `$`
+  on a nested `ptn::has<...>` to bind its members (`ptn::is<T>($(ptn::has<...>))`).
   See [member subpatterns](#has-subpatterns).
-- `is<T>(p)` and `alt<I>(p)` also match the alternative against `p`. A plain
-  value is treated as `lit(value)`: `is<int>(0)`, `alt<1>("hi")`.
+- `ptn::is<T>(p)` and `ptn::alt<I>(p)` also match the alternative against `p`. A plain
+  value is treated as `ptn::eq<>(value)`: `ptn::is<int>(0)`, `ptn::alt<1>("hi")`.
 
 ---
 
@@ -927,36 +920,36 @@ ptn::match(entry) | ptn::on(
   `get<I>`, as a member or found by argument-dependent lookup.
 - `ptn::tup` takes one subpattern per element; a different count, or a
   subject that is not tuple-like, is a compile error. Use
-  [`has<...>(p...)`](#has-subpatterns) for the members of a struct.
+  [`ptn::has<...>(p...)`](#has-subpatterns) for the members of a struct.
 - Subpatterns nest: `ptn::tup(ptn::is<int>(ptn::bnd), ptn::some(ptn::bnd))`.
 - A case whose subpatterns bind nothing passes its handler the subject.
-- For an owned subject (`match(std::move(t))`), `ptn::bnd` passes each
+- For an owned subject (`ptn::match(std::move(t))`), `ptn::bnd` passes each
   element as an rvalue, so a handler can take a move-only element by value.
   A subpattern or guard that fails consumes nothing.
 - `ptn::tup` matches every value, and so completes a match as its last case,
   when each of its subpatterns does, such as `ptn::tup(ptn::_, ptn::bnd)`.
-  Coverage across several cases, such as `tup(0, _)` with `tup(_, 0)`, is
+  Coverage across several cases, such as `ptn::tup(0, _)` with `ptn::tup(_, 0)`, is
   not analysed yet.
 
 This form is experimental until v1.0. Matching several subjects at once,
-`match(a, b, ...)`, follows.
+`ptn::match(a, b, ...)`, follows.
 
 ---
 
 ## Predicate Pattern {#predicate-pattern}
 
-### `pred(f)` (deprecated) {#pred}
+### `ptn::pred(f)` (deprecated) {#pred}
 
 Deprecated, removed in v1.0. Using it warns at compile time.
 [`_[f]`](#wildcard-guard) matches the same values and also binds nothing:
 
 | Before | After |
 |---|---|
-| `pred(is_even)` | `_[is_even]` |
-| `pred([](int v) { return v > 0; })` | `_[_ > 0]` or `_[([](int v) { return v > 0; })]` |
-| `pt(pred(is_prime), 0)` | `pt(_[is_prime], 0)` |
-| `any(pred(f), 0)`, `!pred(f)` | `any(_[f], 0)`, `!_[f]` |
-| `$(pred(f))` | `$[f]` |
+| `ptn::pred(is_even)` | `_[is_even]` |
+| `ptn::pred([](int v) { return v > 0; })` | `_[_ > 0]` or `_[([](int v) { return v > 0; })]` |
+| `pt(ptn::pred(is_prime), 0)` | `pt(_[is_prime], 0)` |
+| `ptn::any(ptn::pred(f), 0)`, `!ptn::pred(f)` | `ptn::any(_[f], 0)`, `!_[f]` |
+| `$(ptn::pred(f))` | `$[f]` |
 
 A lambda inside `_[...]` needs its own parentheses, since C++ reads `[[` as
 the start of an attribute.
@@ -964,9 +957,9 @@ the start of an attribute.
 Matches when `f(subject)` returns a value that converts to `true`.
 
 ```cpp
-constexpr auto even = pred([](int v) { return v % 2 == 0; });
+constexpr auto even = ptn::pred([](int v) { return v % 2 == 0; });
 
-match(x) | on(
+ptn::match(x) | on(
   even >> "even",
   _ >> "odd"
 );
@@ -976,31 +969,31 @@ Properties:
 
 - Non-binding. A handler that takes no arguments is called with none; a
   handler that takes the value receives it, as for any non-binding pattern:
-  `even >> [](int v) { return v / 2; }`. Use `$(pred(f))` to bind the value
+  `even >> [](int v) { return v / 2; }`. Use `$(ptn::pred(f))` to bind the value
   explicitly.
 - `f` is called during matching, with the value at the pattern's position:
-  the subject, or the alternative or member when `pred` is nested, as in
-  `is<Circle>(pred([](const Circle &c) { return c.r > 0; }))`.
+  the subject, or the alternative or member when `ptn::pred` is nested, as in
+  `ptn::is<Circle>(ptn::pred([](const Circle &c) { return c.r > 0; }))`.
 - `f` receives the value as a `const` lvalue, so it takes it by `const`
   reference or by copy. This also holds for an owned subject
-  (`match(std::move(x))`): `pred` never moves from it, and a failed match
+  (`ptn::match(std::move(x))`): `ptn::pred` never moves from it, and a failed match
   leaves it available for later cases.
-- `pred(f)` matches the same values as [`_[f]`](#wildcard-guard), which also
-  binds nothing. Guards work inside `any`, `all` and `neg` and at nested
-  positions too: `any($[_ > 0], 0)`, `!_[is_prime]`.
+- `ptn::pred(f)` matches the same values as [`_[f]`](#wildcard-guard), which also
+  binds nothing. Guards work inside `ptn::any`, `ptn::all` and `ptn::neg` and at nested
+  positions too: `ptn::any($[_ > 0], 0)`, `!_[is_prime]`.
 
 ---
 
 ## Pattern Combinators {#pattern-combinators}
 
-### `any(ps...)`
+### `ptn::any(ps...)` {#anyps}
 
 Matches when at least one sub-pattern matches (OR semantics). Short-circuits
 on the first matching sub-pattern.
 
 ```cpp
-match(x) | on(
-  any(val<1>, val<2>, val<3>) >> "1, 2, or 3",
+ptn::match(x) | on(
+  ptn::any(ptn::eq<1>, ptn::eq<2>, ptn::eq<3>) >> "1, 2, or 3",
   _ >> "other"
 );
 ```
@@ -1012,19 +1005,19 @@ Properties:
   match.
 - Requires at least one sub-pattern. Each argument is a pattern or a plain
   value (arithmetic, enumeration or string), which is treated as
-  `lit(value)`: `any('a', 'e', 'i')`.
-- Operator sugar: `(a || b)` is equivalent to `any(a, b)`, and `b` may be a
-  plain value: `(lit(' ') || '\n')`. Note that `>>` binds tighter than
-  `||`, so parenthesize: `(lit(1) || 2) >> handler`.
+  `ptn::eq<>(value)`: `ptn::any('a', 'e', 'i')`.
+- Operator sugar: `(a || b)` is equivalent to `ptn::any(a, b)`, and `b` may be a
+  plain value: `(ptn::eq<>(' ') || '\n')`. Note that `>>` binds tighter than
+  `||`, so parenthesize: `(ptn::eq<1> || 2) >> handler`.
 
-### `all(ps...)`
+### `ptn::all(ps...)` {#allps}
 
 Matches only when every sub-pattern matches (AND semantics). Short-circuits
 on the first mismatch.
 
 ```cpp
-match(x) | on(
-  all(any(val<1>, val<2>), val<2>) >> "2",
+ptn::match(x) | on(
+  ptn::all(ptn::any(ptn::eq<1>, ptn::eq<2>), ptn::eq<2>) >> "2",
   _ >> "other"
 );
 ```
@@ -1035,19 +1028,19 @@ Properties:
 - Sub-patterns are evaluated left-to-right; evaluation stops at the first
   mismatch.
 - Requires at least one sub-pattern. Each argument is a pattern or a plain
-  value, which is treated as `lit(value)`: `all(neg(0), neg(1))`.
-- Operator sugar: `(a && b)` is equivalent to `all(a, b)`, and `b` may be a
+  value, which is treated as `ptn::eq<>(value)`: `ptn::all(ptn::neg(0), ptn::neg(1))`.
+- Operator sugar: `(a && b)` is equivalent to `ptn::all(a, b)`, and `b` may be a
   plain value. Note that `>>` binds tighter than `&&`, so parenthesize:
   `(p && q) >> handler`.
 
-### `neg(p)`
+### `ptn::neg(p)` {#negp}
 
-Negates the match result of a sub-pattern. `neg(p)` matches when `p` does
+Negates the match result of a sub-pattern. `ptn::neg(p)` matches when `p` does
 not match, and vice versa.
 
 ```cpp
-match(x) | on(
-  neg(val<0>) >> "non-zero",
+ptn::match(x) | on(
+  ptn::neg(ptn::eq<0>) >> "non-zero",
   _ >> "zero"
 );
 ```
@@ -1056,10 +1049,10 @@ Properties:
 
 - Non-binding: handlers receive zero arguments.
 - Accepts exactly one sub-pattern (no zero- or multi-argument form). A plain
-  value is treated as `lit(value)`: `neg(0)`.
-- `neg(neg(p))` restores the original match behavior (double negation cancels).
-- Operator sugar: `!p` is equivalent to `neg(p)` and needs no parentheses:
-  `!val<200> >> "error"`.
+  value is treated as `ptn::eq<>(value)`: `ptn::neg(0)`.
+- `ptn::neg(ptn::neg(p))` restores the original match behavior (double negation cancels).
+- Operator sugar: `!p` is equivalent to `ptn::neg(p)` and needs no parentheses:
+  `!ptn::eq<200> >> "error"`.
 
 The pattern-level operators need a pattern on the left, and a pattern or a
 plain value on the right, so they never collide with the guard-level `&&` /
@@ -1067,23 +1060,23 @@ plain value on the right, so they never collide with the guard-level `&&` /
 guards).
 
 A `bool` on the right is a plain value like any other: it is compared with
-the subject, not tested as a condition. `(neg(0) && flag)` is
-`all(neg(0), lit(flag))`, so it matches a subject equal to `flag`, not every
+the subject, not tested as a condition. `(ptn::neg(0) && flag)` is
+`ptn::all(ptn::neg(0), ptn::eq<>(flag))`, so it matches a subject equal to `flag`, not every
 non-zero subject while `flag` is true. Use a guard to test a condition.
 
 ---
 
 ## Cached Case Packs {#cached-case-packs}
 
-### `static_on(...)`
+### `ptn::static_on(...)` {#static_on}
 
 Cache a stateless `on(...)` factory.
 
 ```cpp
-match(x) | static_on([] {
+ptn::match(x) | ptn::static_on([] {
   return on(
-    val<1> >> 1,
-    val<2> >> 2,
+    ptn::eq<1> >> 1,
+    ptn::eq<2> >> 2,
     _ >> 0
   );
 });
@@ -1092,19 +1085,19 @@ match(x) | static_on([] {
 The cases are built on the first call and cached in a static. When
 no handler keeps state (a captureless lambda, a constant such as
 `>> 1`, or an expression such as `>> _ + 1`), the cache is `const`,
-so the compiler can treat the cases as constants. `static_on` then
+so the compiler can treat the cases as constants. `ptn::static_on` then
 returns a `const` reference. A handler with state, such as a function
 object with a counter, keeps a mutable cache, and its state persists
 between calls.
 
 ### `PTN_ON(...)`
 
-Convenience macro over `static_on(...)`, with the same caching rules.
+Convenience macro over `ptn::static_on(...)`, with the same caching rules.
 
 ```cpp
-match(x) | PTN_ON(
-  val<1> >> 1,
-  val<2> >> 2,
+ptn::match(x) | PTN_ON(
+  ptn::eq<1> >> 1,
+  ptn::eq<2> >> 2,
   _ >> 0
 );
 ```
@@ -1119,10 +1112,10 @@ A case pack may also be `const` or `constexpr` and reused across
 matches:
 
 ```cpp
-constexpr auto classify = on(val<1> >> 1, val<2> >> 2, _ >> 0);
+constexpr auto classify = on(ptn::eq<1> >> 1, ptn::eq<2> >> 2, _ >> 0);
 
-int a = match(x) | classify;
-int b = match(compute()) | classify;
+int a = ptn::match(x) | classify;
+int b = ptn::match(compute()) | classify;
 ```
 
 Handlers of a `const` case pack are called through a `const`
@@ -1139,7 +1132,7 @@ below:
 - `ptn::on`, `ptn::on<R>`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`
-- `ptn::lit`, `ptn::val`, `ptn::lit_ci` (deprecated)
+- `ptn::lit`, `ptn::val` (being removed), `ptn::lit_ci` (deprecated)
 - `ptn::$`, `ptn::bnd`
 - `ptn::_`, `ptn::rng` (deprecated)
 - `ptn::has` (structured-binding member names deprecated)
@@ -1171,7 +1164,7 @@ using namespace ptn::unqualified;   // on, _, $, bnd
 
 int sign(int n) {
   return ptn::match(n)
-         | on(ptn::val<0> >> 0,
+         | on(ptn::eq<0> >> 0,
               $[_ > 0] >> [](int v) { return v; },
               _ >> -1);
 }
@@ -1182,13 +1175,13 @@ same entities as in `ptn`. Without `$` under `PTN_NO_DOLLAR`, it still
 holds `bnd`. Operators such as `>>`, `||` and `!` need no import.
 
 The prefix protects the other names. Under `using namespace ptn;`, a
-local variable or parameter named `val`, `is` or `tup` hides the
+local variable or parameter named `eq`, `is` or `tup` hides the
 pattern, and the code fails to parse:
 
 ```cpp
 using namespace ptn;
-int run(int val) {
-  return match(val) | on(val<1> >> 10, _ >> 0);   // error: expected primary-expression
+int run(int x, bool eq) {
+  return match(x) | on(eq<1> >> 10, _ >> 0);   // error: expected primary-expression
 }
 ```
 
@@ -1222,12 +1215,12 @@ variable, `_` is ambiguous or hidden; write `ptn::_` there.
 #include <ptn/patternia.hpp>
 
 int main() {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
   int x = 2;
-  int r = match(x) | on(
-    lit(1) >> 10,
-    lit(2) >> 20,
+  int r = ptn::match(x) | on(
+    ptn::eq<1> >> 10,
+    ptn::eq<2> >> 20,
     _ >> 0
   );
 
