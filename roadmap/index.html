@@ -1728,7 +1728,7 @@
   <a href="#checked-integer-intervals-withinl-h" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Checked integer intervals: within&lt;L, H&gt;
+        Checked integer intervals: ptn::within&lt;L, H&gt;
       
     </span>
   </a>
@@ -1739,7 +1739,7 @@
   <a href="#complete-enum-domains-domaine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete enum domains: domain&lt;E&gt;
+        Complete enum domains: ptn::domain&lt;E&gt;
       
     </span>
   </a>
@@ -2106,7 +2106,7 @@
   <a href="#checked-integer-intervals-withinl-h" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Checked integer intervals: within&lt;L, H&gt;
+        Checked integer intervals: ptn::within&lt;L, H&gt;
       
     </span>
   </a>
@@ -2117,7 +2117,7 @@
   <a href="#complete-enum-domains-domaine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete enum domains: domain&lt;E&gt;
+        Complete enum domains: ptn::domain&lt;E&gt;
       
     </span>
   </a>
@@ -2360,7 +2360,7 @@ examples are proposals, not APIs available today.</p>
 <tbody>
 <tr>
 <td>v1.0</td>
-<td>Stable API: explicit result types, <code>to&lt;T&gt;</code> / <code>| f</code> / <code>ptn::bnd</code>, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, complete enum domains, and removal of deprecated API</td>
+<td>Stable API: explicit result types, <code>ptn::to&lt;T&gt;</code> / <code>| f</code> / <code>ptn::bnd</code>, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, complete enum domains, and removal of deprecated API</td>
 </tr>
 <tr>
 <td>v1.1</td>
@@ -2396,26 +2396,26 @@ result must be convertible to <code>R</code>; deduced <code>on(...)</code> remai
 <div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Action</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Start</span><span class="p">,</span><span class="w"> </span><span class="n">Stop</span><span class="w"> </span><span class="p">};</span>
 <span class="k">using</span><span class="w"> </span><span class="n">Result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Started</span><span class="p">,</span><span class="w"> </span><span class="n">Stopped</span><span class="o">&gt;</span><span class="p">;</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&gt;</span><span class="p">(</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Started</span><span class="p">{},</span>
-<span class="w">  </span><span class="n">_</span><span class="w">                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Stopped</span><span class="p">{}</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Started</span><span class="p">{},</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                      </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Stopped</span><span class="p">{}</span>
 <span class="p">);</span>
 </code></pre></div>
 <p>Result typing is independent of coverage: <code>on&lt;R&gt;</code> neither supplies a
 fallback nor makes a partial match exhaustive. Invalid branch results
 must be diagnosed even if that branch is not selected at run time.</p>
 <h3 id="construction-and-pipe-sugar">Construction and pipe sugar<a class="headerlink" href="#construction-and-pipe-sugar" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented.</strong> See <a href="../api/#to"><code>to&lt;T&gt;</code></a> and
+<p><strong>Implemented.</strong> See <a href="../api/#to"><code>ptn::to&lt;T&gt;</code></a> and
 <a href="../api/#case-pipe"><code>case | f</code></a>.</p>
-<p><code>to&lt;T&gt;</code> is a callable that constructs <code>T</code> from the case's bindings,
+<p><code>ptn::to&lt;T&gt;</code> is a callable that constructs <code>T</code> from the case's bindings,
 and <code>p &gt;&gt; h | f</code> passes the handler's result to <code>f</code>. Both are syntax
 sugar for a one-line lambda: they run only when the case is selected
 and add no rules of their own.</p>
 <div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">to</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">to</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">to</span><span class="o">&lt;</span><span class="n">Celsius</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="n">match</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">parse</span><span class="p">);</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">to</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">to</span><span class="o">&lt;</span><span class="n">Point</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">to</span><span class="o">&lt;</span><span class="n">Celsius</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">parse</span><span class="p">);</span>
 </code></pre></div>
 <p>This replaces the earlier <code>make&lt;T&gt;(expressions...)</code> and
 <code>call(f, expressions...)</code> design, which read like function calls.
@@ -2431,8 +2431,8 @@ only spelling.</p>
 <p><strong>Implemented.</strong> See <a href="../api/#pattern-handler"><code>pattern &gt;&gt; handler</code></a>.</p>
 <p>When a pattern binds nothing, a handler can accept the narrowed value
 directly without wrapping the pattern in <code>$(...)</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>Resolution for a pattern with no explicit bindings:</p>
 <ul>
@@ -2440,30 +2440,30 @@ directly without wrapping the pattern in <code>$(...)</code>:</p>
   Constant handlers and variadic handlers such as <code>[](auto &amp;&amp;...xs)</code>
   stay unchanged.</li>
 <li>Otherwise, a handler callable with the narrowed value receives it:
-  the alternative for <code>is&lt;T&gt;</code> / <code>alt&lt;I&gt;</code> (including when given a
+  the alternative for <code>ptn::is&lt;T&gt;</code> / <code>ptn::alt&lt;I&gt;</code> (including when given a
   subpattern), the pointee for <code>ptn::some</code>, and the subject for any other
   pattern. Generic lambdas follow the same rule.</li>
 <li>Otherwise, the existing handler-signature diagnostic is reported.</li>
 </ul>
-<p>A combinator such as <code>any(is&lt;A&gt;, is&lt;B&gt;)</code> passes the subject itself, not
+<p>A combinator such as <code>ptn::any(ptn::is&lt;A&gt;, ptn::is&lt;B&gt;)</code> passes the subject itself, not
 <code>A</code> or <code>B</code>, because C++ has no <code>A | B</code> type to narrow to. <code>$</code> / <code>ptn::bnd</code>
 now has one job: selecting parts of a value to bind.</p>
 <h3 id="guards-that-bind-nothing-_cond">Guards that bind nothing: <code>_[cond]</code><a class="headerlink" href="#guards-that-bind-nothing-_cond" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented.</strong> See <a href="../api/#wildcard-guard"><code>_[cond]</code></a>.</p>
 <p><code>_[cond]</code> matches a value that satisfies <code>cond</code> and binds nothing, as
 <code>$[cond]</code> does with a binding. It tests a member or element without
-changing what the handler receives: <code>pt(_[is_prime], 0)</code>. <code>pred(f)</code>
+changing what the handler receives: <code>pt(_[is_prime], 0)</code>. <code>ptn::pred(f)</code>
 says the same as <code>_[f]</code> and is deprecated (#163).</p>
 <h3 id="subpatterns-on-members">Subpatterns on members<a class="headerlink" href="#subpatterns-on-members" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented (experimental).</strong> See
-<a href="../api/#has-subpatterns"><code>has&lt;...&gt;(p...)</code></a>.</p>
-<p><code>has&lt;...&gt;</code> takes one subpattern per listed member, including single
+<a href="../api/#has-subpatterns"><code>ptn::has&lt;...&gt;(p...)</code></a>.</p>
+<p><code>ptn::has&lt;...&gt;</code> takes one subpattern per listed member, including single
 members, so no separate projection pattern is needed:</p>
-<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"origin"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span><span class="w">   </span><span class="c1">// same as above</span>
-<span class="w">  </span><span class="n">_</span><span class="w">                               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"origin"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on x axis"</span><span class="p">,</span><span class="w">   </span><span class="c1">// same as above</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                                    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
 <span class="p">);</span>
 </code></pre></div>
 <p>Patterns nest to any depth, and the bindings of the subpatterns are
@@ -2472,46 +2472,46 @@ multi-subject patterns ship as an experimental API for one minor
 version before their syntax is frozen.</p>
 <h3 id="subpattern-bindings-and-inline-guards">Subpattern bindings and inline guards<a class="headerlink" href="#subpattern-bindings-and-inline-guards" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented (experimental)</strong> for member subpatterns. See
-<a href="../api/#has-subpatterns"><code>has&lt;...&gt;(p...)</code></a>.</p>
+<a href="../api/#has-subpatterns"><code>ptn::has&lt;...&gt;(p...)</code></a>.</p>
 <p><code>$</code> (or <code>ptn::bnd</code>) can appear at any subpattern position. Each <code>$</code> binds
 the value at its position, and handlers receive bindings from left to
 right.</p>
 <p>A condition on a single field attaches directly at that slot as
 <code>$[...]</code>. A guard or handler that combines multiple bindings uses a
 lambda:</p>
-<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
-<span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">sku</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">unit</span><span class="o">&gt;</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">sku</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">unit</span><span class="o">&gt;</span><span class="p">;</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"origin"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"positive x axis"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"diagonal"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">_</span><span class="w">                                               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
 <span class="p">);</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">],</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">                                          </span><span class="n">log_bulk</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
-<span class="w">                                          </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
-<span class="w">                                        </span><span class="p">},</span>
-<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Refund</span><span class="o">&gt;</span><span class="w">                         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">],</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                                               </span><span class="n">log_bulk</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+<span class="w">                                               </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+<span class="w">                                             </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">(</span><span class="n">order</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Refund</span><span class="o">&gt;</span><span class="w">                         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
 <span class="p">);</span>
 </code></pre></div>
 <p>Single-binding cases continue to work with <code>_</code> in guards and expression
 handlers, such as <code>ptn::some(ptn::is&lt;Circle&gt;(ptn::has&lt;&amp;Circle::r&gt;(ptn::bnd)))[ptn::_ &gt; 0.0]</code>.</p>
 <h3 id="tuple-patterns-and-multiple-subjects">Tuple patterns and multiple subjects<a class="headerlink" href="#tuple-patterns-and-multiple-subjects" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented (experimental)</strong> for <code>tup(...)</code>. See
+<p><strong>Implemented (experimental)</strong> for <code>ptn::tup(...)</code>. See
 <a href="../api/#tup"><code>ptn::tup</code></a>. Multiple subjects follow.</p>
-<p><code>tup(...)</code> matches a tuple-like subject element by element, and
-<code>match(a, b, ...)</code> matches several subjects together:</p>
+<p><code>ptn::tup(...)</code> matches a tuple-like subject element by element, and
+<code>ptn::match(a, b, ...)</code> matches several subjects together:</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="n">match</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"fizzbuzz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"fizz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"buzz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"fizzbuzz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"fizz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">puts</span><span class="p">(</span><span class="s">"buzz"</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">_</span><span class="w">              </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -2540,17 +2540,17 @@ nested and multi-subject coverage, and redundant cases
 follow.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
-domains that cannot be inferred from the subject type: <code>within&lt;L, H&gt;</code>
-for an integer interval and <code>domain&lt;E&gt;</code> for a complete enum value set.</p>
+domains that cannot be inferred from the subject type: <code>ptn::within&lt;L, H&gt;</code>
+for an integer interval and <code>ptn::domain&lt;E&gt;</code> for a complete enum value set.</p>
 <p>A match no longer needs a trailing <code>_</code> when its cases cover every
 possible value of the subject:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Circle</span><span class="p">,</span><span class="w"> </span><span class="n">Square</span><span class="p">,</span><span class="w"> </span><span class="n">Triangle</span><span class="o">&gt;</span><span class="p">;</span>
 
 <span class="kt">double</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Square</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Square</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Triangle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Triangle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Square</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Square</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Triangle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Triangle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">area</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
 <span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// no `_` needed</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -2577,14 +2577,14 @@ code keeps compiling.</p>
 </tr>
 <tr>
 <td><code>bool</code></td>
-<td><code>val&lt;true&gt;</code> and <code>val&lt;false&gt;</code></td>
+<td><code>ptn::eq&lt;true&gt;</code> and <code>ptn::eq&lt;false&gt;</code></td>
 </tr>
 <tr>
 <td>Enumeration with complete compile-time metadata</td>
-<td><code>val&lt;E::x&gt;</code> for every distinct enumerator value</td>
+<td><code>ptn::eq&lt;E::x&gt;</code> for every distinct enumerator value</td>
 </tr>
 <tr>
-<td>Integer constrained by <code>within&lt;L, H&gt;</code></td>
+<td>Integer constrained by <code>ptn::within&lt;L, H&gt;</code></td>
 <td>static literals/ranges covering every value in <code>[L, H)</code></td>
 </tr>
 <tr>
@@ -2606,11 +2606,11 @@ one byte, such as <code>std::uint8_t</code>. Nothing else has to be written:</p>
 <div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Coin</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Penny</span><span class="p">,</span><span class="w"> </span><span class="n">Nickel</span><span class="p">,</span><span class="w"> </span><span class="n">Dime</span><span class="p">,</span><span class="w"> </span><span class="n">Quarter</span><span class="w"> </span><span class="p">};</span>
 
 <span class="kt">int</span><span class="w"> </span><span class="nf">value_in_cents</span><span class="p">(</span><span class="n">Coin</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Penny</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">    </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Nickel</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
-<span class="w">    </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Dime</span><span class="o">&gt;</span><span class="w">    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
-<span class="w">    </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Quarter</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">25</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Penny</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Nickel</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Dime</span><span class="o">&gt;</span><span class="w">    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Coin</span><span class="o">::</span><span class="n">Quarter</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">25</span>
 <span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete, no `_` needed</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -2644,53 +2644,53 @@ list. Automatic detection and reflection avoid that maintenance gap.
 With C++26 reflection, complete metadata no longer needs registration;
 see <a href="#v11-performance-and-c26-reflection">v1.1</a>.</p>
 <p>Without reliable metadata, an ordinary enum match still needs a
-fallback, and requesting <code>domain&lt;E&gt;</code> is a compile-time error naming
+fallback, and requesting <code>ptn::domain&lt;E&gt;</code> is a compile-time error naming
 the missing metadata. Scanning part of a wide underlying type never
 counts as complete discovery.</p>
 <p>Unconstrained integers, floating-point values and strings still need
 a total fallback such as <code>_</code> or <code>$</code> in this release.</p>
-<h3 id="checked-integer-intervals-withinl-h">Checked integer intervals: <code>within&lt;L, H&gt;</code><a class="headerlink" href="#checked-integer-intervals-withinl-h" title="Permanent link">&para;</a></h3>
+<h3 id="checked-integer-intervals-withinl-h">Checked integer intervals: <code>ptn::within&lt;L, H&gt;</code><a class="headerlink" href="#checked-integer-intervals-withinl-h" title="Permanent link">&para;</a></h3>
 <p>This stage restricts an integral subject to the half-open interval
 <code>[L, H)</code> and preserves its value type. Bounds are compile-time values;
 empty, reversed, or incompatible bounds are rejected.</p>
-<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3u</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0u</span><span class="p">,</span><span class="w"> </span><span class="mi">3u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">0u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"zero"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">1u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"one"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">2u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"two"</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3u</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0u</span><span class="p">,</span><span class="w"> </span><span class="mi">3u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"zero"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"one"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"two"</span>
 <span class="p">);</span>
 </code></pre></div>
-<p>The companion static pattern <code>range&lt;L, H&gt;</code> matches an integer
+<p>The companion static pattern <code>ptn::range&lt;L, H&gt;</code> matches an integer
 interval, so a large domain does not need one case per value:</p>
-<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">range</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">range</span><span class="o">&lt;</span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"pass"</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"pass"</span>
 <span class="p">);</span>
 </code></pre></div>
-<p><code>within</code> constrains the input; <code>range</code> is a case pattern. Both use
+<p><code>ptn::within</code> constrains the input; <code>ptn::range</code> is a case pattern. Both use
 half-open bounds. Coverage uses interval operations, not one template
 instantiation per integer. Signedness and boundary checks must not
 narrow or wrap values before deciding whether they are in range.</p>
-<h3 id="complete-enum-domains-domaine">Complete enum domains: <code>domain&lt;E&gt;</code><a class="headerlink" href="#complete-enum-domains-domaine" title="Permanent link">&para;</a></h3>
+<h3 id="complete-enum-domains-domaine">Complete enum domains: <code>ptn::domain&lt;E&gt;</code><a class="headerlink" href="#complete-enum-domains-domaine" title="Permanent link">&para;</a></h3>
 <p>This stage validates membership in all declared values of <code>E</code>, then
 supplies an <code>E</code> subject to the case pack. It accepts enum or integral
 input and requires complete metadata for the target enum.</p>
 <div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Status</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">};</span>
 <span class="c1">// Supply complete enum metadata on C++17, or use C++26 reflection.</span>
 
-<span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">domain</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Ok</span><span class="o">&gt;</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_ok</span><span class="p">,</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Retry</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">retry</span><span class="p">,</span>
-<span class="w">  </span><span class="n">val</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Failed</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_failure</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">domain</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Ok</span><span class="o">&gt;</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_ok</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Retry</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">retry</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Failed</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_failure</span>
 <span class="p">);</span>
 </code></pre></div>
 <p>The domain above is <code>{0, 10, 100}</code>, not the interval <code>[0, 101)</code>.
 Aliases with equal values count once. Membership is checked before
 conversion to the enum's underlying type: a large integer must not
 wrap into a valid enumerator. No particular underlying type, including
-<code>std::uint8_t</code>, is required by <code>domain&lt;E&gt;</code>.</p>
-<p>For a subject already of type <code>E</code>, <code>match(e) | on(...)</code> can infer the
+<code>std::uint8_t</code>, is required by <code>ptn::domain&lt;E&gt;</code>.</p>
+<p>For a subject already of type <code>E</code>, <code>ptn::match(e) | on(...)</code> can infer the
 domain from the same metadata without an explicit stage. An explicit
-<code>domain&lt;E&gt;</code> additionally enforces membership before case evaluation.</p>
+<code>ptn::domain&lt;E&gt;</code> additionally enforces membership before case evaluation.</p>
 <h3 id="domain-contracts-and-pipeline-boundaries">Domain contracts and pipeline boundaries<a class="headerlink" href="#domain-contracts-and-pipeline-boundaries" title="Permanent link">&para;</a></h3>
 <p>Both stages validate input before any case or handler runs. A value
 outside the declared interval/set is a runtime error, even if the
@@ -2703,7 +2703,7 @@ and 1 would hide a missing case for 2. A guard cannot serve as an
 unchecked assertion about the domain.</p>
 <p><code>on(...)</code> remains the terminal stage that sees the subject, its domain,
 and the complete case list. No extra <code>end</code> stage is needed. Domain
-stages belong between <code>match(...)</code> and <code>on(...)</code>.</p>
+stages belong between <code>ptn::match(...)</code> and <code>on(...)</code>.</p>
 <p>Acceptance tests cover missing values, overlapping static intervals,
 enum aliases, absent metadata, negative/unsigned boundaries, and
 integers that would become valid only after truncation. They also
@@ -2711,38 +2711,38 @@ verify that a domain violation runs no selected handler and cannot be
 hidden by <code>_</code>, and that guards do not create false coverage proofs.</p>
 <h3 id="patterns-that-count-as-coverage">Patterns that count as coverage<a class="headerlink" href="#patterns-that-count-as-coverage" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>is&lt;T&gt;</code> and <code>alt&lt;I&gt;</code>, with or without <code>$(...)</code>.</li>
-<li><code>is&lt;T&gt;(p)</code> and <code>alt&lt;I&gt;(p)</code> when <code>p</code> matches every value of that
-  alternative, such as <code>_</code>, <code>$</code>, or <code>has&lt;...&gt;</code> with no member
+<li><code>ptn::is&lt;T&gt;</code> and <code>ptn::alt&lt;I&gt;</code>, with or without <code>$(...)</code>.</li>
+<li><code>ptn::is&lt;T&gt;(p)</code> and <code>ptn::alt&lt;I&gt;(p)</code> when <code>p</code> matches every value of that
+  alternative, such as <code>_</code>, <code>$</code>, or <code>ptn::has&lt;...&gt;</code> with no member
   subpatterns or with member subpatterns that all match every value.</li>
 <li><code>ptn::some</code> / <code>ptn::some(p)</code> (when <code>p</code> is total) and <code>ptn::none</code>.</li>
-<li><code>val&lt;V&gt;</code> for <code>bool</code> and for enumerations that can be checked.</li>
-<li><code>val&lt;V&gt;</code> and <code>range&lt;L, H&gt;</code> cover integer values inside a domain
-  established by <code>within</code>. Interval unions can prove full coverage.</li>
-<li><code>any(...)</code> and <code>||</code> cover the union of what their operands cover, so
-  <code>(is&lt;Square&gt; || is&lt;Triangle&gt;)</code> covers both alternatives.</li>
+<li><code>ptn::eq&lt;V&gt;</code> for <code>bool</code> and for enumerations that can be checked.</li>
+<li><code>ptn::eq&lt;V&gt;</code> and <code>ptn::range&lt;L, H&gt;</code> cover integer values inside a domain
+  established by <code>ptn::within</code>. Interval unions can prove full coverage.</li>
+<li><code>ptn::any(...)</code> and <code>||</code> cover the union of what their operands cover, so
+  <code>(ptn::is&lt;Square&gt; || ptn::is&lt;Triangle&gt;)</code> covers both alternatives.</li>
 </ul>
 <p>Cases with a guard, and patterns whose result is only known at run
-time, such as <code>lit(...)</code>, <code>_[cond]</code> and plain values in subpatterns
-(like <code>has&lt;&amp;Point::x&gt;(0)</code> or <code>Coin::Penny &gt;&gt; 1</code>), never count as
+time, such as <code>ptn::eq&lt;&gt;(...)</code>, <code>_[cond]</code> and plain values in subpatterns
+(like <code>ptn::has&lt;&amp;Point::x&gt;(0)</code> or <code>Coin::Penny &gt;&gt; 1</code>), never count as
 coverage. When a match is not exhaustive and contains a runtime literal
-that would have closed the gap, the diagnostic suggests <code>val&lt;...&gt;</code>.</p>
+that would have closed the gap, the diagnostic suggests <code>ptn::eq&lt;...&gt;</code>.</p>
 <h3 id="exhaustiveness-for-nested-and-multi-subject-matches">Exhaustiveness for nested and multi-subject matches<a class="headerlink" href="#exhaustiveness-for-nested-and-multi-subject-matches" title="Permanent link">&para;</a></h3>
-<p>Exhaustiveness checking extends to <code>tup(...)</code>, <code>ptn::some</code> / <code>ptn::none</code>,
-<code>has&lt;...&gt;(...)</code>, and nested variants using a pattern-matrix algorithm.
+<p>Exhaustiveness checking extends to <code>ptn::tup(...)</code>, <code>ptn::some</code> / <code>ptn::none</code>,
+<code>ptn::has&lt;...&gt;(...)</code>, and nested variants using a pattern-matrix algorithm.
 A missing combination is reported at compile time. For very large
 matches the check stops at a fixed limit and asks for <code>_</code> instead.</p>
 <h3 id="redundant-cases">Redundant cases<a class="headerlink" href="#redundant-cases" title="Permanent link">&para;</a></h3>
 <p>A case that can never be selected because earlier cases already cover
 everything it matches becomes a compile-time error. This extends the
-current check for a repeated <code>alt&lt;I&gt;</code> to <code>is&lt;T&gt;</code>, combinators, and any
+current check for a repeated <code>ptn::alt&lt;I&gt;</code> to <code>ptn::is&lt;T&gt;</code>, combinators, and any
 case written after a complete list. The one exception is a trailing
 <code>_</code> or <code>$</code>, which stays allowed.</p>
 <p>This is a breaking change: code that compiles today with an
 unreachable case stops compiling. The release notes will list it, and
 the error names the case to delete.</p>
 <p>Enumerators that share a value are one case. If <code>E::Alias</code> has the
-same value as <code>E::A</code>, then <code>val&lt;E::A&gt;</code> and <code>val&lt;E::Alias&gt;</code> match the
+same value as <code>E::A</code>, then <code>ptn::eq&lt;E::A&gt;</code> and <code>ptn::eq&lt;E::Alias&gt;</code> match the
 same value: either one covers it, and writing both is a redundant case.</p>
 <h3 id="when-no-case-matches-at-run-time">When no case matches at run time<a class="headerlink" href="#when-no-case-matches-at-run-time" title="Permanent link">&para;</a></h3>
 <p><strong>Implemented</strong> for valueless variants.</p>
@@ -2759,7 +2759,7 @@ its cases:</p>
   will be decided before the release.</li>
 </ul>
 <p>Without an explicit domain stage, a match with <code>_</code> sends both to <code>_</code>,
-as it does today. An explicit <code>domain&lt;E&gt;</code> instead rejects an invalid
+as it does today. An explicit <code>ptn::domain&lt;E&gt;</code> instead rejects an invalid
 enum value before dispatch, even when <code>_</code> is present.</p>
 <p>Flag-style enumerations routinely hold values that are not
 enumerators. With
@@ -2768,20 +2768,20 @@ combined value such as <code>Read | Write</code> is one of them, so match
 flag-style enumerations with <code>_</code>.</p>
 <h3 id="removed-in-v10">Removed in v1.0<a class="headerlink" href="#removed-in-v10" title="Permanent link">&para;</a></h3>
 <p>The API below warns as deprecated on <code>main</code> and is removed before the
-v1.0 release. <code>val&lt;V&gt;</code> and <code>lit(x)</code> are removed too, without a warning
+v1.0 release. <code>ptn::val&lt;V&gt;</code> and <code>ptn::lit(x)</code> are removed too, without a warning
 first, once the code base uses <code>ptn::eq&lt;V&gt;</code> and <code>ptn::eq&lt;&gt;(x)</code>
 instead (#167).</p>
 <ul>
-<li><code>rng(lo, hi, mode)</code> and its four mode tags (<code>closed</code>, <code>open</code>,
+<li><code>ptn::rng(lo, hi, mode)</code> and its four mode tags (<code>closed</code>, <code>open</code>,
   <code>open_closed</code>, <code>closed_open</code>). Guard expressions (<code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code>)
-  already express runtime interval checks, and <code>range&lt;L, H&gt;</code> covers
+  already express runtime interval checks, and <code>ptn::range&lt;L, H&gt;</code> covers
   static intervals that participate in exhaustiveness.</li>
-<li><code>lit_ci(value)</code>. Its ASCII-only case folding is a domain choice;
+<li><code>ptn::lit_ci(value)</code>. Its ASCII-only case folding is a domain choice;
   a guard such as <code>_[f]</code> with a comparison the caller writes
   expresses it and any other folding rule.</li>
-<li><code>pred(f)</code>. <code>_[f]</code> matches the same values, binds nothing, and uses the
+<li><code>ptn::pred(f)</code>. <code>_[f]</code> matches the same values, binds nothing, and uses the
   guard syntax (#163).</li>
-<li>Member names through a tuple-like <code>has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
+<li>Member names through a tuple-like <code>ptn::has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
   and <code>PTN_BIND</code>. A structured binding picks its member by position.
   Writing <code>auto [y, x] = pt</code> or reordering the members of <code>pt</code>
   silently swaps the names. <code>$</code> and <code>$[...]</code> in subpattern positions bind the slot
@@ -2813,26 +2813,26 @@ instead (#167).</p>
 <h3 id="c26-reflection-mode-experimental">C++26 reflection mode (experimental)<a class="headerlink" href="#c26-reflection-mode-experimental" title="Permanent link">&para;</a></h3>
 <p>When the compiler supports C++26 static reflection, the same structural
 API accepts reflections in place of pointers to members:</p>
-<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;^^</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">^^</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
-<span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;^^</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">^^</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 </code></pre></div>
 <p>Reflection mode also enables:</p>
 <ul>
 <li>complete enum metadata for any underlying type without registration,
-  shared by ordinary matches and <code>domain&lt;E&gt;</code>,</li>
+  shared by ordinary matches and <code>ptn::domain&lt;E&gt;</code>,</li>
 <li>positional destructuring of aggregates without listing members.</li>
 </ul>
 <p>Reflection mode is off by default and does not change behavior in
 C++17 or C++20.</p>
 <h3 id="constructor-style-patterns-experimental">Constructor-style patterns (experimental)<a class="headerlink" href="#constructor-style-patterns-experimental" title="Permanent link">&para;</a></h3>
-<p><code>of&lt;T&gt;(patterns...)</code> is the candidate spelling for matching a type and
+<p><code>ptn::of&lt;T&gt;(patterns...)</code> is the candidate spelling for matching a type and
 its positional fields together. For a variant it first selects <code>T</code>;
 for a direct <code>T</code> subject it destructures that object. It lowers to the
-same structural patterns, bindings, and coverage analysis as <code>has</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Quit</span><span class="o">&gt;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">of</span><span class="o">&lt;</span><span class="n">Key</span><span class="o">&gt;</span><span class="p">(</span><span class="sc">'q'</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">quit</span><span class="p">,</span>
-<span class="w">  </span><span class="n">of</span><span class="o">&lt;</span><span class="n">Key</span><span class="o">&gt;</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">any</span><span class="p">(</span><span class="sc">'h'</span><span class="p">,</span><span class="w"> </span><span class="sc">'j'</span><span class="p">,</span><span class="w"> </span><span class="sc">'k'</span><span class="p">,</span><span class="w"> </span><span class="sc">'l'</span><span class="p">)),</span><span class="w"> </span><span class="nb">false</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">navigate</span><span class="p">,</span>
-<span class="w">  </span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Resize</span><span class="o">&gt;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">is</span><span class="o">&lt;</span><span class="n">Expose</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">redraw</span><span class="p">,</span>
+same structural patterns, bindings, and coverage analysis as <code>ptn::has</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Quit</span><span class="o">&gt;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">of</span><span class="o">&lt;</span><span class="n">Key</span><span class="o">&gt;</span><span class="p">(</span><span class="sc">'q'</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">quit</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">of</span><span class="o">&lt;</span><span class="n">Key</span><span class="o">&gt;</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">any</span><span class="p">(</span><span class="sc">'h'</span><span class="p">,</span><span class="w"> </span><span class="sc">'j'</span><span class="p">,</span><span class="w"> </span><span class="sc">'k'</span><span class="p">,</span><span class="w"> </span><span class="sc">'l'</span><span class="p">)),</span><span class="w"> </span><span class="nb">false</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">navigate</span><span class="p">,</span>
+<span class="w">  </span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Resize</span><span class="o">&gt;</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Expose</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">redraw</span><span class="p">,</span>
 <span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">ignore</span>
 <span class="p">);</span>
 </code></pre></div>
@@ -2842,7 +2842,7 @@ contract. Prefer named member patterns for larger or evolving types.</p>
 <p>C++26 reflection supplies aggregate decomposition. A C++17 path may
 use an explicit decomposition adapter; its protocol must be settled
 before shipping it. Unregistered, unrestricted aggregate reflection
-is not promised for C++17. Keep this syntax separate from <code>is&lt;T&gt;(p)</code>,
+is not promised for C++17. Keep this syntax separate from <code>ptn::is&lt;T&gt;(p)</code>,
 whose single subpattern continues to match the whole alternative.</p>
 <hr />
 <h2 id="exploring">Exploring<a class="headerlink" href="#exploring" title="Permanent link">&para;</a></h2>
@@ -2852,7 +2852,7 @@ concrete use case first.</p>
 <li><strong>Single-pattern test.</strong> <code>matches(x, p)</code> returns <code>bool</code> without a
   case list, for use in <code>if</code> conditions and <code>static_assert</code>.</li>
 <li><strong>Custom alternative types.</strong> A customization point that lets user
-  types such as <code>Result&lt;T, E&gt;</code> work with <code>is&lt;T&gt;</code> and exhaustiveness
+  types such as <code>Result&lt;T, E&gt;</code> work with <code>ptn::is&lt;T&gt;</code> and exhaustiveness
   checking, beyond <code>std::variant</code>.</li>
 <li><strong><code>std::expected</code> patterns.</strong> Value and error states, including
   <code>expected&lt;T, T&gt;</code>.</li>
@@ -2863,9 +2863,9 @@ concrete use case first.</p>
   <code>array</code>.</li>
 <li><strong>Conditional expression handlers.</strong> <code>iif(cond, a, b)</code> would evaluate
   only the chosen expression. Construction and single-value calls
-  shipped as <code>to&lt;T&gt;</code> and <code>| f</code> in v1.0; conditional evaluation still
+  shipped as <code>ptn::to&lt;T&gt;</code> and <code>| f</code> in v1.0; conditional evaluation still
   needs a concrete use case.</li>
-<li><strong>Several values in one call.</strong> <code>(x, y * 2) | to&lt;Point&gt;</code> would pass
+<li><strong>Several values in one call.</strong> <code>(x, y * 2) | ptn::to&lt;Point&gt;</code> would pass
   transformed bindings to one call. Declined for now: it needs an
   overloaded comma operator, which every comma fold over placeholder
   expressions (in Patternia and in user code) would pick up silently;
@@ -2877,7 +2877,7 @@ concrete use case first.</p>
   types.</li>
 <li><strong>Values carrying domain metadata.</strong> A customization point could
   let a bounded business type supply its own complete domain, avoiding
-  a repeated <code>within</code> stage. An unsigned <code>mod&lt;N&gt;(x)</code> could return such
+  a repeated <code>ptn::within</code> stage. An unsigned <code>mod&lt;N&gt;(x)</code> could return such
   a value with domain <code>[0, N)</code>. The name and ownership protocol are
   exploratory; signed remainder semantics and valid nonzero divisors
   must be explicit. Do not grow a general arithmetic DSL merely to
@@ -2928,11 +2928,11 @@ concrete use case first.</p>
 <hr />
 <h2 id="design-principles-for-new-api">Design Principles for New API<a class="headerlink" href="#design-principles-for-new-api" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Stateless compile-time patterns are variable templates (<code>is&lt;T&gt;</code>,
-  <code>alt&lt;I&gt;</code>, <code>val&lt;V&gt;</code>), not function templates that return
+<li>Stateless compile-time patterns are variable templates (<code>ptn::is&lt;T&gt;</code>,
+  <code>ptn::alt&lt;I&gt;</code>, <code>ptn::eq&lt;V&gt;</code>), not function templates that return
   default-constructed objects.</li>
 <li>Function forms are reserved for patterns that take runtime arguments
-  or subpatterns (<code>lit(value)</code>, <code>tup(p...)</code>, <code>is&lt;T&gt;(p)</code>).</li>
+  or subpatterns (<code>ptn::eq&lt;&gt;(value)</code>, <code>ptn::tup(p...)</code>, <code>ptn::is&lt;T&gt;(p)</code>).</li>
 <li>Names are short, lowercase, and read naturally in the DSL.</li>
 <li>Every matching API is a name directly in <code>ptn::</code> and is written with
   the prefix, <code>ptn::match</code> and every pattern included. Only the case
@@ -2953,7 +2953,7 @@ they are not re-proposed without new motivation.</p>
   no-RTTI principle. Match on a <code>std::variant</code> instead.</li>
 <li><strong>Macro syntax imitating a language <code>match</code> statement</strong>: contradicts
   the no-new-macros principle.</li>
-<li><strong><code>0 &gt;&gt; 1</code> without <code>lit</code></strong>: not possible. C++ only allows an
+<li><strong><code>0 &gt;&gt; 1</code> without <code>ptn::eq</code></strong>: not possible. C++ only allows an
   overloaded operator when at least one operand has class or
   enumeration type, so two built-in operands always use the built-in
   shift.</li>
@@ -2971,11 +2971,11 @@ they are not re-proposed without new motivation.</p>
   expression node. Use a guard with a lambda, <code>_[f]</code>.</li>
 <li><strong>Chained comparisons</strong> (<code>1 &lt;= _ &lt;= 10</code>): breaks predicate
   semantics and produces unreadable diagnostics. Use a guard
-  expression such as <code>_ &gt;= 1 &amp;&amp; _ &lt;= 10</code>, or <code>range&lt;L, H&gt;</code> for static
+  expression such as <code>_ &gt;= 1 &amp;&amp; _ &lt;= 10</code>, or <code>ptn::range&lt;L, H&gt;</code> for static
   coverage.</li>
-<li><strong><code>at&lt;...&gt;</code> single-member / element projection</strong>: once <code>has&lt;...&gt;</code>
-  takes subpatterns, <code>has&lt;&amp;Point::y&gt;(0)</code> covers single-member
-  projection and <code>tup(_, p)</code> covers tuple elements. Only a single
+<li><strong><code>at&lt;...&gt;</code> single-member / element projection</strong>: once <code>ptn::has&lt;...&gt;</code>
+  takes subpatterns, <code>ptn::has&lt;&amp;Point::y&gt;(0)</code> covers single-member
+  projection and <code>ptn::tup(_, p)</code> covers tuple elements. Only a single
   element deep inside a long tuple gets longer, which does not justify
   another public pattern.</li>
 <li><strong><code>names&lt;N&gt;</code> (position-placed name packs)</strong>: declaring
