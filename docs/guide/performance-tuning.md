@@ -13,9 +13,9 @@ subject's type and on the patterns, never on the values:
 
 | Case list | Plan | Cost |
 |---|---|---|
-| `val<N>` literals on an integral or enum subject (scoped `enum class` included), keys close together, an optional `_` last | Dense table: the subject's offset from the smallest key indexes one `switch` | One compare, then a jump or lookup table; independent of the number of cases |
-| `lit(v)` literals on an integral or enum subject, an optional `_` last | The first case whose value equals the subject is found by comparisons that each yield a constant, then run through the same `switch` | Like a hand-written `switch`: compilers build a table when the keys allow it |
-| A `std::variant` subject with `is<T>`, `alt<I>`, `$(is<T>)`, `$(alt<I>)` cases, guarded or not, among any others | A `switch` on `index()`; each alternative runs only the cases that can match it, in source order | One switch, then the cases of one alternative; inside it, cases that only test the alternative do not test it again |
+| `ptn::eq<N>` literals on an integral or enum subject (scoped `enum class` included), keys close together, an optional `_` last | Dense table: the subject's offset from the smallest key indexes one `switch` | One compare, then a jump or lookup table; independent of the number of cases |
+| `ptn::eq<>(v)` literals on an integral or enum subject, an optional `_` last | The first case whose value equals the subject is found by comparisons that each yield a constant, then run through the same `switch` | Like a hand-written `switch`: compilers build a table when the keys allow it |
+| A `std::variant` subject with `ptn::is<T>`, `ptn::alt<I>`, `$(ptn::is<T>)`, `$(ptn::alt<I>)` cases, guarded or not, among any others | A `switch` on `index()`; each alternative runs only the cases that can match it, in source order | One switch, then the cases of one alternative; inside it, cases that only test the alternative do not test it again |
 | Anything else: guards on other patterns, structural patterns, predicates, strings | Source order | One test per case until a case matches, like an `if` chain |
 
 All plans keep first-match-wins semantics: a case runs only if no
@@ -24,21 +24,21 @@ same number of times as in source order.
 
 A dense table is used when the case list has at most 256 cases and the
 keys span at most 512 values and at most 4 values per literal (8 per
-literal from 4 literals up). `val<1>` to `val<64>` qualifies;
-`val<0>, val<1000>` does not and is compared in order.
+literal from 4 literals up). `ptn::eq<1>` to `ptn::eq<64>` qualifies;
+`ptn::eq<0>, ptn::eq<1000>` does not and is compared in order.
 
 ## Writing matches that stay keyed
 
-- Use `val<N>` for compile-time constants. `val<N>` keys are known to
-  the planner and can form a dense table; `lit(v)` values are only
+- Use `ptn::eq<N>` for compile-time constants. `ptn::eq<N>` keys are known to
+  the planner and can form a dense table; `ptn::eq<>(v)` values are only
   known at run time and are compared first.
 - Keep the fallback last. `_` (or `$`) after literal cases is the
   table's default slot.
 - Mixing a guard or a non-literal pattern into a literal list moves the
-  whole list to source order, and so does mixing `val<N>` with `lit(v)`
+  whole list to source order, and so does mixing `ptn::eq<N>` with `ptn::eq<>(v)`
   in one list. Put the literal cases in their own match if the rest
   needs guards.
-- `val<N>` dense tables apply to integral and enum subjects, scoped
+- `ptn::eq<N>` dense tables apply to integral and enum subjects, scoped
   `enum class` included.
 - For variants, any mix of cases is fine: the switch on `index()`
   happens first, and only the cases that can match the active
@@ -48,9 +48,9 @@ literal from 4 literals up). `val<1>` to `val<64>` qualifies;
 
 ## Borrowed and owned subjects
 
-An lvalue subject is borrowed: `match(x)` reads `x` through a
-reference. An rvalue is owned: `match(std::move(x))` or
-`match(make_x())` moves the value into the match context first.
+An lvalue subject is borrowed: `ptn::match(x)` reads `x` through a
+reference. An rvalue is owned: `ptn::match(std::move(x))` or
+`ptn::match(make_x())` moves the value into the match context first.
 
 Owned subjects use the same plans as borrowed ones, with one exception:
 a variant with four or fewer alternatives is evaluated in source order,
@@ -65,22 +65,22 @@ is expensive to move costs that move.
 
 ## Caching case packs
 
-`match(x) | on(...)` builds its case pack on every call. When the
+`ptn::match(x) | on(...)` builds its case pack on every call. When the
 patterns and handlers are integers, captureless lambdas or
 expressions, the compiler folds the construction away and nothing
 remains. Caching matters when building the cases does work: a handler
 such as `>> std::string("unknown")` constructs a string on every call,
-and a `lit(std::string(...))` pattern stores one.
+and a `ptn::eq<>(std::string(...))` pattern stores one.
 
 - `PTN_ON(...)` caches the case pack in a function-local static on the
   first call. Lambdas inside it must not capture.
-- `static_on(factory)` does the same with an explicit factory, so the
+- `ptn::static_on(factory)` does the same with an explicit factory, so the
   cached pack can be returned from a function and used elsewhere.
 - A case pack you cache yourself should be `const`:
   `static const auto cases = on(...);`, or `constexpr` when the cases
   allow it.
 
-`PTN_ON` and `static_on` cache the cases as `const` when no handler
+`PTN_ON` and `ptn::static_on` cache the cases as `const` when no handler
 keeps state, so the compiler treats them as constants, and a match
 through `PTN_ON` compiles to the same code as `on(...)`. A handler
 with state, such as a function object with a counter, keeps a mutable
@@ -91,14 +91,14 @@ benchmarks (1.32 against 0.41 ns).
 
 ```cpp
 int classify(int x) {
-  return match(x) | PTN_ON(
-    val<0> >> 0, val<1> >> 1, val<2> >> 2,
+  return ptn::match(x) | PTN_ON(
+    ptn::eq<0> >> 0, ptn::eq<1> >> 1, ptn::eq<2> >> 2,
     _ >> -1
   );
 }
 
-constexpr auto parity = on(val<0> >> "even", val<1> >> "odd", _ >> "?");
-const char *p = match(n % 2) | parity;
+constexpr auto parity = on(ptn::eq<0> >> "even", ptn::eq<1> >> "odd", _ >> "?");
+const char *p = ptn::match(n % 2) | parity;
 ```
 
 ## Value handlers
@@ -114,26 +114,26 @@ memory, while constructing from a literal lets the compiler fold it
 into the call site.
 
 Store a cheap value and convert it when the case is selected, with
-[`| to<T>`](../api.md#to) or an explicit result type
+[`| ptn::to<T>`](../api.md#to) or an explicit result type
 [`on<R>`](../api.md#on-result), or use a lambda:
 
 ```cpp
 using Outcome = std::variant<Accepted, Ignored>;
 
 // Copies the stored Outcome on every fallback.
-match(e) | on($(is<Order>) >> accept, _ >> Outcome{Ignored{}});
+ptn::match(e) | on($(ptn::is<Order>) >> accept, _ >> Outcome{Ignored{}});
 
 // Each of these stores the empty Ignored or a string literal and
 // constructs the result only when the case is selected.
-match(e) | on($(is<Order>) >> accept, _ >> Ignored{} | to<Outcome>);
-match(e) | on<Outcome>($(is<Order>) >> accept, _ >> Ignored{});
-match(x) | on<std::string>(lit(0) >> "zero", _ >> "a long default text");
+ptn::match(e) | on($(ptn::is<Order>) >> accept, _ >> Ignored{} | ptn::to<Outcome>);
+ptn::match(e) | on<Outcome>($(ptn::is<Order>) >> accept, _ >> Ignored{});
+ptn::match(x) | on<std::string>(ptn::eq<0> >> "zero", _ >> "a long default text");
 ```
 
 In the measurements for
 [issue #132](https://github.com/sentomk/patternia/issues/132), a
 fallback returning a stored `Outcome` took 4.0 ns per call with Apple
-Clang 17 and 2.6 ns with GCC 13; `_ >> Ignored{} | to<Outcome>` took
+Clang 17 and 2.6 ns with GCC 13; `_ >> Ignored{} | ptn::to<Outcome>` took
 1.4 and 2.1 ns, the same as a hand-written `std::get_if`. A stored
 `std::string` longer than the small-string buffer took about 37 ns
 against 17 to 19 ns when built in a lambda.

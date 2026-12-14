@@ -2,9 +2,9 @@
 
 This guide covers typical errors when using Patternia and explains what the compiler diagnostics mean.
 
-## Passing runtime value to val<>
+## Passing a run-time value to `ptn::eq<V>` {#passing-runtime-value-to-val}
 
-The `val<V>` pattern is for compile-time constants. It allows the compiler to generate optimized jump tables or direct comparisons.
+The `ptn::eq<V>` pattern is for compile-time constants. It allows the compiler to generate optimized jump tables or direct comparisons.
 
 ```cpp
 int main(int argc, char** argv) {
@@ -12,8 +12,8 @@ int main(int argc, char** argv) {
   int x = 42;
 
   // Error: target is not a constant expression
-  auto result = match(x) | on(
-    val<target> >> true,
+  auto result = ptn::match(x) | on(
+    ptn::eq<target> >> true,
     _ >> false
   );
 }
@@ -22,11 +22,11 @@ int main(int argc, char** argv) {
 > What the compiler says:
 > "non-type template argument is not a constant expression" or "the value of 'target' is not usable in a constant expression".
 
-**Fix:** Use `lit(v)` for runtime values.
+**Fix:** Pass a run-time value in parentheses: `ptn::eq<>(v)`.
 
 ```cpp
-auto result = match(x) | on(
-  lit(target) >> true,
+auto result = ptn::match(x) | on(
+  ptn::eq<>(target) >> true,
   _ >> false
 );
 ```
@@ -37,9 +37,9 @@ Patternia requires exhaustive matching. If you don't provide a catch-all case, t
 
 ```cpp
 int describe(int x) {
-  return match(x) | on(
-    lit(0) >> 0,
-    lit(1) >> 1
+  return ptn::match(x) | on(
+    ptn::eq<0> >> 0,
+    ptn::eq<1> >> 1
     // Error: no fallback provided
   );
 }
@@ -51,9 +51,9 @@ int describe(int x) {
 **Fix:** Add a wildcard `_` fallback.
 
 ```cpp
-return match(x) | on(
-  lit(0) >> 0,
-  lit(1) >> 1,
+return ptn::match(x) | on(
+  ptn::eq<0> >> 0,
+  ptn::eq<1> >> 1,
   _ >> -1
 );
 ```
@@ -64,7 +64,7 @@ The `PTN_ON` macro caches the entire matcher in a function-local static variable
 
 ```cpp
 int search(int x, int limit) {
-  return match(x) | PTN_ON(
+  return ptn::match(x) | PTN_ON(
     $[_ < limit] >> [] { return true; }, // Error: 'limit' cannot be captured
     _ >> [] { return false; }
   );
@@ -77,7 +77,7 @@ int search(int x, int limit) {
 **Fix:** Use the raw `on(...)` pipeline if you need captures, or pass state through a handler struct.
 
 ```cpp
-return match(x) | on(
+return ptn::match(x) | on(
   $[_ < limit] >> [] { return true; },
   _ >> [] { return false; }
 );
@@ -91,12 +91,12 @@ The `$` wildcard binds the entire subject to a handler argument. If you want to 
 using Value = std::variant<int, std::string>;
 
 void process(Value v) {
-  match(v) | on(
+  ptn::match(v) | on(
     // Wrong: $ alone matches everything and binds it as Value
     $ >> [](int x) { /* ... */ }, 
     
-    // Correct: $(is<int>) binds only when it's an int
-    $(is<int>) >> [](int x) { /* ... */ },
+    // Correct: $(ptn::is<int>) binds only when it's an int
+    $(ptn::is<int>) >> [](int x) { /* ... */ },
     _ >> []{}
   );
 }
@@ -115,8 +115,8 @@ The number of arguments in your lambda handler must exactly match the number of 
 struct Point { int x; int y; };
 
 void move(Point p) {
-  match(p) | on(
-    $(has<&Point::x, &Point::y>) >> [](int x) { // Error: pattern binds 2 values, handler takes 1
+  ptn::match(p) | on(
+    $(ptn::has<&Point::x, &Point::y>) >> [](int x) { // Error: pattern binds 2 values, handler takes 1
       std::cout << x << "\n";
     },
     _ >> []{}
@@ -130,19 +130,19 @@ void move(Point p) {
 **Fix:** Match the handler parameters to the pattern bindings.
 
 ```cpp
-$(has<&Point::x, &Point::y>) >> [](int x, int y) {
+$(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
   std::cout << x << ", " << y << "\n";
 }
 ```
 
 ## Return type inconsistency
 
-When using `match` as an expression, every case must return the same type (or types that share a common result type like a base class or `std::common_type`).
+When using `ptn::match` as an expression, every case must return the same type (or types that share a common result type like a base class or `std::common_type`).
 
 ```cpp
-auto result = match(x) | on(
-  lit(1) >> 100,      // Returns int
-  lit(2) >> "error",  // Returns const char*
+auto result = ptn::match(x) | on(
+  ptn::eq<1> >> 100,      // Returns int
+  ptn::eq<2> >> "error",  // Returns const char*
   _ >> 0
 );
 ```
@@ -153,9 +153,9 @@ auto result = match(x) | on(
 **Fix:** Ensure all branches return compatible types. Use explicit casts or `std::string` constructors if the types must differ.
 
 ```cpp
-auto result = match(x) | on(
-  lit(1) >> std::string("100"),
-  lit(2) >> std::string("error"),
+auto result = ptn::match(x) | on(
+  ptn::eq<1> >> std::string("100"),
+  ptn::eq<2> >> std::string("error"),
   _ >> std::string("0")
 );
 ```
@@ -164,9 +164,9 @@ Or name the result type once with `on<R>(...)`. Each handler's result
 then only has to convert to `R`:
 
 ```cpp
-std::string result = match(x) | on<std::string>(
-  lit(1) >> "100",
-  lit(2) >> "error",
+std::string result = ptn::match(x) | on<std::string>(
+  ptn::eq<1> >> "100",
+  ptn::eq<2> >> "error",
   _ >> "0"
 );
 ```

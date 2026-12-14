@@ -35,7 +35,7 @@ Patternia is a modern C++ pattern-matching DSL designed to make dispatch logic c
 
 ## System Requirements
 
-- **C++ Standard**: C++17 or later (floating-point `val<V>` literals need C++20)
+- **C++ Standard**: C++17 or later (floating-point `ptn::eq<V>` literals need C++20)
 - **Compilers** (minimums enforced by `cmake/CheckCompilerVersion.cmake`):
 
 | Compiler | Minimum |
