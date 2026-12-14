@@ -1,6 +1,6 @@
-// rng and its range mode tags are deprecated in v0.10 and removed in
-// v1.0. Their tests stay until removal; this file alone is built
-// without the deprecation warning (see tests/CMakeLists.txt), and
+// rng and its range mode tags are deprecated and removed in v1.0.
+// Their tests stay until removal; this file alone is built without
+// the deprecation warning (see tests/CMakeLists.txt), and
 // compile_fail/rng_deprecated.cpp checks that the warning fires.
 
 #include <gtest/gtest.h>

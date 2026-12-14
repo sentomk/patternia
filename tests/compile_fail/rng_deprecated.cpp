@@ -10,8 +10,8 @@
 
 #include <ptn/patternia.hpp>
 
-// EXPECT_ERROR: [Patternia.rng]: deprecated in v0.10,
-// EXPECT_ERROR: removed in v1.0. Use a guard expression
+// EXPECT_ERROR: [Patternia.rng]: deprecated, removed in v1.0
+// EXPECT_ERROR: Use a guard expression
 // EXPECT_ERROR: $[_ >= lo && _ <= hi]
 int main() {
   int x = 5;

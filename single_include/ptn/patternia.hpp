@@ -2789,25 +2789,26 @@ namespace ptn::detail::pat::mod {
   struct open_closed_t {};
   struct closed_open_t {};
 
-  // Range mode constants. Deprecated in v0.10 together with rng.
+  // Range mode constants. Deprecated together with rng, removed in
+  // v1.0.
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr closed_t closed{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr open_t open{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr open_closed_t open_closed{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr closed_open_t closed_open{};
 
@@ -2835,10 +2836,10 @@ namespace ptn::detail::pat::mod {
   };
 
   // Creates closed range predicate [lo, hi].
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ >= lo && _ <= "
       "hi].")]]
   constexpr auto rng(T lo, T hi) {
@@ -2849,10 +2850,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates open range predicate (lo, hi).
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, open_t) {
     return range_predicate<std::decay_t<T>>{{},
@@ -2862,10 +2863,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates open-closed range predicate (lo, hi].
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ > lo && _ <= hi].")]]
   constexpr auto rng(T lo, T hi, open_closed_t) {
     return range_predicate<std::decay_t<T>>{{},
@@ -2875,10 +2876,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates closed-open range predicate [lo, hi).
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ >= lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, closed_open_t) {
     return range_predicate<std::decay_t<T>>{{},
@@ -6977,11 +6978,12 @@ namespace ptn::detail::pat {
     return detail::static_literal_pattern<V>{};
   }();
 
-  // Deprecated in v0.10: ASCII-only case folding is a domain choice
-  // that a guard such as `_[f]` lets the caller make explicitly.
+  // Deprecated, removed in v1.0: ASCII-only case folding is a domain
+  // choice that a guard such as `_[f]` lets the caller make
+  // explicitly.
   template <typename V>
-  [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
-               "v1.0. Use a guard with your own comparison instead, "
+  [[deprecated("[Patternia.lit_ci]: deprecated, removed in v1.0. "
+               "Use a guard with your own comparison instead, "
                "e.g. _[is_hello] with is_hello(std::string_view).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
@@ -7336,7 +7338,7 @@ namespace ptn::detail::pat {
     // member, in the order the members are listed. `get` is found
     // through argument-dependent lookup.
     template <std::size_t I, auto... Ms>
-    [[deprecated("[Patternia.has.get]: deprecated in v0.10, "
+    [[deprecated("[Patternia.has.get]: deprecated, "
                  "removed in v1.0. Use member subpatterns instead, "
                  "e.g. has<&Point::x, &Point::y>($, $).")]]
     constexpr auto get(const has_pattern<Ms...> &) noexcept {
@@ -11234,11 +11236,11 @@ namespace ptn::detail::pat {
   // accepting the subject type and returning a value convertible to
   // bool.
   //
-  // Deprecated in v0.10: `_[f]` matches the same values and binds
-  // nothing, with the guard syntax (#163).
+  // Deprecated, removed in v1.0: `_[f]` matches the same values and
+  // binds nothing, with the guard syntax (#163).
   template <typename Callable>
-  [[deprecated("[Patternia.pred]: deprecated in v0.10, removed in "
-               "v1.0. Use _[f] instead, e.g. _[is_even] for "
+  [[deprecated("[Patternia.pred]: deprecated, removed in v1.0. "
+               "Use _[f] instead, e.g. _[is_even] for "
                "pred(is_even).")]]
   constexpr auto pred(Callable &&fn) {
     return detail::pred_pattern<std::decay_t<Callable>>(
@@ -11394,7 +11396,7 @@ namespace ptn::unqualified {
 
 // PTN_BIND(Type, member0, member1, ...)
 //
-// Deprecated in v0.10, removed in v1.0. Use member subpatterns
+// Deprecated, removed in v1.0. Use member subpatterns
 // such as has<&Point::x, &Point::y>(0, 0), or bind members with
 // ($, $) and pass a lambda guard or handler.
 //
@@ -11426,7 +11428,7 @@ namespace ptn::unqualified {
 #define PTN_BIND_DECL(Type, name)                                   \
   static constexpr ::ptn::detail::pat::mod::member_t<&Type::name>   \
       name [[deprecated(                                            \
-          "[Patternia.PTN_BIND]: deprecated in v0.10, "             \
+          "[Patternia.PTN_BIND]: deprecated, "                      \
           "removed in v1.0. Use member subpatterns instead, "       \
           "e.g. has<&Point::x, &Point::y>($, $).")]]{};
 

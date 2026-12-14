@@ -692,25 +692,26 @@ namespace ptn::detail::pat::mod {
   struct open_closed_t {};
   struct closed_open_t {};
 
-  // Range mode constants. Deprecated in v0.10 together with rng.
+  // Range mode constants. Deprecated together with rng, removed in
+  // v1.0.
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr closed_t closed{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr open_t open{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr open_closed_t open_closed{};
   [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated in "
-      "v0.10, removed in v1.0, together with rng. Use a "
+      "[Patternia.rng]: range mode tags are deprecated, "
+      "removed in v1.0, together with rng. Use a "
       "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   inline constexpr closed_open_t closed_open{};
 
@@ -738,10 +739,10 @@ namespace ptn::detail::pat::mod {
   };
 
   // Creates closed range predicate [lo, hi].
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ >= lo && _ <= "
       "hi].")]]
   constexpr auto rng(T lo, T hi) {
@@ -752,10 +753,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates open range predicate (lo, hi).
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ > lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, open_t) {
     return range_predicate<std::decay_t<T>>{{},
@@ -765,10 +766,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates open-closed range predicate (lo, hi].
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ > lo && _ <= hi].")]]
   constexpr auto rng(T lo, T hi, open_closed_t) {
     return range_predicate<std::decay_t<T>>{{},
@@ -778,10 +779,10 @@ namespace ptn::detail::pat::mod {
   }
 
   // Creates closed-open range predicate [lo, hi).
-  // Deprecated in v0.10.
+  // Deprecated, removed in v1.0.
   template <typename T>
   [[deprecated(
-      "[Patternia.rng]: deprecated in v0.10, removed in v1.0. "
+      "[Patternia.rng]: deprecated, removed in v1.0. "
       "Use a guard expression instead, e.g. $[_ >= lo && _ < hi].")]]
   constexpr auto rng(T lo, T hi, closed_open_t) {
     return range_predicate<std::decay_t<T>>{{},

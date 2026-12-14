@@ -29,8 +29,9 @@ version, run `python3 scripts/amalgamate.py` and commit the regenerated
 - PR bodies need the bold sections `**Summary**`, `**Changes**` and
   `**Testing**`.
 - Version numbers follow the Versioning section of
-  [CONTRIBUTING.md](CONTRIBUTING.md#versioning): new or changed API
-  and behavior changes bump the minor (`0.MINOR.0`); patch releases
+  [CONTRIBUTING.md](CONTRIBUTING.md#versioning). The release after
+  v0.9.7 is v1.0.0; from it on, removed or renamed API and behavior
+  changes bump the major, new API bumps the minor, and patch releases
   hold fixes only.
 - Do not add attribution trailers or "generated with" lines to commits,
   pull requests, release notes or downstream pull requests.
