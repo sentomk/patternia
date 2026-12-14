@@ -1070,6 +1070,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#eq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::eq&lt;value&gt; and ptn::eq&lt;&gt;(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#litvalue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2430,6 +2441,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#eq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::eq&lt;value&gt; and ptn::eq&lt;&gt;(value)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#litvalue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3286,6 +3308,36 @@ what the handler receives:</p>
 </ul>
 <hr />
 <h2 id="literal-patterns">Literal Patterns<a class="headerlink" href="#literal-patterns" title="Permanent link">&para;</a></h2>
+<h3 id="eq"><code>ptn::eq&lt;value&gt;</code> and <code>ptn::eq&lt;&gt;(value)</code><a class="headerlink" href="#eq" title="Permanent link">&para;</a></h3>
+<p>Matches a value equal to the given one. The brackets say when the value
+is known, as in the rest of the API (<code>is&lt;T&gt;</code>, <code>alt&lt;I&gt;</code>):</p>
+<ul>
+<li><code>ptn::eq&lt;V&gt;</code>: V is a constant, such as a number, an enumerator or
+  <code>true</code>. Same pattern as <code>val&lt;V&gt;</code>: it can complete a match on <code>bool</code>
+  without <code>_</code>, and the engine can consider static dispatch.</li>
+<li><code>ptn::eq&lt;&gt;(x)</code>: x is known at run time, or is a string. Same pattern
+  as <code>lit(x)</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">command</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Command</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">start</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">stop_code</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">stop</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">ignore</span>
+<span class="p">);</span>
+
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">flag</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">true</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"on"</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"off"</span>
+<span class="p">);</span>
+</code></pre></div>
+<p><code>ptn::eq&lt;&gt;</code> without a value is not a pattern, and using it as one is a
+compile error that shows both forms. Both forms work with the operators
+and combinators (<code>!ptn::eq&lt;0&gt;</code>, <code>ptn::eq&lt;1&gt; || ptn::eq&lt;2&gt;</code>) and as
+subpatterns (<code>ptn::is&lt;int&gt;(ptn::eq&lt;0&gt;)</code>); a plain value in a
+subpattern, as in <code>ptn::tup(0, _)</code>, keeps meaning <code>ptn::eq&lt;&gt;(0)</code>.</p>
+<p><code>eq</code> replaces <code>val</code> and <code>lit</code> (#167). Both still work, and are removed
+before v1.0.</p>
 <h3 id="litvalue"><code>lit(value)</code><a class="headerlink" href="#litvalue" title="Permanent link">&para;</a></h3>
 <p>Runtime literal match.</p>
 <div class="highlight"><pre><span></span><code><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
@@ -3852,6 +3904,7 @@ below:</p>
 <li><code>ptn::match</code></li>
 <li><code>ptn::on</code>, <code>ptn::on&lt;R&gt;</code></li>
 <li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
+<li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code></li>
 <li><code>ptn::lit</code>, <code>ptn::val</code>, <code>ptn::lit_ci</code> (deprecated)</li>
 <li><code>ptn::$</code>, <code>ptn::bnd</code></li>
 <li><code>ptn::_</code>, <code>ptn::rng</code> (deprecated)</li>
