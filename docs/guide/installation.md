@@ -137,8 +137,8 @@ curl -LO https://raw.githubusercontent.com/sentomk/patternia/main/single_include
 #include <cstdio>
 
 int main() {
-  using namespace ptn;
-  std::puts(match(42) | on(lit(0) >> "zero", _ >> "other"));
+  using namespace ptn::unqualified;
+  std::puts(ptn::match(42) | on(ptn::eq<0> >> "zero", _ >> "other"));
 }
 ```
 
