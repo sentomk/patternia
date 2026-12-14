@@ -8,6 +8,8 @@
 #include <functional>
 #include <initializer_list>
 #include <limits>
+#include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -187,13 +189,20 @@ namespace ptn::detail::core::common {
         || is_wildcard_pattern_v<Pattern>;
 
     // Matches runtime literal_pattern with default equality
-    // comparator.
-    template <typename Pattern>
+    // comparator, and the string constant of eq<"..."> (C++20),
+    // which marks itself with is_text_constant_pattern.
+    template <typename Pattern, typename = void>
     struct is_simple_literal_pattern : std::false_type {};
 
     template <typename V>
     struct is_simple_literal_pattern<
         pat::detail::literal_pattern<V, std::equal_to<>>>
+        : std::true_type {};
+
+    template <typename Pattern>
+    struct is_simple_literal_pattern<
+        Pattern,
+        std::enable_if_t<Pattern::is_text_constant_pattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -213,6 +222,29 @@ namespace ptn::detail::core::common {
     constexpr bool
         is_static_literal_pattern_v = is_static_literal_pattern<
             std::decay_t<Pattern>>::value;
+
+    // A literal whose stored value is a string, so the cases compare
+    // strings: eq<"quit">, eq<>("quit") or eq<>(std::string(...)).
+    template <typename T>
+    struct is_text_store : std::false_type {};
+    template <typename C, typename Traits>
+    struct is_text_store<std::basic_string_view<C, Traits>>
+        : std::true_type {};
+    template <typename C, typename Traits, typename Alloc>
+    struct is_text_store<std::basic_string<C, Traits, Alloc>>
+        : std::true_type {};
+
+    template <typename Pattern, bool = false>
+    struct is_text_literal_pattern : std::false_type {};
+    template <typename Pattern>
+    struct is_text_literal_pattern<Pattern, true>
+        : is_text_store<typename std::decay_t<Pattern>::store_t> {};
+
+    template <typename Pattern>
+    constexpr bool
+        is_text_literal_pattern_v = is_text_literal_pattern<
+            Pattern,
+            is_simple_literal_pattern_v<Pattern>>::value;
 
     template <typename Pattern>
     constexpr bool is_simple_literal_dispatch_pattern_v =
@@ -1294,9 +1326,20 @@ namespace ptn::detail::core::common {
       // dispatch. This is the older linear literal lowering. It
       // stays available when dense static-literal dispatch is not
       // legal or not profitable.
+      // Integral and enumeration subjects, and string subjects whose
+      // cases all compare strings: a run of eq<"..."> cases selects
+      // its case through the same inlined chain instead of nesting
+      // one evaluation per case.
       static constexpr bool can_use_simple_literal_dispatch =
-          (std::is_integral_v<subject_t>
-           || std::is_enum_v<subject_t>)
+          (std::is_integral_v<subject_t> || std::is_enum_v<subject_t>
+           || (((is_text_literal_pattern_v<
+                     traits::case_pattern_t<Cases>>
+                 || is_wildcard_pattern_v<
+                     traits::case_pattern_t<Cases>>)
+                && ...)
+               && (is_text_literal_pattern_v<
+                       traits::case_pattern_t<Cases>>
+                   || ...)))
           && (case_analysis<Cases, Subject>::
                   supports_simple_literal_dispatch
               && ...);

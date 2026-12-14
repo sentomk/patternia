@@ -329,6 +329,9 @@ endforeach()
 #                       same file, plus a small slack. Compares two
 #                       spellings of one match under each compiler's
 #                       own switch lowering.
+#   std=S               the language standard, c++17 by default.
+#   allow-call=F        a library function the match may call, such
+#                       as memcmp after an inlined length test.
 #   reference-slack=N   the slack for `reference`, 4 by default.
 #                       variant_guarded_2 needs more: Clang 14 and 16
 #                       lower it with a few spills (26 and 29
@@ -344,6 +347,16 @@ endforeach()
 #                       stack, 22 instructions against 17, still fully
 #                       inlined with no calls. A match that stops being
 #                       inlined is hundreds of instructions.
+#                       text_literal_16 checks only that the match
+#                       makes no call but memcmp, which GCC makes for
+#                       strings of five or more bytes after an inlined
+#                       length test. Its size against an if chain varies
+#                       with the compiler (GCC 11: 102 to 88, Clang 16:
+#                       142 to 123), and Clang 14 and 16 build its
+#                       table of results on the stack (up to 17
+#                       stores), so it has no reference. Before strings
+#                       used the literal plan, GCC kept 6 calls to
+#                       operator== on string views out of line.
 set(PTN_CODEGEN_PROBES
   literal_dense_16:max-branches=4
   literal_dense_16_explicit_result:max-branches=4:reference=ptn_codegen_reference
@@ -353,6 +366,7 @@ set(PTN_CODEGEN_PROBES
   literal_dense_enum_class_16:max-branches=4:reference=ptn_codegen_reference
   literal_runtime_8:max-instructions=60
   literal_runtime_8_owned:max-instructions=60
+  text_literal_16:std=c++20:allow-call=memcmp:max-stack-stores=20
   literal_sparse_15:max-branches=4:reference=ptn_codegen_reference
   guard_chain:max-instructions=45
   structural_guard:max-instructions=45

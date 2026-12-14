@@ -15,6 +15,7 @@ subject's type and on the patterns, never on the values:
 |---|---|---|
 | `ptn::eq<N>` literals on an integral or enum subject (scoped `enum class` included), keys close together, an optional `_` last | Dense table: the subject's offset from the smallest key indexes one `switch` | One compare, then a jump or lookup table; independent of the number of cases |
 | `ptn::eq<>(v)` literals on an integral or enum subject, an optional `_` last | The first case whose value equals the subject is found by comparisons that each yield a constant, then run through the same `switch` | Like a hand-written `switch`: compilers build a table when the keys allow it |
+| String constants on a string subject (`std::string`, `std::string_view`, `const char *`, wide strings), `ptn::eq<"...">` in C++20 or `ptn::eq<>("...")`, an optional `_` | The same selection: each case compares the length, then the characters | `ptn::eq<"...">` is as fast as a hand-written `if (s == "...")` chain; `ptn::eq<>("...")` keeps its strings in the case pack, so it compares slower |
 | A `std::variant` subject with `ptn::is<T>`, `ptn::alt<I>`, `$(ptn::is<T>)`, `$(ptn::alt<I>)` cases, guarded or not, among any others | A `switch` on `index()`; each alternative runs only the cases that can match it, in source order | One switch, then the cases of one alternative; inside it, cases that only test the alternative do not test it again |
 | Anything else: guards on other patterns, structural patterns, predicates, strings | Source order | One test per case until a case matches, like an `if` chain |
 
