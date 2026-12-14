@@ -11,13 +11,13 @@
 extern "C" int ptn_codegen_probe(int x) {
   using namespace ptn;
   return match(int(x))
-         | on(lit(1) >> 11,
-              lit(2) >> 22,
-              lit(3) >> 33,
-              lit(4) >> 44,
-              lit(5) >> 55,
-              lit(6) >> 66,
-              lit(7) >> 77,
-              lit(8) >> 88,
+         | on(eq<>(1) >> 11,
+              eq<>(2) >> 22,
+              eq<>(3) >> 33,
+              eq<>(4) >> 44,
+              eq<>(5) >> 55,
+              eq<>(6) >> 66,
+              eq<>(7) >> 77,
+              eq<>(8) >> 88,
               _ >> 0);
 }

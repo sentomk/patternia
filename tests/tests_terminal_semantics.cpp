@@ -8,7 +8,7 @@ TEST(TerminalSemantics, WildcardUsedWhenNoCaseMatches) {
   int x = 3;
 
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(1) >> 10, ptn::_ >> 7);
+               | ptn::on(ptn::eq<>(1) >> 10, ptn::_ >> 7);
 
   EXPECT_EQ(result, 7);
 }
@@ -19,7 +19,7 @@ TEST(TerminalSemantics, WildcardSkippedWhenCaseMatches) {
 
   int result = ptn::match(x)
                | ptn::on(
-                   ptn::lit(1) >> 5, ptn::_ >> [&] {
+                   ptn::eq<>(1) >> 5, ptn::_ >> [&] {
                      ++fallback_calls;
                      return -1;
                    });
@@ -32,7 +32,7 @@ TEST(TerminalSemantics, WildcardReturnsFallbackCase) {
   int x = 2;
 
   const char *result = ptn::match(x)
-                       | ptn::on(ptn::lit(1) >> "one",
+                       | ptn::on(ptn::eq<>(1) >> "one",
                                  ptn::_ >> "other");
 
   EXPECT_STREQ(result, "other");

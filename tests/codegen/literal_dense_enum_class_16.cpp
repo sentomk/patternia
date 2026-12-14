@@ -1,7 +1,7 @@
 // Codegen probe: 16 static literals on a scoped enum, plus a
 // wildcard.
 //
-// `val<e>` on an `enum class` subject must take the same dense plan
+// `eq<e>` on an `enum class` subject must take the same dense plan
 // as on an integer (#112): a range check and a table or arithmetic.
 // See scripts/check_codegen.py.
 
@@ -29,7 +29,7 @@ enum class ProbeKey {
   other
 };
 
-#define PROBE_CASE(n) ptn::val<ProbeKey::k##n> >> ((n) * 3 + 1)
+#define PROBE_CASE(n) ptn::eq<ProbeKey::k##n> >> ((n) * 3 + 1)
 
 extern "C" int ptn_codegen_probe(ProbeKey x) {
   using namespace ptn;

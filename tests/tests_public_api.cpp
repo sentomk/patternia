@@ -9,7 +9,7 @@ TEST(PublicApi, FullyQualifiedPipelineOnWorksWithoutUsingDirective) {
   int x = 1;
 
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(1) >> 42, ptn::_ >> 0);
+               | ptn::on(ptn::eq<>(1) >> 42, ptn::_ >> 0);
 
   EXPECT_EQ(result, 42);
 }
@@ -20,7 +20,7 @@ TEST(PublicApi,
 
   int result = ptn::match(x)
                | PTN_ON(
-                   ptn::val<1> >> 1, ptn::val<2> >> 2, ptn::_ >> 0);
+                   ptn::eq<1> >> 1, ptn::eq<2> >> 2, ptn::_ >> 0);
 
   EXPECT_EQ(result, 2);
 }

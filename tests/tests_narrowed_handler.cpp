@@ -244,11 +244,11 @@ TEST(NarrowedHandler, NonVariantPatternsReceiveSubject) {
 
   EXPECT_EQ(match(value)
                 | on(
-                    lit(7) >> [](int x) { return x + 10; }, _ >> 0),
+                    eq<>(7) >> [](int x) { return x + 10; }, _ >> 0),
             17);
   EXPECT_EQ(match(value)
                 | on(
-                    val<7> >> [](int x) { return x * 3; }, _ >> 0),
+                    eq<7> >> [](int x) { return x * 3; }, _ >> 0),
             21);
   EXPECT_EQ(match(value)
                 | on(
@@ -259,7 +259,7 @@ TEST(NarrowedHandler, NonVariantPatternsReceiveSubject) {
   EXPECT_EQ(
       match(value)
           | on(
-              neg(lit(0)) >> [](int x) { return x + 1; }, _ >> 0),
+              neg(eq<>(0)) >> [](int x) { return x + 1; }, _ >> 0),
       8);
   EXPECT_EQ(match(value)
                 | on(

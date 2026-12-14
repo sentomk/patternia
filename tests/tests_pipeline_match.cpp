@@ -11,14 +11,14 @@ using namespace ptn;
 
 TEST(PipelineMatch, LitMatchesFirstCase) {
   int x      = 1;
-  int result = match(x) | on(lit(1) >> 42, _ >> 0);
+  int result = match(x) | on(eq<>(1) >> 42, _ >> 0);
 
   EXPECT_EQ(result, 42);
 }
 
 TEST(PipelineMatch, LitFallsToWildcard) {
   int x      = 99;
-  int result = match(x) | on(lit(1) >> 42, lit(2) >> 84, _ >> -1);
+  int result = match(x) | on(eq<>(1) >> 42, eq<>(2) >> 84, _ >> -1);
 
   EXPECT_EQ(result, -1);
 }
@@ -26,15 +26,17 @@ TEST(PipelineMatch, LitFallsToWildcard) {
 TEST(PipelineMatch, LitMultipleCasesSelectsCorrect) {
   int x      = 3;
   int result = match(x)
-               | on(
-                   lit(1) >> 10, lit(2) >> 20, lit(3) >> 30, _ >> 0);
+               | on(eq<>(1) >> 10,
+                    eq<>(2) >> 20,
+                    eq<>(3) >> 30,
+                    _ >> 0);
 
   EXPECT_EQ(result, 30);
 }
 
 TEST(PipelineMatch, CompileTimeLitMatchesValue) {
   int x      = 2;
-  int result = match(x) | on(val<1> >> 10, val<2> >> 20, _ >> 0);
+  int result = match(x) | on(eq<1> >> 10, eq<2> >> 20, _ >> 0);
 
   EXPECT_EQ(result, 20);
 }
@@ -43,14 +45,14 @@ TEST(PipelineMatch, VoidHandlerSideEffect) {
   int x   = 1;
   int hit = 0;
 
-  match(x) | on(lit(1) >> [&] { hit = 1; }, _ >> [&] { hit = -1; });
+  match(x) | on(eq<>(1) >> [&] { hit = 1; }, _ >> [&] { hit = -1; });
 
   EXPECT_EQ(hit, 1);
 }
 
 TEST(PipelineMatch, LambdaHandlerReturnsValue) {
   int x      = 5;
-  int result = match(x) | on(lit(5) >> [] { return 500; }, _ >> 0);
+  int result = match(x) | on(eq<>(5) >> [] { return 500; }, _ >> 0);
 
   EXPECT_EQ(result, 500);
 }
@@ -95,7 +97,7 @@ TEST(PipelineMatch, GuardedBindFallsWhenFalse) {
 
 TEST(PipelineMatch, FirstMatchWins) {
   int x      = 1;
-  int result = match(x) | on(lit(1) >> 100, lit(1) >> 200, _ >> 0);
+  int result = match(x) | on(eq<>(1) >> 100, eq<>(1) >> 200, _ >> 0);
 
   EXPECT_EQ(result, 100);
 }
@@ -103,14 +105,14 @@ TEST(PipelineMatch, FirstMatchWins) {
 TEST(PipelineMatch, FullyQualifiedWorks) {
   int x      = 1;
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(1) >> 42, ptn::_ >> 0);
+               | ptn::on(ptn::eq<>(1) >> 42, ptn::_ >> 0);
 
   EXPECT_EQ(result, 42);
 }
 
 TEST(PipelineMatch, UnderscoreWildcardMatchesAnything) {
   int x      = 999;
-  int result = match(x) | on(lit(1) >> 10, _ >> -1);
+  int result = match(x) | on(eq<>(1) >> 10, _ >> -1);
 
   EXPECT_EQ(result, -1);
 }
@@ -144,7 +146,7 @@ TEST(PipelineMatch, DollarFallbackPreservesFirstMatch) {
   auto run   = [&calls](int x) {
     return match(x)
            | on(
-               lit(1) >> 10, $ >> [&calls](int v) {
+               eq<>(1) >> 10, $ >> [&calls](int v) {
                  ++calls;
                  return v * 2;
                });
@@ -168,16 +170,17 @@ TEST(PipelineMatch, DollarFallbackSupportsValueHandlers) {
   int x = 3;
   EXPECT_EQ(match(x) | on($ >> 7), 7);
   EXPECT_EQ(match(x) | on($() >> 8), 8);
-  EXPECT_EQ(match(x)
-                | on(
-                    lit(1) >> 0, $() >> [](int v) { return v * 2; }),
-            6);
+  EXPECT_EQ(
+      match(x)
+          | on(
+              eq<>(1) >> 0, $() >> [](int v) { return v * 2; }),
+      6);
 }
 
 TEST(PipelineMatch,
      DollarFallbackSupportsStoredCasesAndMoveOnlyHandler) {
   int  x     = 3;
-  auto cases = on(lit(1) >> 0, $ >> [](int v) { return v; });
+  auto cases = on(eq<>(1) >> 0, $ >> [](int v) { return v; });
   EXPECT_EQ(match(x) | cases, 3);
   x = 1;
   EXPECT_EQ(match(x) | cases, 0);
@@ -244,12 +247,12 @@ TEST(PipelineMatch, DollarWithValuePatternBindsSubject) {
   int  x     = 3;
   auto bound = [](int v) { return v * 10; };
 
-  EXPECT_EQ(match(x) | on($(lit(3)) >> bound, _ >> 0), 30);
-  EXPECT_EQ(match(x) | on($(val<3>) >> bound, _ >> 0), 30);
+  EXPECT_EQ(match(x) | on($(eq<>(3)) >> bound, _ >> 0), 30);
+  EXPECT_EQ(match(x) | on($(eq<3>) >> bound, _ >> 0), 30);
   EXPECT_EQ(match(x) | on($(_) >> bound, _ >> 0), 30);
-  EXPECT_EQ(match(x) | on($(any(lit(1), lit(3))) >> bound, _ >> 0),
+  EXPECT_EQ(match(x) | on($(any(eq<>(1), eq<>(3))) >> bound, _ >> 0),
             30);
-  EXPECT_EQ(match(x) | on($(neg(lit(0))) >> bound, _ >> 0), 30);
+  EXPECT_EQ(match(x) | on($(neg(eq<>(0))) >> bound, _ >> 0), 30);
 }
 
 TEST(PipelineMatch, DollarWithValuePatternFallsThroughOnMismatch) {
@@ -257,7 +260,7 @@ TEST(PipelineMatch, DollarWithValuePatternFallsThroughOnMismatch) {
 
   EXPECT_EQ(match(x)
                 | on(
-                    $(lit(3)) >> [](int v) { return v; }, _ >> -1),
+                    $(eq<>(3)) >> [](int v) { return v; }, _ >> -1),
             -1);
 }
 
@@ -266,7 +269,7 @@ TEST(PipelineMatch, DollarWithValuePatternAndGuard) {
   auto run = [](int v) {
     return match(v)
            | on(
-               $(any(lit(1), lit(3)))[_ > 2] >>
+               $(any(eq<>(1), eq<>(3)))[_ > 2] >>
                    [](int b) { return b; },
                _ >> -1);
   };
@@ -358,7 +361,7 @@ TEST(PipelineMatch, ImplicitLitFallsToWildcard) {
 TEST(PipelineMatch, ImplicitLitEquivalentToExplicit) {
   int x  = 3;
   int r1 = match(x) | on(3 >> [] { return 30; }, _ >> 0);
-  int r2 = match(x) | on(lit(3) >> [] { return 30; }, _ >> 0);
+  int r2 = match(x) | on(eq<>(3) >> [] { return 30; }, _ >> 0);
 
   EXPECT_EQ(r1, r2);
 }
@@ -487,16 +490,16 @@ namespace {
   };
 
   int cached_stateless(int x) {
-    return match(x) | PTN_ON(val<1> >> 10, val<2> >> 20, _ >> 0);
+    return match(x) | PTN_ON(eq<1> >> 10, eq<2> >> 20, _ >> 0);
   }
 
   int cached_counting(int x) {
-    return match(x) | PTN_ON(val<1> >> CountingHandler{}, _ >> 0);
+    return match(x) | PTN_ON(eq<1> >> CountingHandler{}, _ >> 0);
   }
 
   int static_on_counting(int x) {
     return match(x) | static_on([] {
-             return on(val<1> >> CountingHandler{}, _ >> 0);
+             return on(eq<1> >> CountingHandler{}, _ >> 0);
            });
   }
 
@@ -508,18 +511,18 @@ namespace {
   };
 
   int cached_non_const_call(int x) {
-    return match(x) | PTN_ON(val<1> >> NonConstCall{}, _ >> 0);
+    return match(x) | PTN_ON(eq<1> >> NonConstCall{}, _ >> 0);
   }
 
-  constexpr auto k_cases = on(val<1> >> 1, val<2> >> 2, _ >> 0);
+  constexpr auto k_cases = on(eq<1> >> 1, eq<2> >> 2, _ >> 0);
 } // namespace
 
 TEST(PipelineMatch, CachedStatelessCasesAreConst) {
-  auto &cached = PTN_ON(val<1> >> 1, _ >> 0);
+  auto &cached = PTN_ON(eq<1> >> 1, _ >> 0);
   EXPECT_TRUE(
       std::is_const_v<std::remove_reference_t<decltype(cached)>>);
 
-  auto &factory = static_on([] { return on(val<1> >> 1, _ >> 0); });
+  auto &factory = static_on([] { return on(eq<1> >> 1, _ >> 0); });
   EXPECT_TRUE(
       std::is_const_v<std::remove_reference_t<decltype(factory)>>);
 
@@ -543,7 +546,7 @@ TEST(PipelineMatch, CachedHandlerWithNonConstCallStillWorks) {
   EXPECT_EQ(cached_non_const_call(2), 0);
   EXPECT_EQ(match(1)
                 | PTN_ON(
-                    val<1> >> []() mutable { return 3; }, _ >> 0),
+                    eq<1> >> []() mutable { return 3; }, _ >> 0),
             3);
 }
 

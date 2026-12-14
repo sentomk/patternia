@@ -39,7 +39,7 @@ TEST(Bnd, GuardsAndFallsThrough) {
     return match(v)
            | on(
                bnd[_ > 0] >> [](int x) { return x; },
-               lit(0) >> 0,
+               eq<>(0) >> 0,
                _ >> -1);
   };
 
@@ -74,7 +74,7 @@ TEST(Bnd, EndsTheCaseListLikeDollar) {
   // An unguarded bnd is a complete fallback, so no `_` is needed.
   auto length = match(text)
                 | on(
-                    lit("") >> std::size_t{0},
+                    eq<>("") >> std::size_t{0},
                     bnd >> [](const std::string &s) {
                       return s.size();
                     });

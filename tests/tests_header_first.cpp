@@ -7,6 +7,6 @@
 TEST(HeaderFirst, PatterniaCompilesWithoutPriorIncludes) {
   int x = 1;
 
-  EXPECT_EQ(ptn::match(x) | ptn::on(ptn::lit(1) >> 0, ptn::_ >> 1),
+  EXPECT_EQ(ptn::match(x) | ptn::on(ptn::eq<>(1) >> 0, ptn::_ >> 1),
             0);
 }

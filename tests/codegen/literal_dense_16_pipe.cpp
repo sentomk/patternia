@@ -7,7 +7,7 @@
 
 #include <ptn/patternia.hpp>
 
-#define PROBE_CASE(n) ptn::val<n> >> ((n) * 3) | ptn::to<long>
+#define PROBE_CASE(n) ptn::eq<n> >> ((n) * 3) | ptn::to<long>
 #define PROBE_BLOCK_4(b)                                            \
   PROBE_CASE((b) + 0), PROBE_CASE((b) + 1), PROBE_CASE((b) + 2),    \
       PROBE_CASE((b) + 3)

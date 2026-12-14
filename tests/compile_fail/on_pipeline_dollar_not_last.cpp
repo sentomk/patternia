@@ -5,5 +5,5 @@ using namespace ptn;
 
 int main() {
   int x = 1;
-  return match(x) | on($ >> 1, lit(2) >> 2);
+  return match(x) | on($ >> 1, eq<>(2) >> 2);
 }

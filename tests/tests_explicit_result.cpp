@@ -49,7 +49,7 @@ namespace {
 
 // The handlers' results have no common type; each converts to R.
 TEST(ExplicitResult, VariantResultWithoutCommonType) {
-  const auto cases = on<Transition>(val<Action::start> >> Started{7},
+  const auto cases = on<Transition>(eq<Action::start> >> Started{7},
                                     _ >> Stopped{});
 
   Action     start = Action::start;
@@ -65,8 +65,8 @@ TEST(ExplicitResult, VariantResultWithoutCommonType) {
 
 TEST(ExplicitResult, ConvertsEachHandlerResult) {
   auto cases = on<long>(
-      lit(1) >> [] { return 1; },
-      lit(2) >> short{2},
+      eq<>(1) >> [] { return 1; },
+      eq<>(2) >> short{2},
       $ >> [](int x) { return x * 10; });
 
   int one   = 1;
@@ -83,7 +83,7 @@ TEST(ExplicitResult, CallsOnlyTheSelectedHandler) {
   int  first  = 0;
   int  second = 0;
   auto cases  = on<std::string>(
-      lit(1) >>
+      eq<>(1) >>
           [&] {
             ++first;
             return "one";
@@ -106,12 +106,12 @@ TEST(ExplicitResult, VoidDiscardsResults) {
   int value = 2;
   match(value)
       | on<void>(
-          lit(1) >>
+          eq<>(1) >>
               [&] {
                 ++calls;
                 return std::string("one");
               },
-          lit(2) >>
+          eq<>(2) >>
               [&] {
                 ++calls;
                 return 2;
@@ -126,7 +126,7 @@ TEST(ExplicitResult, ReferenceResultBindsToHandlerResult) {
   Derived derived;
   Base    base;
   auto    cases = on<const Base &>(
-      lit(1) >> [&]() -> Derived    &{ return derived; },
+      eq<>(1) >> [&]() -> Derived    &{ return derived; },
       _ >> [&]() -> const Base    &{ return base; });
 
   int         one    = 1;
@@ -176,9 +176,9 @@ TEST(ExplicitResult, VariantSubject) {
 // The result type does not change how cases are dispatched.
 TEST(ExplicitResult, KeepsDispatchPlan) {
   using deduced   = decltype(on(
-      val<Action::start> >> 1, val<Action::stop> >> 2, _ >> 0));
+      eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0));
   using explicit_ = decltype(on<long>(
-      val<Action::start> >> 1, val<Action::stop> >> 2, _ >> 0));
+      eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0));
   static_assert(
       plan_kind_v<Action, explicit_>
       == dispatch::dispatch_plan_kind::static_literal_dense);
@@ -186,16 +186,16 @@ TEST(ExplicitResult, KeepsDispatchPlan) {
                 == plan_kind_v<Action, deduced>);
 
   Action pause = Action::pause;
-  EXPECT_EQ(match(pause)
-                | on<long>(val<Action::start> >> 1,
-                           val<Action::stop> >> 2,
-                           _ >> 0),
-            0L);
+  EXPECT_EQ(
+      match(pause)
+          | on<long>(
+              eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0),
+      0L);
 }
 
 TEST(ExplicitResult, StatefulHandlerInStoredPack) {
   auto cases = on<long>(
-      lit(0) >> [count = 0]() mutable { return ++count; }, _ >> 0);
+      eq<>(0) >> [count = 0]() mutable { return ++count; }, _ >> 0);
 
   int zero = 0;
   EXPECT_EQ(match(zero) | cases, 1L);
@@ -205,7 +205,7 @@ TEST(ExplicitResult, StatefulHandlerInStoredPack) {
 TEST(ExplicitResult, StaticOnCachesExplicitPack) {
   auto run = [](int x) {
     return match(x) | static_on([] {
-             return on<double>(lit(1) >> 1, _ >> 2);
+             return on<double>(eq<>(1) >> 1, _ >> 2);
            });
   };
   static_assert(std::is_same_v<decltype(run(1)), double>);
@@ -216,7 +216,7 @@ TEST(ExplicitResult, StaticOnCachesExplicitPack) {
 TEST(ExplicitResult, ConstantEvaluation) {
   constexpr long result = [] {
     int value = 2;
-    return match(value) | on<long>(lit(2) >> 9, _ >> 0);
+    return match(value) | on<long>(eq<>(2) >> 9, _ >> 0);
   }();
   static_assert(result == 9L);
   EXPECT_EQ(result, 9L);
@@ -226,7 +226,7 @@ TEST(ExplicitResult, ConstantEvaluation) {
 TEST(ExplicitResult, DeducedResultUnchanged) {
   int value = 1;
   static_assert(std::is_same_v<decltype(match(value)
-                                        | on(lit(1) >> 1, _ >> 2L)),
+                                        | on(eq<>(1) >> 1, _ >> 2L)),
                                long>);
   const auto statements = on(_ >> [] {});
   static_assert(std::is_void_v<decltype(match(value) | statements)>);

@@ -3,7 +3,7 @@
 
 int main() {
   // A callable is neither a pattern nor a plain value.
-  auto p = ptn::any([](int) { return true; }, ptn::lit(2));
+  auto p = ptn::any([](int) { return true; }, ptn::eq<>(2));
   (void) p;
   return 0;
 }

@@ -106,11 +106,11 @@ TEST(GuardExpression, LessEqualGreaterEqual) {
 
 TEST(Guard, ComposedGuardSkipsPredicateWhenInnerPatternRejects) {
   int  calls     = 0;
-  auto guarded   = $(lit(5))[([&](int) {
+  auto guarded   = $(eq<>(5))[([&](int) {
     ++calls;
     return true;
   })];
-  auto cases     = on(any(guarded, lit(7)) >> 1, _ >> 0);
+  auto cases     = on(any(guarded, eq<>(7)) >> 1, _ >> 0);
   int  hit       = 5;
   int  other_hit = 7;
   int  miss      = 9;

@@ -222,7 +222,7 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/on_pipeline_subpattern_without_fallback.cpp
   compile_fail/on_pipeline_dollar_not_last.cpp
   compile_fail/on_pipeline_wildcard_before_dollar.cpp
-  compile_fail/val_requires_compile_time_constant.cpp
+  compile_fail/eq_requires_compile_time_constant.cpp
   compile_fail/member_placeholder_not_in_pattern.cpp
   compile_fail/member_placeholder_non_structural.cpp
   compile_fail/member_names_foreign_pattern.cpp
@@ -267,7 +267,7 @@ set(PTN_COMPILE_FAIL_CASES
 
 if(CMAKE_CXX_STANDARD LESS 20)
   list(APPEND PTN_COMPILE_FAIL_CASES
-    compile_fail/val_float_requires_cpp20.cpp
+    compile_fail/eq_float_requires_cpp20.cpp
   )
 endif()
 

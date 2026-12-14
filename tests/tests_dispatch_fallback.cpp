@@ -31,13 +31,12 @@ namespace {
 } // namespace
 
 TEST(DispatchFallback, StaticLiteralsFallBackInsideAndOutsideTable) {
-  expect_integer_fallback(
-      std::make_tuple(val<0> >> 10, val<2> >> 12));
+  expect_integer_fallback(std::make_tuple(eq<0> >> 10, eq<2> >> 12));
 }
 
 TEST(DispatchFallback, RuntimeLiteralsFallBackOnce) {
   expect_integer_fallback(
-      std::make_tuple(lit(0) >> 10, lit(2) >> 12));
+      std::make_tuple(eq<>(0) >> 10, eq<>(2) >> 12));
 }
 
 TEST(DispatchFallback, PredicatesFallBackOnce) {
