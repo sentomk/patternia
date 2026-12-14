@@ -1,0 +1,8 @@
+---
+ignore_base_statuses:
+  - codecov/*
+---
+
+Codecov is informational rather than a hard requirement.
+Ignore coverage drops on docs-only, build, CI, or refactor-only PRs.
+If a PR introduces substantial core logic or fixes a non-trivial bug with severely inadequate unit tests, request changes instead of approving.
