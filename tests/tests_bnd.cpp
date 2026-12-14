@@ -104,6 +104,14 @@ TEST(Bnd, WorksInStaticCaseLists) {
   EXPECT_EQ(result, 4);
 }
 
+// ptn::unqualified still provides `bnd` when `$` is left out.
+TEST(Bnd, IsImportedByUnqualified) {
+  using namespace ptn::unqualified;
+  int result = ptn::match(6)
+               | on(bnd[_ > 3] >> [](int v) { return v; }, _ >> 0);
+  EXPECT_EQ(result, 6);
+}
+
 #ifndef PTN_NO_DOLLAR
 TEST(Bnd, IsTheSameObjectAsDollar) {
   static_assert(std::is_same_v<std::decay_t<decltype(ptn::$)>,
