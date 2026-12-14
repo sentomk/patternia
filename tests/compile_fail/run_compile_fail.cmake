@@ -30,8 +30,13 @@ elseif(CXX_COMPILER MATCHES "([/\\\\]|^)(cl|clang-cl)(\\.exe)?$")
   set(_is_msvc_style TRUE)
 endif()
 
+# STD_FLAG is the flag CMake uses for the requested standard with this
+# compiler, such as -std=c++2c where -std=c++26 is unknown. Without it,
+# build the flag from the number.
 if(_is_msvc_style)
-  if(CXX_STANDARD GREATER_EQUAL 23)
+  if(DEFINED STD_FLAG AND NOT STD_FLAG STREQUAL "")
+    set(_std_flag "${STD_FLAG}")
+  elseif(CXX_STANDARD GREATER_EQUAL 23)
     set(_std_flag "/std:c++latest")
   else()
     set(_std_flag "/std:c++${CXX_STANDARD}")
@@ -45,8 +50,13 @@ if(_is_msvc_style)
     "/Fo${OBJECT_FILE}"
   )
 else()
+  if(DEFINED STD_FLAG AND NOT STD_FLAG STREQUAL "")
+    set(_std_flag "${STD_FLAG}")
+  else()
+    set(_std_flag "-std=c++${CXX_STANDARD}")
+  endif()
   set(_compile_args
-    "-std=c++${CXX_STANDARD}"
+    "${_std_flag}"
     "-I${INCLUDE_DIR}"
     "-c" "${SOURCE_FILE}"
     "-o" "${OBJECT_FILE}"

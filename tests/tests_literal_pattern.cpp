@@ -251,8 +251,11 @@ TEST(LiteralPattern, StaticLiteralMatchesAreConstantExpressions) {
   EXPECT_EQ(dense_literals(3), 30);
 }
 
-#if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
-    || __cplusplus >= 202002L
+// Floating-point template arguments need compiler support beyond
+// C++20 mode: Clang 16 rejects them, and Clang does not report full
+// support in __cpp_nontype_template_args even where it has it.
+#if defined(__cpp_nontype_template_args)                            \
+    && __cpp_nontype_template_args >= 201911L
 TEST(LiteralPattern, EqSupportsFloatingPointInCpp20) {
   double x   = 3.25;
   int    hit = ptn::match(x)
