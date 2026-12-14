@@ -127,7 +127,7 @@ namespace ptn::unqualified {
 
 // PTN_BIND(Type, member0, member1, ...)
 //
-// Deprecated in v0.10, removed in v1.0. Use member subpatterns
+// Deprecated, removed in v1.0. Use member subpatterns
 // such as has<&Point::x, &Point::y>(0, 0), or bind members with
 // ($, $) and pass a lambda guard or handler.
 //
@@ -159,7 +159,7 @@ namespace ptn::unqualified {
 #define PTN_BIND_DECL(Type, name)                                   \
   static constexpr ::ptn::detail::pat::mod::member_t<&Type::name>   \
       name [[deprecated(                                            \
-          "[Patternia.PTN_BIND]: deprecated in v0.10, "             \
+          "[Patternia.PTN_BIND]: deprecated, "                      \
           "removed in v1.0. Use member subpatterns instead, "       \
           "e.g. has<&Point::x, &Point::y>($, $).")]]{};
 

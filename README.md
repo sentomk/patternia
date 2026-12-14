@@ -357,9 +357,9 @@ storage if it appears inside the macro, or write the pattern inline.
 | `$`, `$(p)`, `ptn::bnd`, `ptn::bnd(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
 | `has<&T::m...>` | Describes a structural pattern over the listed data members. |
-| `has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental in v0.10. |
+| `has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental until v1.0. |
 | `ptn::some`, `ptn::some(p)`, `ptn::none` | Match present and empty states of an optional or pointer. `ptn::some(p)` tests the contained value. |
-| `ptn::tup(p...)` | Matches each element of a tuple, pair or array against a subpattern. Experimental in v0.10. |
+| `ptn::tup(p...)` | Matches each element of a tuple, pair or array against a subpattern. Experimental until v1.0. |
 | `is<T>`, `alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `any`, `all`, `neg` | Pattern combinators (`\|\|`, `&&`, `!`). |
 | `static_on`, `PTN_ON` | Cached case packs. |

@@ -11,8 +11,8 @@ struct Point {
   int y;
 };
 
-// EXPECT_ERROR: [Patternia.PTN_BIND]: deprecated in v0.10,
-// EXPECT_ERROR: removed in v1.0. Use member subpatterns instead
+// EXPECT_ERROR: [Patternia.PTN_BIND]: deprecated, removed in v1.0
+// EXPECT_ERROR: Use member subpatterns instead
 // EXPECT_ERROR: has<&Point::x, &Point::y>($, $)
 int main() {
   PTN_BIND(Point, x, y);

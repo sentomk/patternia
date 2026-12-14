@@ -306,7 +306,7 @@ namespace ptn::detail::pat {
     // member, in the order the members are listed. `get` is found
     // through argument-dependent lookup.
     template <std::size_t I, auto... Ms>
-    [[deprecated("[Patternia.has.get]: deprecated in v0.10, "
+    [[deprecated("[Patternia.has.get]: deprecated, "
                  "removed in v1.0. Use member subpatterns instead, "
                  "e.g. has<&Point::x, &Point::y>($, $).")]]
     constexpr auto get(const has_pattern<Ms...> &) noexcept {

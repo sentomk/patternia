@@ -165,28 +165,28 @@ pull requests such as vcpkg port updates.
 
 ## Versioning
 
-Patternia follows [Semantic Versioning](https://semver.org/). Before
-1.0 the minor number plays the role of the major one, as in Cargo: a
-release that can break code or change what it does bumps the minor.
+Patternia follows [Semantic Versioning](https://semver.org/). The
+release after v0.9.7 is v1.0.0, and the rules below apply from it on.
 
 | Release contains | Version |
 |---|---|
-| New public API, removed or renamed API, or a change in what existing code does at run time or compile time | next minor: `0.MINOR.0` |
-| Only bug fixes, packaging or install fixes, documentation, or performance work with no observable behavior change | next patch: `0.MINOR.PATCH` |
+| Removed or renamed API, or a change in what existing code does at run time or compile time | next major: `MAJOR.0.0` |
+| New public API, with existing code unchanged | next minor: `MAJOR.MINOR.0` |
+| Only bug fixes, packaging or install fixes, documentation, or performance work with no observable behavior change | next patch: `MAJOR.MINOR.PATCH` |
 
 - A patch release never adds public API. If a fix needs new API, it
   waits for the next minor release.
 - One new feature is enough to make a release minor. Do not ship
   features in a patch because the release is small.
-- Remove API in two steps: deprecate it in one minor release and
-  remove it in a later one. See [Deprecation](#deprecation).
-- From 1.0 on, the usual rules apply: breaking changes bump the major
-  version, new API bumps the minor, fixes bump the patch.
-- The roadmap names planned releases by minor version (`v0.10`,
-  `v0.11`); the first release of a series is `X.Y.0`.
+- Remove API in two steps: deprecate it in a minor release and remove
+  it in the next major one. See [Deprecation](#deprecation).
+- The roadmap names planned releases by major and minor version
+  (`v1.0`, `v1.1`); the first release of a series is `X.Y.0`.
 
 Releases up to v0.9.7 predate this policy: several 0.9.x patch releases
-added features and v0.9.4 removed API. The policy applies from v0.10.0.
+added features and v0.9.4 removed API. Patternia had almost no users
+before v1.0, so v1.0 removes the API deprecated on the way to it, and
+`val` and `lit` (replaced by `eq`), without a deprecation release.
 
 ### Deprecation
 
@@ -200,8 +200,9 @@ message follows this form:
 [Patternia.<name>]: deprecated in vX.Y, removed in vX.Z. Use <replacement> instead, e.g. <short example>.
 ```
 
-- Name the release that removes the API. Use `v1.0` when removal is
-  planned for 1.0.
+- Name the release that removes the API: the next major version. API
+  deprecated before v1.0 is removed in v1.0, and its message reads
+  `deprecated, removed in v1.0`, since no 0.10 release ships it.
 - Give the replacement spelling. When no replacement exists, say so
   and point to the documentation.
 - Mark the API as deprecated in `docs/api.md`, with the same removal

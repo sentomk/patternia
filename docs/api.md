@@ -456,7 +456,7 @@ match(x) | on(
 
 ### `lit_ci(value)` (deprecated)
 
-Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+Deprecated, removed in v1.0. Using it warns at compile time.
 
 Runtime ASCII case-insensitive string match. It folds only `A`-`Z`, which
 is rarely the comparison a program needs for text, so the comparison is left
@@ -604,14 +604,14 @@ explicit name.
 ### Structured-binding member names (deprecated) {#structured-binding-member-names}
 
 Decomposing a `has<...>` pattern, as in `auto [x, y] = pt;`, is deprecated
-in v0.10 and will be removed in v1.0. The declaration warns even if the
+and will be removed in v1.0. The declaration warns even if the
 names are unused. Use [member subpatterns](#has-subpatterns) to test or
 bind each field where it is listed.
 
 ### `PTN_BIND(Type, names...)` (deprecated)
 
-Member placeholders declared by `PTN_BIND` are deprecated in v0.10 and
-will be removed in v1.0. Referencing a declared name triggers the warning.
+Member placeholders declared by `PTN_BIND` are deprecated and will be
+removed in v1.0. Referencing a declared name triggers the warning.
 Both ways of declaring placeholders use the same migration:
 
 ```cpp
@@ -648,7 +648,7 @@ captureless lambda can use it.
 
 ### `rng(lo, hi, mode)` (deprecated)
 
-Deprecated in v0.10, removed in v1.0, together with its mode tags
+Deprecated, removed in v1.0, together with its mode tags
 `pat::mod::closed`, `open`, `open_closed` and `closed_open`. Using any of them
 warns at compile time.
 
@@ -777,8 +777,8 @@ Properties:
 - For an owned subject (`match(std::move(x))`), `$` passes each member as an
   rvalue, so a handler can take a move-only member by value. A subpattern or
   guard that fails consumes nothing, and later cases see the subject intact.
-- This form is experimental in v0.10: its syntax may still change before it
-  is frozen.
+- This form is experimental: its syntax may still change before v1.0
+  freezes it.
 
 ---
 
@@ -903,7 +903,7 @@ ptn::match(entry) | ptn::on(
   Coverage across several cases, such as `tup(0, _)` with `tup(_, 0)`, is
   not analysed yet.
 
-This form is experimental in v0.10. Matching several subjects at once,
+This form is experimental until v1.0. Matching several subjects at once,
 `match(a, b, ...)`, follows.
 
 ---
@@ -912,7 +912,7 @@ This form is experimental in v0.10. Matching several subjects at once,
 
 ### `pred(f)` (deprecated) {#pred}
 
-Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+Deprecated, removed in v1.0. Using it warns at compile time.
 [`_[f]`](#wildcard-guard) matches the same values and also binds nothing:
 
 | Before | After |

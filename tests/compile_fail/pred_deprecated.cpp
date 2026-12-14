@@ -9,8 +9,8 @@
 
 #include <ptn/patternia.hpp>
 
-// EXPECT_ERROR: [Patternia.pred]: deprecated in v0.10,
-// EXPECT_ERROR: removed in v1.0. Use _[f] instead
+// EXPECT_ERROR: [Patternia.pred]: deprecated, removed in v1.0
+// EXPECT_ERROR: Use _[f] instead
 int main() {
   using namespace ptn;
   int n = 2;

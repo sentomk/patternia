@@ -1,4 +1,4 @@
-// lit_ci is deprecated in v0.10 and removed in v1.0. Its tests stay
+// lit_ci is deprecated and removed in v1.0. Its tests stay
 // until removal; this file alone is built without the deprecation
 // warning (see tests/CMakeLists.txt), and
 // compile_fail/lit_ci_deprecated.cpp checks that the warning fires.

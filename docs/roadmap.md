@@ -32,8 +32,8 @@ Feedback on any item is welcome in
 
 | Version | Main additions |
 |---|---|
-| v0.10 | Explicit result types, `to<T>` / `| f` / `ptn::bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, and complete enum domains |
-| v0.11 | Broader performance work, reflection, and positional constructor patterns |
+| v1.0 | Stable API: explicit result types, `to<T>` / `| f` / `ptn::bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, complete enum domains, and removal of deprecated API |
+| v1.1 | Broader performance work, reflection, and positional constructor patterns |
 
 Move-aware binding comes before the handler sugar; finite-domain
 coverage comes before the nested pattern-matrix analysis. These are
@@ -41,14 +41,25 @@ delivery dependencies, not claims that the planned APIs exist today.
 
 ---
 
-## v0.10 — Result types, nested patterns, and exhaustiveness { data-toc-label="v0.10" }
+## v1.0 — Stable API: result types, nested patterns, and exhaustiveness { data-toc-label="v1.0" }
 
 **Status:** In progress
 
 This release combines the handler sugar already on `main` with a
 smaller, more uniform binding surface, nested and multi-subject
 patterns, and compile-time exhaustiveness checking with explicit value
-domains.
+domains. It follows v0.9.7 directly: Patternia has almost no users yet,
+so there is no v0.10 release, and API deprecated on the way is removed
+here instead of after a deprecation release.
+
+### Stable API
+
+- API freeze, with a migration guide from 0.x. From v1.0, removing or
+  renaming API needs a deprecation in a minor release and the next
+  major release (see `CONTRIBUTING.md`).
+- Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
+  C++17 configuration and macOS with Apple Clang.
+- No benchmarked `std::variant` scenario slower than `std::visit`.
 
 ### Explicit result type
 
@@ -338,7 +349,7 @@ An explicit list is a completeness contract maintained by its author;
 C++17 cannot detect a newly declared enumerator omitted from that
 list. Automatic detection and reflection avoid that maintenance gap.
 With C++26 reflection, complete metadata no longer needs registration;
-see [v0.11](#v011-performance-and-c26-reflection).
+see [v1.1](#v11-performance-and-c26-reflection).
 
 Without reliable metadata, an ordinary enum match still needs a
 fallback, and requesting `domain<E>` is a compile-time error naming
@@ -495,25 +506,26 @@ enumerators. With
 combined value such as `Read | Write` is one of them, so match
 flag-style enumerations with `_`.
 
-### Deprecations
+### Removed in v1.0
+
+The API below warns as deprecated on `main` and is removed before the
+v1.0 release. `val<V>` and `lit(x)` are removed too, without a warning
+first, once the code base uses `ptn::eq<V>` and `ptn::eq<>(x)`
+instead (#167).
 
 - `rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
-  `open_closed`, `closed_open`) are deprecated in v0.10 and scheduled
-  for removal before v1.0. Guard expressions (`$[_ >= 0 && _ <= 10]`)
+  `open_closed`, `closed_open`). Guard expressions (`$[_ >= 0 && _ <= 10]`)
   already express runtime interval checks, and `range<L, H>` covers
   static intervals that participate in exhaustiveness.
-- `lit_ci(value)` is deprecated in v0.10 and scheduled for removal
-  before v1.0. Its ASCII-only case folding is a domain choice;
+- `lit_ci(value)`. Its ASCII-only case folding is a domain choice;
   a guard such as `_[f]` with a comparison the caller writes
   expresses it and any other folding rule.
-- `pred(f)` is deprecated in v0.10 and scheduled for removal before
-  v1.0. `_[f]` matches the same values, binds nothing, and uses the
+- `pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
   guard syntax (#163).
 - Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
-  and `PTN_BIND` warn in v0.10 and will be removed in v1.0. A
-  structured binding picks its member by position. Writing
-  `auto [y, x] = pt` or reordering the members of `pt` silently
-  swaps the names. `$` and `$[...]` in subpattern positions bind the slot
+  and `PTN_BIND`. A structured binding picks its member by position.
+  Writing `auto [y, x] = pt` or reordering the members of `pt`
+  silently swaps the names. `$` and `$[...]` in subpattern positions bind the slot
   they are written in and need no block-scope declaration, so they
   also work in `PTN_ON`:
 
@@ -530,7 +542,7 @@ flag-style enumerations with `_`.
 
 ---
 
-## v0.11 — Performance and C++26 reflection { data-toc-label="v0.11" }
+## v1.1 — Performance and C++26 reflection { data-toc-label="v1.1" }
 
 **Status:** Planned
 
@@ -593,22 +605,6 @@ whose single subpattern continues to match the whole alternative.
 
 ---
 
-## v1.0 — Stable API { data-toc-label="v1.0" }
-
-**Status:** Planned
-
-- API freeze, with a migration guide from 0.x.
-- Removal of `rng(lo, hi, mode)` and its mode tags (deprecated in
-  v0.10).
-- Removal of `lit_ci` and `pred` (deprecated in v0.10).
-- Removal of `PTN_BIND` and of member names through a tuple-like
-  `has<...>` (deprecated in v0.10).
-- Full compiler matrix in CI: GCC, Clang and MSVC, including an MSVC
-  C++17 configuration and macOS with Apple Clang.
-- No benchmarked `std::variant` scenario slower than `std::visit`.
-
----
-
 ## Exploring
 
 Not scheduled for any version. Each needs a design decision or a
@@ -628,7 +624,7 @@ concrete use case first.
   `array`.
 - **Conditional expression handlers.** `iif(cond, a, b)` would evaluate
   only the chosen expression. Construction and single-value calls
-  shipped as `to<T>` and `| f` in v0.10; conditional evaluation still
+  shipped as `to<T>` and `| f` in v1.0; conditional evaluation still
   needs a concrete use case.
 - **Several values in one call.** `(x, y * 2) | to<Point>` would pass
   transformed bindings to one call. Declined for now: it needs an

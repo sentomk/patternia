@@ -155,11 +155,12 @@ namespace ptn::detail::pat {
     return detail::static_literal_pattern<V>{};
   }();
 
-  // Deprecated in v0.10: ASCII-only case folding is a domain choice
-  // that a guard such as `_[f]` lets the caller make explicitly.
+  // Deprecated, removed in v1.0: ASCII-only case folding is a domain
+  // choice that a guard such as `_[f]` lets the caller make
+  // explicitly.
   template <typename V>
-  [[deprecated("[Patternia.lit_ci]: deprecated in v0.10, removed in "
-               "v1.0. Use a guard with your own comparison instead, "
+  [[deprecated("[Patternia.lit_ci]: deprecated, removed in v1.0. "
+               "Use a guard with your own comparison instead, "
                "e.g. _[is_hello] with is_hello(std::string_view).")]]
   constexpr auto lit_ci(V &&v) {
     using store_t = detail::literal_store_t<V>;
