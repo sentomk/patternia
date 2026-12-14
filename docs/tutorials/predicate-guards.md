@@ -4,7 +4,7 @@ Guards refine an already-bound case.
 In Patternia, they live inside the case definition:
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ > 0 && _ < 10] >> "small",
   _ >> "other"
 );
@@ -15,7 +15,7 @@ match(x) | on(
 Use `_` for a case that binds exactly one value.
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ == 0 || _ == 1] >> "edge",
   _ >> "other"
 );
@@ -24,7 +24,7 @@ match(x) | on(
 For a single bound value, `_` is the guard placeholder:
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ == 0 || _ == 1] >> "edge",
   _ >> "other"
 );
@@ -33,7 +33,7 @@ match(x) | on(
 Write a range as two comparisons joined with `&&`:
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ >= 0 && _ <= 10] >> "closed",
   $[_ > 0 && _ < 10] >> "open",
   _ >> "other"
@@ -51,9 +51,9 @@ struct Point {
   int y;
 };
 
-constexpr auto pt = has<&Point::x, &Point::y>;
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
 
-match(p) | on(
+ptn::match(p) | on(
   pt($, $)[([](int x, int y) { return x == y; })] >> "diagonal",
   _ >> "other"
 );
@@ -76,7 +76,7 @@ auto is_prime = [](int v) {
   return true;
 };
 
-match(x) | on(
+ptn::match(x) | on(
   $[is_prime] >> "prime",
   _ >> "composite"
 );
@@ -89,7 +89,7 @@ auto valid_id = [](int v) {
   return v % 7 == 0;
 };
 
-match(x) | on(
+ptn::match(x) | on(
   $[_ > 0 && valid_id] >> "valid",
   _ >> "invalid"
 );

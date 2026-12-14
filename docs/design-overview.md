@@ -3,7 +3,7 @@
 Patternia treats pattern matching as an expression over a concrete subject:
 
 ```cpp
-match(subject) | on(
+ptn::match(subject) | on(
   case_1,
   case_2,
   _ >> fallback
@@ -25,8 +25,8 @@ Patternia does not hide the matched value inside an implicit control-flow form.
 You always start with the subject:
 
 ```cpp
-match(x) | on(
-  lit(1) >> "one",
+ptn::match(x) | on(
+  ptn::eq<1> >> "one",
   _ >> "other"
 );
 ```
@@ -38,13 +38,13 @@ statement form.
 
 ## Immediate Evaluation
 
-`match(subject)` by itself is only the left side of the pipeline.
+`ptn::match(subject)` by itself is only the left side of the pipeline.
 Evaluation happens when the `on(...)` case pack is supplied:
 
 ```cpp
-auto result = match(x) | on(
-  lit(0) >> 0,
-  lit(1) >> 1,
+auto result = ptn::match(x) | on(
+  ptn::eq<0> >> 0,
+  ptn::eq<1> >> 1,
   _ >> -1
 );
 ```
@@ -60,15 +60,15 @@ Patterns answer "does this match?"
 Binding answers "what values are exposed to the handler?"
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $ >> [](int v) { return v; },
   _ >> 0
 );
 ```
 
 ```cpp
-match(p) | on(
-  $(has<&Point::x, &Point::y>) >> [](int x, int y) {
+ptn::match(p) | on(
+  $(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
     return x + y;
   },
   _ >> 0
@@ -84,7 +84,7 @@ This separation keeps handler signatures predictable and keeps data flow local.
 Guards apply after a binding pattern succeeds.
 
 ```cpp
-match(x) | on(
+ptn::match(x) | on(
   $[_ > 0 && _ < 10] >> "small",
   _ >> "other"
 );
@@ -106,9 +106,9 @@ If the guard fails, matching continues with the next case.
 Patternia requires an explicit fallback case in `on(...)`.
 
 ```cpp
-match(v) | on(
-  is<int> >> "int",
-  is<std::string> >> "string",
+ptn::match(v) | on(
+  ptn::is<int> >> "int",
+  ptn::is<std::string> >> "string",
   _ >> "other"
 );
 ```
@@ -123,12 +123,12 @@ Literal matching, structural matching, guarded binding, and variant dispatch all
 lower through the same ordered case model.
 
 ```cpp
-match(value) | on(
-  lit(1) >> "literal",
-  $(has<&Point::x, &Point::y>) >> [](int x, int y) {
+ptn::match(value) | on(
+  ptn::eq<1> >> "literal",
+  $(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
     return x + y > 0 ? "point" : "origin-side";
   },
-  $(is<std::string>)[_ != ""] >> "string",
+  $(ptn::is<std::string>)[_ != ""] >> "string",
   _ >> "other"
 );
 ```
@@ -147,7 +147,7 @@ Patternia aims at zero-overhead abstractions:
 - no heap allocation
 - aggressive inlining and compile-time validation
 
-For repeated hot paths, users can cache case packs with `static_on(...)` or
+For repeated hot paths, users can cache case packs with `ptn::static_on(...)` or
 `PTN_ON(...)`.
 
 ---

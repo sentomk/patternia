@@ -23,10 +23,10 @@ auto inside_unit_sphere = [](double x, double y, double z) {
 
 ```cpp
 const char *classify(const Vec3 &p) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
-  return match(p) | on(
-    $(has<&Vec3::x, &Vec3::y, &Vec3::z>)[inside_unit_sphere] >> "inside",
+  return ptn::match(p) | on(
+    $(ptn::has<&Vec3::x, &Vec3::y, &Vec3::z>)[inside_unit_sphere] >> "inside",
     _ >> "outside"
   );
 }
@@ -39,10 +39,10 @@ sphere predicate:
 
 ```cpp
 const char *classify_upper(const Vec3 &p) {
-  using namespace ptn;
-  constexpr auto xyz = has<&Vec3::x, &Vec3::y, &Vec3::z>;
+  using namespace ptn::unqualified;
+  constexpr auto xyz = ptn::has<&Vec3::x, &Vec3::y, &Vec3::z>;
 
-  return match(p) | on(
+  return ptn::match(p) | on(
     xyz($, $, $[_ >= 0])[inside_unit_sphere] >> "inside",
     _ >> "outside"
   );
