@@ -1833,6 +1833,11 @@ subject's type and on the patterns, never on the values:</p>
 <td>Like a hand-written <code>switch</code>: compilers build a table when the keys allow it</td>
 </tr>
 <tr>
+<td>String constants on a string subject (<code>std::string</code>, <code>std::string_view</code>, <code>const char *</code>, wide strings), <code>ptn::eq&lt;"..."&gt;</code> in C++20 or <code>ptn::eq&lt;&gt;("...")</code>, an optional <code>_</code></td>
+<td>The same selection: each case compares the length, then the characters</td>
+<td><code>ptn::eq&lt;"..."&gt;</code> is as fast as a hand-written <code>if (s == "...")</code> chain; <code>ptn::eq&lt;&gt;("...")</code> keeps its strings in the case pack, so it compares slower</td>
+</tr>
+<tr>
 <td>A <code>std::variant</code> subject with <code>ptn::is&lt;T&gt;</code>, <code>ptn::alt&lt;I&gt;</code>, <code>$(ptn::is&lt;T&gt;)</code>, <code>$(ptn::alt&lt;I&gt;)</code> cases, guarded or not, among any others</td>
 <td>A <code>switch</code> on <code>index()</code>; each alternative runs only the cases that can match it, in source order</td>
 <td>One switch, then the cases of one alternative; inside it, cases that only test the alternative do not test it again</td>
