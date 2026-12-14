@@ -1823,17 +1823,17 @@ subject's type and on the patterns, never on the values:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>val&lt;N&gt;</code> literals on an integral or enum subject (scoped <code>enum class</code> included), keys close together, an optional <code>_</code> last</td>
+<td><code>ptn::eq&lt;N&gt;</code> literals on an integral or enum subject (scoped <code>enum class</code> included), keys close together, an optional <code>_</code> last</td>
 <td>Dense table: the subject's offset from the smallest key indexes one <code>switch</code></td>
 <td>One compare, then a jump or lookup table; independent of the number of cases</td>
 </tr>
 <tr>
-<td><code>lit(v)</code> literals on an integral or enum subject, an optional <code>_</code> last</td>
+<td><code>ptn::eq&lt;&gt;(v)</code> literals on an integral or enum subject, an optional <code>_</code> last</td>
 <td>The first case whose value equals the subject is found by comparisons that each yield a constant, then run through the same <code>switch</code></td>
 <td>Like a hand-written <code>switch</code>: compilers build a table when the keys allow it</td>
 </tr>
 <tr>
-<td>A <code>std::variant</code> subject with <code>is&lt;T&gt;</code>, <code>alt&lt;I&gt;</code>, <code>$(is&lt;T&gt;)</code>, <code>$(alt&lt;I&gt;)</code> cases, guarded or not, among any others</td>
+<td>A <code>std::variant</code> subject with <code>ptn::is&lt;T&gt;</code>, <code>ptn::alt&lt;I&gt;</code>, <code>$(ptn::is&lt;T&gt;)</code>, <code>$(ptn::alt&lt;I&gt;)</code> cases, guarded or not, among any others</td>
 <td>A <code>switch</code> on <code>index()</code>; each alternative runs only the cases that can match it, in source order</td>
 <td>One switch, then the cases of one alternative; inside it, cases that only test the alternative do not test it again</td>
 </tr>
@@ -1849,20 +1849,20 @@ earlier case matches, and guards are called in the same order and the
 same number of times as in source order.</p>
 <p>A dense table is used when the case list has at most 256 cases and the
 keys span at most 512 values and at most 4 values per literal (8 per
-literal from 4 literals up). <code>val&lt;1&gt;</code> to <code>val&lt;64&gt;</code> qualifies;
-<code>val&lt;0&gt;, val&lt;1000&gt;</code> does not and is compared in order.</p>
+literal from 4 literals up). <code>ptn::eq&lt;1&gt;</code> to <code>ptn::eq&lt;64&gt;</code> qualifies;
+<code>ptn::eq&lt;0&gt;, ptn::eq&lt;1000&gt;</code> does not and is compared in order.</p>
 <h2 id="writing-matches-that-stay-keyed">Writing matches that stay keyed<a class="headerlink" href="#writing-matches-that-stay-keyed" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Use <code>val&lt;N&gt;</code> for compile-time constants. <code>val&lt;N&gt;</code> keys are known to
-  the planner and can form a dense table; <code>lit(v)</code> values are only
+<li>Use <code>ptn::eq&lt;N&gt;</code> for compile-time constants. <code>ptn::eq&lt;N&gt;</code> keys are known to
+  the planner and can form a dense table; <code>ptn::eq&lt;&gt;(v)</code> values are only
   known at run time and are compared first.</li>
 <li>Keep the fallback last. <code>_</code> (or <code>$</code>) after literal cases is the
   table's default slot.</li>
 <li>Mixing a guard or a non-literal pattern into a literal list moves the
-  whole list to source order, and so does mixing <code>val&lt;N&gt;</code> with <code>lit(v)</code>
+  whole list to source order, and so does mixing <code>ptn::eq&lt;N&gt;</code> with <code>ptn::eq&lt;&gt;(v)</code>
   in one list. Put the literal cases in their own match if the rest
   needs guards.</li>
-<li><code>val&lt;N&gt;</code> dense tables apply to integral and enum subjects, scoped
+<li><code>ptn::eq&lt;N&gt;</code> dense tables apply to integral and enum subjects, scoped
   <code>enum class</code> included.</li>
 <li>For variants, any mix of cases is fine: the switch on <code>index()</code>
   happens first, and only the cases that can match the active
@@ -1871,9 +1871,9 @@ literal from 4 literals up). <code>val&lt;1&gt;</code> to <code>val&lt;64&gt;</c
   the same code as the equivalent lambdas.</li>
 </ul>
 <h2 id="borrowed-and-owned-subjects">Borrowed and owned subjects<a class="headerlink" href="#borrowed-and-owned-subjects" title="Permanent link">&para;</a></h2>
-<p>An lvalue subject is borrowed: <code>match(x)</code> reads <code>x</code> through a
-reference. An rvalue is owned: <code>match(std::move(x))</code> or
-<code>match(make_x())</code> moves the value into the match context first.</p>
+<p>An lvalue subject is borrowed: <code>ptn::match(x)</code> reads <code>x</code> through a
+reference. An rvalue is owned: <code>ptn::match(std::move(x))</code> or
+<code>ptn::match(make_x())</code> moves the value into the match context first.</p>
 <p>Owned subjects use the same plans as borrowed ones, with one exception:
 a variant with four or fewer alternatives is evaluated in source order,
 because compilers already turn those few index tests into tight code
@@ -1884,22 +1884,22 @@ From five alternatives on, an owned variant match switches on
 <code>std::string</code> or a <code>std::unique_ptr</code> is cheap; matching an rvalue that
 is expensive to move costs that move.</p>
 <h2 id="caching-case-packs">Caching case packs<a class="headerlink" href="#caching-case-packs" title="Permanent link">&para;</a></h2>
-<p><code>match(x) | on(...)</code> builds its case pack on every call. When the
+<p><code>ptn::match(x) | on(...)</code> builds its case pack on every call. When the
 patterns and handlers are integers, captureless lambdas or
 expressions, the compiler folds the construction away and nothing
 remains. Caching matters when building the cases does work: a handler
 such as <code>&gt;&gt; std::string("unknown")</code> constructs a string on every call,
-and a <code>lit(std::string(...))</code> pattern stores one.</p>
+and a <code>ptn::eq&lt;&gt;(std::string(...))</code> pattern stores one.</p>
 <ul>
 <li><code>PTN_ON(...)</code> caches the case pack in a function-local static on the
   first call. Lambdas inside it must not capture.</li>
-<li><code>static_on(factory)</code> does the same with an explicit factory, so the
+<li><code>ptn::static_on(factory)</code> does the same with an explicit factory, so the
   cached pack can be returned from a function and used elsewhere.</li>
 <li>A case pack you cache yourself should be <code>const</code>:
   <code>static const auto cases = on(...);</code>, or <code>constexpr</code> when the cases
   allow it.</li>
 </ul>
-<p><code>PTN_ON</code> and <code>static_on</code> cache the cases as <code>const</code> when no handler
+<p><code>PTN_ON</code> and <code>ptn::static_on</code> cache the cases as <code>const</code> when no handler
 keeps state, so the compiler treats them as constants, and a match
 through <code>PTN_ON</code> compiles to the same code as <code>on(...)</code>. A handler
 with state, such as a function object with a counter, keeps a mutable
@@ -1908,14 +1908,14 @@ non-<code>const</code> static into a jump table instead of a lookup table, which
 made a 32-alternative variant match about three times slower in the
 benchmarks (1.32 against 0.41 ns).</p>
 <div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PTN_ON</span><span class="p">(</span>
-<span class="w">    </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PTN_ON</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
 <span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 
-<span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">parity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">val</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"even"</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"odd"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"?"</span><span class="p">);</span>
-<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">parity</span><span class="p">;</span>
+<span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">parity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"even"</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"odd"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"?"</span><span class="p">);</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">parity</span><span class="p">;</span>
 </code></pre></div>
 <h2 id="value-handlers">Value handlers<a class="headerlink" href="#value-handlers" title="Permanent link">&para;</a></h2>
 <p>A value handler (<code>pattern &gt;&gt; value</code>) stores the value in the case pack
@@ -1928,23 +1928,23 @@ every match pays for the copy: a copy reads the stored value from
 memory, while constructing from a literal lets the compiler fold it
 into the call site.</p>
 <p>Store a cheap value and convert it when the case is selected, with
-<a href="../../api/#to"><code>| to&lt;T&gt;</code></a> or an explicit result type
+<a href="../../api/#to"><code>| ptn::to&lt;T&gt;</code></a> or an explicit result type
 <a href="../../api/#on-result"><code>on&lt;R&gt;</code></a>, or use a lambda:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Outcome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Accepted</span><span class="p">,</span><span class="w"> </span><span class="n">Ignored</span><span class="o">&gt;</span><span class="p">;</span>
 
 <span class="c1">// Copies the stored Outcome on every fallback.</span>
-<span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Outcome</span><span class="p">{</span><span class="n">Ignored</span><span class="p">{}});</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Outcome</span><span class="p">{</span><span class="n">Ignored</span><span class="p">{}});</span>
 
 <span class="c1">// Each of these stores the empty Ignored or a string literal and</span>
 <span class="c1">// constructs the result only when the case is selected.</span>
-<span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Ignored</span><span class="p">{}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">to</span><span class="o">&lt;</span><span class="n">Outcome</span><span class="o">&gt;</span><span class="p">);</span>
-<span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Outcome</span><span class="o">&gt;</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Ignored</span><span class="p">{});</span>
-<span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">lit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"zero"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"a long default text"</span><span class="p">);</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Ignored</span><span class="p">{}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">to</span><span class="o">&lt;</span><span class="n">Outcome</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Outcome</span><span class="o">&gt;</span><span class="p">(</span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">accept</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Ignored</span><span class="p">{});</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"zero"</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"a long default text"</span><span class="p">);</span>
 </code></pre></div>
 <p>In the measurements for
 <a href="https://github.com/sentomk/patternia/issues/132">issue #132</a>, a
 fallback returning a stored <code>Outcome</code> took 4.0 ns per call with Apple
-Clang 17 and 2.6 ns with GCC 13; <code>_ &gt;&gt; Ignored{} | to&lt;Outcome&gt;</code> took
+Clang 17 and 2.6 ns with GCC 13; <code>_ &gt;&gt; Ignored{} | ptn::to&lt;Outcome&gt;</code> took
 1.4 and 2.1 ns, the same as a hand-written <code>std::get_if</code>. A stored
 <code>std::string</code> longer than the small-string buffer took about 37 ns
 against 17 to 19 ns when built in a lambda.</p>
