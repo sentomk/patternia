@@ -3304,7 +3304,7 @@ consider static dispatch.</p>
 <span class="p">);</span>
 </code></pre></div>
 <h3 id="lit_civalue-deprecated"><code>lit_ci(value)</code> (deprecated)<a class="headerlink" href="#lit_civalue-deprecated" title="Permanent link">&para;</a></h3>
-<p>Deprecated in v0.10, removed in v1.0. Using it warns at compile time.</p>
+<p>Deprecated, removed in v1.0. Using it warns at compile time.</p>
 <p>Runtime ASCII case-insensitive string match. It folds only <code>A</code>-<code>Z</code>, which
 is rarely the comparison a program needs for text, so the comparison is left
 to the caller. Use a guard with your own comparison instead:</p>
@@ -3412,12 +3412,12 @@ object.</p>
 explicit name.</p>
 <h3 id="structured-binding-member-names">Structured-binding member names (deprecated)<a class="headerlink" href="#structured-binding-member-names" title="Permanent link">&para;</a></h3>
 <p>Decomposing a <code>has&lt;...&gt;</code> pattern, as in <code>auto [x, y] = pt;</code>, is deprecated
-in v0.10 and will be removed in v1.0. The declaration warns even if the
+and will be removed in v1.0. The declaration warns even if the
 names are unused. Use <a href="#has-subpatterns">member subpatterns</a> to test or
 bind each field where it is listed.</p>
 <h3 id="ptn_bindtype-names-deprecated"><code>PTN_BIND(Type, names...)</code> (deprecated)<a class="headerlink" href="#ptn_bindtype-names-deprecated" title="Permanent link">&para;</a></h3>
-<p>Member placeholders declared by <code>PTN_BIND</code> are deprecated in v0.10 and
-will be removed in v1.0. Referencing a declared name triggers the warning.
+<p>Member placeholders declared by <code>PTN_BIND</code> are deprecated and will be
+removed in v1.0. Referencing a declared name triggers the warning.
 Both ways of declaring placeholders use the same migration:</p>
 <div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
 
@@ -3447,7 +3447,7 @@ or handler receives the <code>$</code> bindings from left to right.</p>
 inline or give a function-local pattern static storage so the macro's
 captureless lambda can use it.</p>
 <h3 id="rnglo-hi-mode-deprecated"><code>rng(lo, hi, mode)</code> (deprecated)<a class="headerlink" href="#rnglo-hi-mode-deprecated" title="Permanent link">&para;</a></h3>
-<p>Deprecated in v0.10, removed in v1.0, together with its mode tags
+<p>Deprecated, removed in v1.0, together with its mode tags
 <code>pat::mod::closed</code>, <code>open</code>, <code>open_closed</code> and <code>closed_open</code>. Using any of them
 warns at compile time.</p>
 <p><code>rng</code> was a range helper for single-bound-value guards. Write the comparison
@@ -3573,8 +3573,8 @@ an attribute.</p>
 <li>For an owned subject (<code>match(std::move(x))</code>), <code>$</code> passes each member as an
   rvalue, so a handler can take a move-only member by value. A subpattern or
   guard that fails consumes nothing, and later cases see the subject intact.</li>
-<li>This form is experimental in v0.10: its syntax may still change before it
-  is frozen.</li>
+<li>This form is experimental: its syntax may still change before v1.0
+  freezes it.</li>
 </ul>
 <hr />
 <h2 id="variant-matching">Variant Matching<a class="headerlink" href="#variant-matching" title="Permanent link">&para;</a></h2>
@@ -3674,12 +3674,12 @@ bindings left to right; a guard on one element attaches at its slot:</p>
   Coverage across several cases, such as <code>tup(0, _)</code> with <code>tup(_, 0)</code>, is
   not analysed yet.</li>
 </ul>
-<p>This form is experimental in v0.10. Matching several subjects at once,
+<p>This form is experimental until v1.0. Matching several subjects at once,
 <code>match(a, b, ...)</code>, follows.</p>
 <hr />
 <h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
 <h3 id="pred"><code>pred(f)</code> (deprecated)<a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
-<p>Deprecated in v0.10, removed in v1.0. Using it warns at compile time.
+<p>Deprecated, removed in v1.0. Using it warns at compile time.
 <a href="#wildcard-guard"><code>_[f]</code></a> matches the same values and also binds nothing:</p>
 <table>
 <thead>
