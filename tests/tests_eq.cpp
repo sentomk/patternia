@@ -3,6 +3,7 @@
 #include <ptn/patternia.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -167,4 +168,95 @@ TEST(Eq, ConstantEvaluation) {
   };
   EXPECT_EQ(cached(2), 2);
   EXPECT_EQ(cached(3), 0);
+}
+
+// The parentheses of eq hold a subpattern, as for is<T>(p).
+TEST(EqSubpattern, RuntimeFormTakesAnySubpattern) {
+  // A pattern stays as it is; a plain value is compared.
+  using guard_t = decltype(_[_ > 3]);
+  static_assert(
+      std::is_same_v<decltype(ptn::eq<>(_[_ > 3])), guard_t>);
+  auto r = [](int n) {
+    return ptn::match(n)
+           | on(ptn::eq<>(_[_ > 3]) >> 1, ptn::eq<>(0) >> 2, _ >> 0);
+  };
+  EXPECT_EQ(r(5), 1);
+  EXPECT_EQ(r(0), 2);
+  EXPECT_EQ(r(2), 0);
+}
+
+TEST(EqSubpattern, ConstantWithSubpatternBindsAndGuards) {
+  auto r = [](int n) {
+    return ptn::match(n)
+           | on(
+               ptn::eq<7>($[_ > 100]) >> [](int v) { return v; },
+               ptn::eq<7>($) >> [](int v) { return v * 10; },
+               ptn::eq<8>(ptn::any(8, 9)) >> 8,
+               _ >> -1);
+  };
+  EXPECT_EQ(r(7), 70);
+  EXPECT_EQ(r(8), 8);
+  EXPECT_EQ(r(9), -1);
+
+  using pattern_t = decltype(ptn::eq<7>($));
+  static_assert(
+      ptn::detail::pat::traits::is_binding_pattern_v<pattern_t>);
+  static_assert(
+      std::is_same_v<
+          ptn::detail::pat::base::binding_args_t<pattern_t, int>,
+          std::tuple<const int &>>);
+  static_assert(!ptn::detail::pat::traits::is_binding_pattern_v<
+                decltype(ptn::eq<7>(_))>);
+}
+
+TEST(EqSubpattern, CoversWhenTheSubpatternIsTotal) {
+  auto text = [](bool b) {
+    return ptn::match(b)
+           | on(
+               ptn::eq<true>($) >> [](bool) { return "yes"; },
+               ptn::eq<false>(_) >> "no");
+  };
+  EXPECT_STREQ(text(true), "yes");
+  EXPECT_STREQ(text(false), "no");
+}
+
+TEST(EqSubpattern, OwnedSubjectMovesOnlyAfterTheConstantMatches) {
+  auto r = [](std::string s) {
+    return ptn::match(std::move(s))
+           | on(
+               ptn::eq<>(std::string("x")) >> std::string("x"),
+               ptn::eq<>($[_ != ""]) >>
+                   [](std::string v) {
+                     v += "!"; // owns the moved-in subject
+                     return v;
+                   },
+               _ >> std::string("empty"));
+  };
+  EXPECT_EQ(r("x"), "x");
+  EXPECT_EQ(r("ab"), "ab!");
+  EXPECT_EQ(r(""), "empty");
+
+  auto first = [](std::unique_ptr<int> p) {
+    return ptn::match(std::move(p))
+           | on(
+               ptn::eq<nullptr>(_) >> -1,
+               $ >> [](std::unique_ptr<int> q) { return *q; });
+  };
+  EXPECT_EQ(first(nullptr), -1);
+  EXPECT_EQ(first(std::make_unique<int>(4)), 4);
+}
+
+TEST(EqSubpattern, EmptyParenthesesAndConstantEvaluation) {
+  static_assert(std::is_same_v<decltype(ptn::eq<1>()),
+                               std::decay_t<decltype(ptn::eq<1>)>>);
+  constexpr auto twice = [](int n) {
+    return ptn::match(n)
+           | on(
+               ptn::eq<3>($) >> [](int v) { return v * 2; },
+               ptn::eq<4>() >> 4,
+               _ >> 0);
+  };
+  static_assert(twice(3) == 6);
+  static_assert(twice(4) == 4);
+  static_assert(twice(5) == 0);
 }

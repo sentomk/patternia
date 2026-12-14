@@ -436,14 +436,19 @@ ptn::tup(_[_ > 0], $) >> [](int second) { /* only the second element */ },
 
 ### `ptn::eq<value>` and `ptn::eq<>(value)` {#eq}
 
-Matches a value equal to the given one. The brackets say when the value
-is known, as in the rest of the API (`ptn::is<T>`, `ptn::alt<I>`):
+Matches a value equal to the given one. As for `ptn::is<T>(p)`, the
+angle brackets hold what is known at compile time and the parentheses
+hold a subpattern. A plain value in a subpattern means equality, as in
+`ptn::is<int>(0)` or `ptn::tup(0, _)`, so:
 
-- `ptn::eq<V>`: V is a constant, such as a number, an enumerator or
-  `true`. Same pattern as `ptn::val<V>`: it can complete a match on `bool`
-  without `_`, and the engine can consider static dispatch.
-- `ptn::eq<>(x)`: x is known at run time, or is a string. Same pattern
-  as `ptn::lit(x)`.
+- `ptn::eq<V>`: equal to the constant V, such as a number, an
+  enumerator or `true`. V is part of the type, so the match can be
+  complete on `bool` without `_`, and the engine can consider static
+  dispatch. Same pattern as `ptn::val<V>`.
+- `ptn::eq<>(x)`: no constant; the value matches the subpattern `x`. For
+  a plain value, that is equality with `x`, compared at run time, for
+  values known only then and for strings. Same pattern as
+  `ptn::lit(x)`.
 
 ```cpp
 using namespace ptn::unqualified;
@@ -460,14 +465,27 @@ ptn::match(flag) | on(
 );
 ```
 
-`ptn::eq<>` without a value is not a pattern, and using it as one is a
-compile error that shows both forms. Both forms work with the operators
-and combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as
-subpatterns (`ptn::is<int>(ptn::eq<0>)`); a plain value in a
-subpattern, as in `ptn::tup(0, _)`, keeps meaning `ptn::eq<>(0)`.
+Each position may be empty, and the rule stays the same:
 
-`ptn::eq` replaces `ptn::val` and `ptn::lit` (#167). Both still work, and are removed
-before v1.0.
+| Form | Matches |
+|---|---|
+| `ptn::eq<V>`, `ptn::eq<V>()` | a value equal to V; empty parentheses add no subpattern |
+| `ptn::eq<>(x)` | a value equal to `x`, compared at run time |
+| `ptn::eq<>(p)`, `p` a pattern | what `p` matches; `ptn::eq<>(p)` is `p` |
+| `ptn::eq<V>(p)` | a value equal to V that also matches `p`, which gives the bindings: `ptn::eq<7>($) >> [](int v) { ... }` |
+| `ptn::eq<>()` | nothing to match: a compile error that shows the forms above |
+
+`ptn::eq<V>(p)` counts as coverage of V only when `p` matches every
+value, as `_` and `$` do. For an owned subject, `p` sees the value only
+after the constant matched, so a failed case moves nothing.
+
+`ptn::eq<>` without parentheses is not a pattern either, and using it
+as one is a compile error. Every form works with the operators and
+combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as a
+subpattern (`ptn::is<int>(ptn::eq<0>)`).
+
+`ptn::eq` replaces `ptn::val` and `ptn::lit` (#167). Both still work,
+and are removed before v1.0.
 
 ### `ptn::lit(value)` and `ptn::val<value>` (being removed) {#lit-val}
 

@@ -163,6 +163,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/pipe_mismatch_class_result_owned.cpp
   compile_fail/pipe_mismatch_class_result_explicit.cpp
   compile_fail/eq_runtime_without_value.cpp
+  compile_fail/eq_empty_call.cpp
+  compile_fail/eq_subpattern_partial_not_coverage.cpp
   compile_fail/on_builtin_shift.cpp
   compile_fail/on_builtin_shift_stored.cpp
   compile_fail/on_non_case.cpp
