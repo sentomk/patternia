@@ -2,7 +2,7 @@ include(FetchContent)
 find_package(Threads REQUIRED)
 
 # ── literal-match compile-time TU helper ──────────────────────
-# Each TU instantiates match(...) | on( lit(0)>>0, lit(1)>>1, ... )
+# Each TU instantiates match(...) | on( eq<>(0)>>0, eq<>(1)>>1, ... )
 # at compile time (in a constexpr function + static_assert chain),
 # so the TU itself exercises the template machinery without any
 # runtime dependency on Google Benchmark.
@@ -27,7 +27,7 @@ function(_ptn_ct_add_lit_tu N)
   set(_cases "")
   math(EXPR _last "${N} - 1")
   foreach(_i RANGE 0 ${_last} 1)
-    string(APPEND _cases "      ptn::lit(${_i}) >> ${_i},\n")
+    string(APPEND _cases "      ptn::eq<>(${_i}) >> ${_i},\n")
   endforeach()
   string(APPEND _cases "      _ >> 0);\n")
   file(APPEND "${_tufile}" "${_cases}")

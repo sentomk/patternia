@@ -756,14 +756,14 @@ namespace {
     using namespace ptn;
 
     return match(x)
-           | on(lit(1) >> 1,
-                lit(2) >> 2,
-                lit(3) >> 3,
-                lit(4) >> 4,
-                lit(5) >> 5,
-                lit(6) >> 6,
-                lit(7) >> 7,
-                lit(8) >> 8,
+           | on(eq<>(1) >> 1,
+                eq<>(2) >> 2,
+                eq<>(3) >> 3,
+                eq<>(4) >> 4,
+                eq<>(5) >> 5,
+                eq<>(6) >> 6,
+                eq<>(7) >> 7,
+                eq<>(8) >> 8,
                 _ >> 0);
   }
 
@@ -771,14 +771,14 @@ namespace {
     using namespace ptn;
 
     return match(x)
-           | on(lit(1) >> 1,
-                lit(2) >> 2,
-                lit(3) >> 3,
-                lit(4) >> 4,
-                lit(5) >> 5,
-                lit(6) >> 6,
-                lit(7) >> 7,
-                lit(8) >> 8,
+           | on(eq<>(1) >> 1,
+                eq<>(2) >> 2,
+                eq<>(3) >> 3,
+                eq<>(4) >> 4,
+                eq<>(5) >> 5,
+                eq<>(6) >> 6,
+                eq<>(7) >> 7,
+                eq<>(8) >> 8,
                 _ >> 0);
   }
 
@@ -834,11 +834,11 @@ namespace {
   }
 
   // 16 / 32 / 64 case literal match macros.
-  // Uses ptn::val<N> (static literal) so the dense dispatch
+  // Uses ptn::eq<N> (static literal) so the dense dispatch
   // machinery recognizes the compile-time values and produces
   // O(1) jump-table dispatch.
 
-#define PTN_RT_LIT_CASE(n) ptn::val<n> >> (n)
+#define PTN_RT_LIT_CASE(n) ptn::eq<n> >> (n)
 
 #define PTN_RT_LIT_BLOCK_4(base)                                    \
   PTN_RT_LIT_CASE((base) + 0), PTN_RT_LIT_CASE((base) + 1),         \
@@ -970,21 +970,21 @@ namespace {
   static int patternia_pipe_literal_match_rdense_route(int x) {
     using namespace ptn;
     return match(x)
-           | on(ptn::lit(0) >> 0,
-                ptn::lit(7) >> 7,
-                ptn::lit(14) >> 14,
-                ptn::lit(21) >> 21,
-                ptn::lit(28) >> 28,
-                ptn::lit(35) >> 35,
-                ptn::lit(42) >> 42,
-                ptn::lit(49) >> 49,
-                ptn::lit(56) >> 56,
-                ptn::lit(63) >> 63,
-                ptn::lit(70) >> 70,
-                ptn::lit(77) >> 77,
-                ptn::lit(84) >> 84,
-                ptn::lit(91) >> 91,
-                ptn::lit(98) >> 98,
+           | on(ptn::eq<>(0) >> 0,
+                ptn::eq<>(7) >> 7,
+                ptn::eq<>(14) >> 14,
+                ptn::eq<>(21) >> 21,
+                ptn::eq<>(28) >> 28,
+                ptn::eq<>(35) >> 35,
+                ptn::eq<>(42) >> 42,
+                ptn::eq<>(49) >> 49,
+                ptn::eq<>(56) >> 56,
+                ptn::eq<>(63) >> 63,
+                ptn::eq<>(70) >> 70,
+                ptn::eq<>(77) >> 77,
+                ptn::eq<>(84) >> 84,
+                ptn::eq<>(91) >> 91,
+                ptn::eq<>(98) >> 98,
                 _ >> 0);
   }
 
@@ -1059,7 +1059,7 @@ namespace {
     }
   }
 
-#define PTN_LIT_CASE_128(n) ptn::val<n> >> (n)
+#define PTN_LIT_CASE_128(n) ptn::eq<n> >> (n)
 #define PTN_SWITCH_CASE_128(n)                                      \
   case (n):                                                         \
     return (n)

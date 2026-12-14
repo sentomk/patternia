@@ -38,27 +38,27 @@ namespace {
 
   int literal_borrowed(const int &v) {
     return match(v)
-           | on(lit(1) >> 11,
-                lit(2) >> 22,
-                lit(3) >> 33,
-                lit(4) >> 44,
-                lit(5) >> 55,
-                lit(6) >> 66,
-                lit(7) >> 77,
-                lit(8) >> 88,
+           | on(eq<>(1) >> 11,
+                eq<>(2) >> 22,
+                eq<>(3) >> 33,
+                eq<>(4) >> 44,
+                eq<>(5) >> 55,
+                eq<>(6) >> 66,
+                eq<>(7) >> 77,
+                eq<>(8) >> 88,
                 _ >> 0);
   }
 
   int literal_owned(const int &v) {
     return match(int(v))
-           | on(lit(1) >> 11,
-                lit(2) >> 22,
-                lit(3) >> 33,
-                lit(4) >> 44,
-                lit(5) >> 55,
-                lit(6) >> 66,
-                lit(7) >> 77,
-                lit(8) >> 88,
+           | on(eq<>(1) >> 11,
+                eq<>(2) >> 22,
+                eq<>(3) >> 33,
+                eq<>(4) >> 44,
+                eq<>(5) >> 55,
+                eq<>(6) >> 66,
+                eq<>(7) >> 77,
+                eq<>(8) >> 88,
                 _ >> 0);
   }
 
@@ -93,10 +93,10 @@ namespace {
 
   // ---- Scenario 1b: 64 dense static literals ----
   //
-  // Unlike `lit(...)`, `val<N>` puts the value in the type, so the
+  // Unlike `eq<>(...)`, `eq<N>` puts the value in the type, so the
   // planner can use keyed dispatch. Owned subjects must get it too.
 
-#define PTN_BENCH_DENSE_CASE(n) ptn::val<n> >> ((n) * 3)
+#define PTN_BENCH_DENSE_CASE(n) ptn::eq<n> >> ((n) * 3)
 #define PTN_BENCH_DENSE_BLOCK_4(b)                                  \
   PTN_BENCH_DENSE_CASE((b) + 0), PTN_BENCH_DENSE_CASE((b) + 1),     \
       PTN_BENCH_DENSE_CASE((b) + 2), PTN_BENCH_DENSE_CASE((b) + 3)

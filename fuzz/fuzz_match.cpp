@@ -47,11 +47,11 @@ namespace {
 
   int lit_match(int v) {
     return match(v)
-           | on(             //
-               lit(0) >> 10, //
-               lit(1) >> 11, //
-               val<2> >> 12, //
-               val<3> >> 13, //
+           | on(              //
+               eq<>(0) >> 10, //
+               eq<>(1) >> 11, //
+               eq<2> >> 12,   //
+               eq<3> >> 13,   //
                _ >> -1);
   }
 
@@ -129,9 +129,9 @@ namespace {
   int comb_match(int v) {
     auto even = [](int n) { return n % 2 == 0; };
     return match(v)
-           | on(                                  //
-               (lit(1) || lit(2) || lit(3)) >> 1, //
-               (!lit(0) && _[even]) >> 2,         //
+           | on(                                     //
+               (eq<>(1) || eq<>(2) || eq<>(3)) >> 1, //
+               (!eq<>(0) && _[even]) >> 2,           //
                _ >> 3);
   }
 

@@ -14,8 +14,8 @@ std::uint64_t fib(std::uint64_t n) {
 
   return match(n)
          | on(
-             lit(0u) >> 0u,
-             lit(1u) >> 1u,
+             eq<>(0u) >> 0u,
+             eq<>(1u) >> 1u,
 
              // Handles even n > 1.
              $[_ > 1u && is_even] >>
