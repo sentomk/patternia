@@ -17,6 +17,16 @@
 #include "ptn/core/common/diagnostics.hpp"
 #include "ptn/pattern/base/fwd.h"
 
+// C++20 adds string and class-type constants to `eq<V>`. Clang 19
+// supports them but still reports __cpp_nontype_template_args as
+// 201411, so the language version decides.
+#if __cplusplus >= 202002L                                          \
+    || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
+#define PTN_DETAIL_CXX20_EQ 1
+#else
+#define PTN_DETAIL_CXX20_EQ 0
+#endif
+
 namespace ptn::detail::pat {
 
   // --- Internal Implementation Details ---
@@ -168,11 +178,6 @@ namespace ptn::detail::pat {
 
   namespace detail {
 
-    // The default argument of `eq<>`: the address of an object no
-    // user can name, so `eq<V>` with a user value never selects the
-    // run-time form.
-    inline constexpr char eq_runtime_tag = 0;
-
     template <typename>
     inline constexpr bool eq_dependent_false = false;
 
@@ -206,6 +211,85 @@ namespace ptn::detail::pat {
       }
     };
 
+#if PTN_DETAIL_CXX20_EQ
+    // The template argument of `eq<V>` in C++20: any structural
+    // constant, or a string literal, stored by value without its
+    // terminator so that `eq<"quit">` is a valid template argument.
+    template <typename T, std::size_t N = 0>
+    struct eq_constant {
+      T value;
+      constexpr eq_constant(T v) : value(v) {
+      }
+    };
+
+    template <typename C, std::size_t N>
+    struct eq_constant<C[N], N> {
+      C chars[N]{};
+      constexpr eq_constant(const C (&s)[N]) {
+        for (std::size_t i = 0; i < N; ++i)
+          chars[i] = s[i];
+      }
+      constexpr std::basic_string_view<C> view() const {
+        return {chars, N - 1};
+      }
+    };
+
+    template <typename T>
+    eq_constant(T) -> eq_constant<T>;
+    template <typename C, std::size_t N>
+    eq_constant(const C (&)[N]) -> eq_constant<C[N], N>;
+
+    template <typename T>
+    struct is_text_constant : std::false_type {};
+    template <typename C, std::size_t N>
+    struct is_text_constant<eq_constant<C[N], N>> : std::true_type {
+    };
+
+    // The default argument of `eq<>`, a type no user names.
+    struct eq_runtime_arg {};
+    inline constexpr eq_constant<eq_runtime_arg> eq_runtime_tag{
+        eq_runtime_arg{}};
+
+    // `eq<"quit">`: equal to a string constant, compared as a
+    // `basic_string_view` of the literal's character type.
+    template <eq_constant V>
+    struct static_text_pattern
+        : base::pattern_base<static_text_pattern<V>> {
+      template <typename X>
+      constexpr bool match(const X &x) const {
+        return std::equal_to<>{}(x, V.view());
+      }
+
+      template <typename X>
+      constexpr auto bind(const X &) const {
+        return std::tuple<>{};
+      }
+
+      constexpr static_text_pattern operator()() const {
+        return *this;
+      }
+
+      template <typename P>
+      constexpr auto operator()(P &&p) const;
+    };
+
+    template <eq_constant V>
+    constexpr auto make_eq() {
+      using arg_t = std::remove_cv_t<decltype(V)>;
+      if constexpr (std::is_same_v<arg_t,
+                                   eq_constant<eq_runtime_arg>>)
+        return eq_runtime{};
+      else if constexpr (is_text_constant<arg_t>::value)
+        return static_text_pattern<V>{};
+      else
+        return val<V.value>;
+    }
+#else
+    // The default argument of `eq<>`: the address of an object no
+    // user can name, so `eq<V>` with a user value never selects the
+    // run-time form.
+    inline constexpr char eq_runtime_tag = 0;
+
     template <auto V>
     constexpr auto make_eq() {
       if constexpr (std::is_same_v<decltype(V), const char *>) {
@@ -220,6 +304,7 @@ namespace ptn::detail::pat {
         return val<V>;
       }
     }
+#endif
 
   } // namespace detail
 
@@ -229,13 +314,21 @@ namespace ptn::detail::pat {
   // time, and is the same pattern as `lit(x)`; `eq<V>(p)` requires
   // both.
   //
-  // The C++17 declaration sits in its own inline namespace so that a
-  // later declaration for C++20 translation units, which also takes
-  // string and class-type constants, is a different entity.
+  // C++20 also takes string and class-type constants. The two
+  // declarations sit in different inline namespaces, so C++17 and
+  // C++20 translation units of one program declare different
+  // entities.
+#if PTN_DETAIL_CXX20_EQ
+  inline namespace cxx20 {
+    template <detail::eq_constant V = detail::eq_runtime_tag>
+    inline constexpr auto eq = detail::make_eq<V>();
+  } // namespace cxx20
+#else
   inline namespace cxx17 {
     template <auto V = &detail::eq_runtime_tag>
     inline constexpr auto eq = detail::make_eq<V>();
   } // namespace cxx17
+#endif
 
   // Deprecated, removed in v1.0: ASCII-only case folding is a domain
   // choice that a guard such as `_[f]` lets the caller make
@@ -270,5 +363,13 @@ namespace ptn::detail::pat::base {
       Subject> {
     using type = std::tuple<>;
   };
+
+#if PTN_DETAIL_CXX20_EQ
+  template <pat::detail::eq_constant V, typename Subject>
+  struct default_binding_args<pat::detail::static_text_pattern<V>,
+                              Subject> {
+    using type = std::tuple<>;
+  };
+#endif
 
 } // namespace ptn::detail::pat::base
