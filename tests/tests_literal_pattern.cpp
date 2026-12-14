@@ -7,6 +7,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -330,6 +331,58 @@ TEST(LiteralPattern, RuntimeEqChainSelectsFirstMatchingCase) {
   EXPECT_EQ(match(1) | cases, 10);
   EXPECT_EQ(match(3) | cases, 20);
   EXPECT_EQ(match(4) | cases, -1);
+}
+
+TEST(LiteralPattern, RuntimeStringChainUsesTheLiteralPlan) {
+  namespace detail        = ptn::detail::core::common::detail;
+  const std::string set   = "set";
+  auto              cases = on(eq<>("get") >> 1,
+                  eq<>(set) >> 2,
+                  eq<>("get") >> 3,
+                  eq<>("") >> 4,
+                  _ >> 0);
+  using tuple_t           = decltype(cases)::tuple_type;
+  static_assert(
+      detail::dispatch_plan<std::string_view, tuple_t>::kind
+      == detail::dispatch_plan_kind::literal_linear);
+  static_assert(detail::dispatch_plan<std::string, tuple_t>::kind
+                == detail::dispatch_plan_kind::literal_linear);
+  static_assert(detail::dispatch_plan<const char *, tuple_t>::kind
+                == detail::dispatch_plan_kind::literal_linear);
+
+  // The first of two equal strings wins, on borrowed and owned
+  // subjects alike.
+  const char *get = "get";
+  EXPECT_EQ(match(std::string_view("get")) | cases, 1);
+  EXPECT_EQ(match(get) | cases, 1);
+  EXPECT_EQ(match(std::string("set")) | cases, 2);
+  EXPECT_EQ(match(std::string_view("")) | cases, 4);
+  EXPECT_EQ(match(std::string("ge")) | cases, 0);
+}
+
+TEST(LiteralPattern, StringChainKeepsOtherPlansWhereItDoesNotApply) {
+  namespace detail = ptn::detail::core::common::detail;
+  // A handler that takes the subject needs the general evaluation.
+  auto takes = on(
+      eq<>("a") >>
+          [](std::string_view s) {
+            return static_cast<int>(s.size());
+          },
+      _ >> 0);
+  static_assert(
+      detail::dispatch_plan<std::string_view,
+                            decltype(takes)::tuple_type>::kind
+      == detail::dispatch_plan_kind::sequential);
+  // `_` alone is not a run of string literals.
+  struct Point {
+    int x;
+  };
+  auto only_wildcard = on(_ >> 1);
+  static_assert(detail::dispatch_plan<
+                    Point,
+                    decltype(only_wildcard)::tuple_type>::kind
+                == detail::dispatch_plan_kind::sequential);
+  EXPECT_EQ(match(std::string_view("a")) | takes, 1);
 }
 
 TEST(LiteralPattern, RuntimeEqChainRunsOnlyTheSelectedHandler) {

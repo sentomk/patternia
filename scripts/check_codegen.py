@@ -150,6 +150,18 @@ def is_escape(text: str) -> bool:
     return False
 
 
+def calls_allowed(text: str, allowed: list[str]) -> bool:
+    """True for a call to one of the allowed functions, e.g. memcmp."""
+    fields = text.split()
+    if not CALL_RE.match(fields[0]) or len(fields) < 2:
+        return False
+    target = fields[-1].split("@")[0]
+    # Mach-O prefixes C symbols with `_`, as function_body allows.
+    if target not in allowed and target.startswith("_"):
+        target = target[1:]
+    return target in allowed
+
+
 def stack_bytes(found: list[str]) -> int:
     """Largest stack reservation made by a single instruction."""
     largest = 0
@@ -201,6 +213,10 @@ def main() -> int:
     parser.add_argument("--max-instructions", type=int, default=None)
     parser.add_argument("--reference", default=None)
     parser.add_argument("--reference-slack", type=int, default=4)
+    # A library function the match may call, such as memcmp: a leaf
+    # call from an inlined comparison, not a sign that the match was
+    # split into calls. Repeatable; any other call still fails.
+    parser.add_argument("--allow-call", action="append", default=[])
     args = parser.parse_args()
 
     assembly = compile_to_assembly(args)
@@ -214,7 +230,11 @@ def main() -> int:
     found = instructions(body)
     reserved = stack_bytes(found)
     stores = stack_stores(found)
-    escapes = [text for text in found if is_escape(text)]
+    escapes = [
+        text
+        for text in found
+        if is_escape(text) and not calls_allowed(text, args.allow_call)
+    ]
     branches = conditional_branches(found)
     problems = []
 

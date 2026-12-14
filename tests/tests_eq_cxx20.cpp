@@ -121,6 +121,31 @@ TEST(EqCxx20, OwnedStringMovesOnlyAfterTheConstantMatches) {
   EXPECT_EQ(take("drop"), "other");
 }
 
+TEST(EqCxx20, StringConstantsUseTheLiteralPlan) {
+  namespace detail = ptn::detail::core::common::detail;
+  auto cases       = on(ptn::eq<"get"> >> 1,
+                  ptn::eq<"set"> >> 2,
+                  ptn::eq<>("del") >> 3,
+                  ptn::eq<"get"> >> 4,
+                  _ >> 0);
+  using tuple_t    = decltype(cases)::tuple_type;
+  static_assert(
+      detail::dispatch_plan<std::string_view, tuple_t>::kind
+      == detail::dispatch_plan_kind::literal_linear);
+  static_assert(detail::dispatch_plan<std::string, tuple_t>::kind
+                == detail::dispatch_plan_kind::literal_linear);
+  EXPECT_EQ(ptn::match(std::string_view("get")) | cases, 1);
+  EXPECT_EQ(ptn::match(std::string("del")) | cases, 3);
+  EXPECT_EQ(ptn::match(std::string_view("ge")) | cases, 0);
+
+  auto wide = on(ptn::eq<L"a"> >> 1, ptn::eq<L"bc"> >> 2, _ >> 0);
+  static_assert(
+      detail::dispatch_plan<std::wstring,
+                            decltype(wide)::tuple_type>::kind
+      == detail::dispatch_plan_kind::literal_linear);
+  EXPECT_EQ(ptn::match(std::wstring(L"bc")) | wide, 2);
+}
+
 TEST(EqCxx20, ClassTypeConstants) {
   auto name = [](Rgb c) {
     return ptn::match(c)

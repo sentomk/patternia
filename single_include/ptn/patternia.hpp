@@ -3578,6 +3578,8 @@ namespace ptn::detail::core::common::detail {
 #include <functional>
 #include <initializer_list>
 #include <limits>
+#include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -3755,13 +3757,20 @@ namespace ptn::detail::core::common {
         || is_wildcard_pattern_v<Pattern>;
 
     // Matches runtime literal_pattern with default equality
-    // comparator.
-    template <typename Pattern>
+    // comparator, and the string constant of eq<"..."> (C++20),
+    // which marks itself with is_text_constant_pattern.
+    template <typename Pattern, typename = void>
     struct is_simple_literal_pattern : std::false_type {};
 
     template <typename V>
     struct is_simple_literal_pattern<
         pat::detail::literal_pattern<V, std::equal_to<>>>
+        : std::true_type {};
+
+    template <typename Pattern>
+    struct is_simple_literal_pattern<
+        Pattern,
+        std::enable_if_t<Pattern::is_text_constant_pattern>>
         : std::true_type {};
 
     template <typename Pattern>
@@ -3781,6 +3790,29 @@ namespace ptn::detail::core::common {
     constexpr bool
         is_static_literal_pattern_v = is_static_literal_pattern<
             std::decay_t<Pattern>>::value;
+
+    // A literal whose stored value is a string, so the cases compare
+    // strings: eq<"quit">, eq<>("quit") or eq<>(std::string(...)).
+    template <typename T>
+    struct is_text_store : std::false_type {};
+    template <typename C, typename Traits>
+    struct is_text_store<std::basic_string_view<C, Traits>>
+        : std::true_type {};
+    template <typename C, typename Traits, typename Alloc>
+    struct is_text_store<std::basic_string<C, Traits, Alloc>>
+        : std::true_type {};
+
+    template <typename Pattern, bool = false>
+    struct is_text_literal_pattern : std::false_type {};
+    template <typename Pattern>
+    struct is_text_literal_pattern<Pattern, true>
+        : is_text_store<typename std::decay_t<Pattern>::store_t> {};
+
+    template <typename Pattern>
+    constexpr bool
+        is_text_literal_pattern_v = is_text_literal_pattern<
+            Pattern,
+            is_simple_literal_pattern_v<Pattern>>::value;
 
     template <typename Pattern>
     constexpr bool is_simple_literal_dispatch_pattern_v =
@@ -4862,9 +4894,20 @@ namespace ptn::detail::core::common {
       // dispatch. This is the older linear literal lowering. It
       // stays available when dense static-literal dispatch is not
       // legal or not profitable.
+      // Integral and enumeration subjects, and string subjects whose
+      // cases all compare strings: a run of eq<"..."> cases selects
+      // its case through the same inlined chain instead of nesting
+      // one evaluation per case.
       static constexpr bool can_use_simple_literal_dispatch =
-          (std::is_integral_v<subject_t>
-           || std::is_enum_v<subject_t>)
+          (std::is_integral_v<subject_t> || std::is_enum_v<subject_t>
+           || (((is_text_literal_pattern_v<
+                     traits::case_pattern_t<Cases>>
+                 || is_wildcard_pattern_v<
+                     traits::case_pattern_t<Cases>>)
+                && ...)
+               && (is_text_literal_pattern_v<
+                       traits::case_pattern_t<Cases>>
+                   || ...)))
           && (case_analysis<Cases, Subject>::
                   supports_simple_literal_dispatch
               && ...);
@@ -6835,6 +6878,7 @@ namespace ptn::detail::core::common {
 // self-contained.
 
 #include <functional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -6863,6 +6907,17 @@ namespace ptn::detail::pat {
             || std::is_same_v<std::decay_t<V>, const char *>,
         std::string_view,
         std::decay_t<V>>;
+
+    template <typename T>
+    struct is_text_store : std::false_type {};
+    template <typename C, typename Traits>
+    struct is_text_store<std::basic_string_view<C, Traits>>
+        : std::true_type {};
+    template <typename C, typename Traits, typename Alloc>
+    struct is_text_store<std::basic_string<C, Traits, Alloc>>
+        : std::true_type {};
+    template <typename T>
+    inline constexpr bool is_text_store_v = is_text_store<T>::value;
 
     template <auto V>
     struct static_literal_value_traits {
@@ -6927,7 +6982,29 @@ namespace ptn::detail::pat {
       template <typename X>
       constexpr bool match(X const &x) const
           noexcept(noexcept(cmp(x, v))) {
-        return cmp(x, v);
+        // A string is compared by length, then by characters, rather
+        // than through operator== on two views, which compilers can
+        // keep out of line in a long run of cases.
+        if constexpr (std::is_same_v<Cmp, std::equal_to<>>
+                      && is_text_store_v<store_t>) {
+          using view_t = std::basic_string_view<
+              typename store_t::value_type,
+              typename store_t::traits_type>;
+          if constexpr (std::is_convertible_v<const X &, view_t>) {
+            const view_t s(x);
+            const view_t lit(v);
+            return s.size() == lit.size()
+                   && view_t::traits_type::compare(
+                          s.data(), lit.data(), lit.size())
+                          == 0;
+          }
+          else {
+            return cmp(x, v);
+          }
+        }
+        else {
+          return cmp(x, v);
+        }
       }
 
       template <typename X>
@@ -7078,9 +7155,27 @@ namespace ptn::detail::pat {
     template <eq_constant V>
     struct static_text_pattern
         : base::pattern_base<static_text_pattern<V>> {
+      using store_t = std::remove_cv_t<decltype(V.view())>;
+      // Lets the dispatch planner treat it like a runtime literal.
+      static constexpr bool is_text_constant_pattern = true;
+
+      // The length is a constant: compare it first, then the
+      // characters over that fixed length. Compilers lower a short
+      // literal to a few integer compares this way, where a call to
+      // operator== on two string views can stay out of line.
       template <typename X>
       constexpr bool match(const X &x) const {
-        return std::equal_to<>{}(x, V.view());
+        if constexpr (std::is_convertible_v<const X &, store_t>) {
+          constexpr std::size_t n = V.view().size();
+          const store_t         s(x);
+          return s.size() == n
+                 && store_t::traits_type::compare(
+                        s.data(), V.view().data(), n)
+                        == 0;
+        }
+        else {
+          return std::equal_to<>{}(x, V.view());
+        }
       }
 
       template <typename X>
