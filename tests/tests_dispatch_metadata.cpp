@@ -141,10 +141,10 @@ TEST(DispatchMetadata, DirectTableKeepsFirstDuplicateAlternative) {
 
 TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
   // Unordered keys, negatives, a duplicate and the default slot.
-  using mixed      = decltype(on(val<5> >> 1,
-                            val<-3> >> 2,
-                            val<2> >> 3,
-                            val<-3> >> 4,
+  using mixed      = decltype(on(eq<5> >> 1,
+                            eq<-3> >> 2,
+                            eq<2> >> 3,
+                            eq<-3> >> 4,
                             _ >> 0))::tuple_type;
   using mixed_meta = dispatch::
       static_literal_dispatch_metadata<int, mixed>;
@@ -155,8 +155,8 @@ TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
   static_assert(mixed_meta::range_size == 9);
 
   // The ends of an unsigned key.
-  using top      = decltype(on(val<std::uint8_t(255)> >> 1,
-                          val<std::uint8_t(0)> >> 2,
+  using top      = decltype(on(eq<std::uint8_t(255)> >> 1,
+                          eq<std::uint8_t(0)> >> 2,
                           _ >> 0))::tuple_type;
   using top_meta = dispatch::
       static_literal_dispatch_metadata<std::uint8_t, top>;
@@ -166,21 +166,21 @@ TEST(DispatchMetadata, StaticLiteralSummaryCountsKeysAndRange) {
 
   // A bool key, and a runtime literal that is not a static key.
   using flags      = decltype(on(
-      val<true> >> 1, val<false> >> 2, _ >> 0))::tuple_type;
+      eq<true> >> 1, eq<false> >> 2, _ >> 0))::tuple_type;
   using flags_meta = dispatch::
       static_literal_dispatch_metadata<bool, flags>;
   static_assert(!flags_meta::min_value && flags_meta::max_value);
   static_assert(flags_meta::range_size == 2);
 
   using runtime      = decltype(on(
-      lit(7) >> 1, val<3> >> 2, _ >> 0))::tuple_type;
+      eq<>(7) >> 1, eq<3> >> 2, _ >> 0))::tuple_type;
   using runtime_meta = dispatch::
       static_literal_dispatch_metadata<int, runtime>;
   static_assert(runtime_meta::literal_case_count == 1);
   static_assert(runtime_meta::min_value == 3
                 && runtime_meta::max_value == 3);
 
-  using none      = decltype(on(lit(7) >> 1, _ >> 0))::tuple_type;
+  using none      = decltype(on(eq<>(7) >> 1, _ >> 0))::tuple_type;
   using none_meta = dispatch::static_literal_dispatch_metadata<int,
                                                                none>;
   static_assert(none_meta::literal_case_count == 0);
@@ -219,11 +219,11 @@ namespace {
 } // namespace
 
 TEST(DispatchMetadata, StaticLiteralSummaryAtRunTime) {
-  using mixed        = decltype(on(val<5> >> 1,
-                            val<-3> >> 2,
-                            lit(9) >> 3,
-                            val<2> >> 4,
-                            val<-3> >> 5,
+  using mixed        = decltype(on(eq<5> >> 1,
+                            eq<-3> >> 2,
+                            eq<>(9) >> 3,
+                            eq<2> >> 4,
+                            eq<-3> >> 5,
                             _ >> 0))::tuple_type;
   const auto summary = summarize_at_run_time<int, mixed>(
       std::make_index_sequence<6>{});
@@ -234,13 +234,13 @@ TEST(DispatchMetadata, StaticLiteralSummaryAtRunTime) {
 
   // Ascending, so each key raises the maximum.
   using rising  = decltype(on(
-      val<1> >> 1, val<4> >> 2, _ >> 0))::tuple_type;
+      eq<1> >> 1, eq<4> >> 2, _ >> 0))::tuple_type;
   const auto up = summarize_at_run_time<int, rising>(
       std::make_index_sequence<3>{});
   EXPECT_EQ(up.min, 1);
   EXPECT_EQ(up.max, 4);
 
-  using none       = decltype(on(lit(7) >> 1, _ >> 0))::tuple_type;
+  using none       = decltype(on(eq<>(7) >> 1, _ >> 0))::tuple_type;
   const auto empty = summarize_at_run_time<int, none>(
       std::make_index_sequence<2>{});
   EXPECT_EQ(empty.count, 0u);

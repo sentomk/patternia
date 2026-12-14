@@ -129,7 +129,7 @@ TEST(HasSubpatterns, BindingsReferToTheSubjectMembers) {
 TEST(HasSubpatterns, SubpatternsAcceptCombinatorsAndPredicates) {
   auto classify = [](const Point &p) {
     return match(p)
-           | on(pt(any(1, 2), !lit(0)) >> 1,
+           | on(pt(any(1, 2), !eq<>(0)) >> 1,
                 pt(_[([](int v) { return v < 0; })], _) >> 2,
                 _ >> 0);
   };

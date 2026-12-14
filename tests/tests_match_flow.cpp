@@ -96,7 +96,7 @@ TEST(MatchFlow, FallbackCaseCanBindSubject) {
   int x      = 7;
   int result = ptn::match(x)
                | ptn::on(
-                   ptn::lit(1) >> 10,
+                   ptn::eq<>(1) >> 10,
                    ptn::$ >> [](int v) { return v * 2; },
                    ptn::_ >> -1);
 
@@ -109,7 +109,7 @@ TEST(MatchFlow, WildcardCaseRunsFallbackHandler) {
 
   ptn::match(x)
       | ptn::on(
-          ptn::lit(1) >> [&] { hit = 1; },
+          ptn::eq<>(1) >> [&] { hit = 1; },
           ptn::_ >> [&] { hit = 2; });
 
   EXPECT_EQ(hit, 2);
@@ -266,8 +266,8 @@ TEST(MatchFlow, PipeOnUsesWildcardFallback) {
   int x = 3;
 
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(1) >> 10,
-                         ptn::lit(2) >> 20,
+               | ptn::on(ptn::eq<>(1) >> 10,
+                         ptn::eq<>(2) >> 20,
                          ptn::_ >> -1);
 
   EXPECT_EQ(result, -1);
@@ -277,7 +277,7 @@ TEST(MatchFlow, PipeOnWildcardFallbackReturnsValue) {
   int x = 2;
 
   int result = ptn::match(x)
-               | ptn::on(ptn::lit(1) >> 10, ptn::_ >> 99);
+               | ptn::on(ptn::eq<>(1) >> 10, ptn::_ >> 99);
 
   EXPECT_EQ(result, 99);
 }

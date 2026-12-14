@@ -1,34 +1,34 @@
 // Codegen probe: fifteen sparse runtime literals plus a wildcard.
 //
-// `lit(...)` values are not known to the planner, so the match picks
-// the first case whose value equals the subject. Once inlined, every
-// test compares the subject with a constant and every case returns a
-// constant, which compilers lower like the `switch` below: a lookup
-// table, a jump table or a few comparisons. Before the case pack was
-// stored in an always-inlined case_pack, GCC lowered this match to a
-// chain of comparisons in some translation units.
-// See scripts/check_codegen.py.
+// `eq<>(...)` values are not known to the planner, so the match
+// picks the first case whose value equals the subject. Once inlined,
+// every test compares the subject with a constant and every case
+// returns a constant, which compilers lower like the `switch` below:
+// a lookup table, a jump table or a few comparisons. Before the case
+// pack was stored in an always-inlined case_pack, GCC lowered this
+// match to a chain of comparisons in some translation units. See
+// scripts/check_codegen.py.
 
 #include <ptn/patternia.hpp>
 
 extern "C" int ptn_codegen_probe(int x) {
   using namespace ptn;
   return match(x)
-         | on(lit(0) >> 1,
-              lit(7) >> 2,
-              lit(14) >> 3,
-              lit(21) >> 4,
-              lit(28) >> 5,
-              lit(35) >> 6,
-              lit(42) >> 7,
-              lit(49) >> 8,
-              lit(56) >> 9,
-              lit(63) >> 10,
-              lit(70) >> 11,
-              lit(77) >> 12,
-              lit(84) >> 13,
-              lit(91) >> 14,
-              lit(98) >> 15,
+         | on(eq<>(0) >> 1,
+              eq<>(7) >> 2,
+              eq<>(14) >> 3,
+              eq<>(21) >> 4,
+              eq<>(28) >> 5,
+              eq<>(35) >> 6,
+              eq<>(42) >> 7,
+              eq<>(49) >> 8,
+              eq<>(56) >> 9,
+              eq<>(63) >> 10,
+              eq<>(70) >> 11,
+              eq<>(77) >> 12,
+              eq<>(84) >> 13,
+              eq<>(91) >> 14,
+              eq<>(98) >> 15,
               _ >> 0);
 }
 

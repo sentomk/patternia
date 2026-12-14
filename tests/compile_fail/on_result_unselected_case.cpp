@@ -10,5 +10,5 @@ int main() {
   // The string case is never selected for this subject, but every
   // handler result must convert to R.
   return match(value)
-         | on<int>(lit(1) >> 1, _ >> std::string("other"));
+         | on<int>(eq<>(1) >> 1, _ >> std::string("other"));
 }

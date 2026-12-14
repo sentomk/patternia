@@ -6,5 +6,5 @@ int main() {
   using namespace ptn;
   int value = 1;
   // A void handler has no result to convert to a non-void R.
-  return match(value) | on<int>(lit(1) >> 1, _ >> [] {});
+  return match(value) | on<int>(eq<>(1) >> 1, _ >> [] {});
 }

@@ -3,5 +3,5 @@
 #include <ptn/patternia.hpp>
 int main() {
   using namespace ptn;
-  match(1) | on(lit(1) >> [] {}, _ >> 0);
+  match(1) | on(eq<>(1) >> [] {}, _ >> 0);
 }

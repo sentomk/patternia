@@ -6,5 +6,5 @@
 int main() {
   using namespace ptn;
   match(1)
-      | on(lit(1) >> std::make_unique<int>(1), _ >> std::string{});
+      | on(eq<>(1) >> std::make_unique<int>(1), _ >> std::string{});
 }

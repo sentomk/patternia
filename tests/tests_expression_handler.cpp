@@ -186,7 +186,7 @@ TEST(ExpressionHandler, TypeSubpatternResolvesMembers) {
 
 TEST(ExpressionHandler, OnlySelectedCaseEvaluatesHandler) {
   int n = 0;
-  EXPECT_EQ(match(n) | on(lit(0) >> 42, $ >> 10 / _), 42);
+  EXPECT_EQ(match(n) | on(eq<>(0) >> 42, $ >> 10 / _), 42);
   EXPECT_EQ(match(n) | on($[_ != 0] >> 10 / _, $ >> _ + 1), 1);
 }
 
@@ -200,7 +200,7 @@ TEST(ExpressionHandler, FullyQualifiedAndStaticCases) {
 
 TEST(ExpressionHandler, PreservesCommonReturnType) {
   int  n      = 3;
-  auto cases  = on(lit(0) >> 0.5, $ >> _ * 2);
+  auto cases  = on(eq<>(0) >> 0.5, $ >> _ * 2);
   auto result = match(n) | cases;
   static_assert(std::is_same_v<decltype(result), double>);
   EXPECT_DOUBLE_EQ(result, 6.0);

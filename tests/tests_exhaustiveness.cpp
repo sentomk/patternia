@@ -61,7 +61,7 @@ namespace {
   }
 
   int truth(bool b) {
-    return match(b) | on(val<true> >> 1, val<false> >> 0);
+    return match(b) | on(eq<true> >> 1, eq<false> >> 0);
   }
 } // namespace
 
@@ -127,8 +127,7 @@ TEST(Exhaustiveness, Bool) {
   EXPECT_EQ(truth(false), 0);
   bool flag = true;
   EXPECT_STREQ(
-      match(flag) | on(val<false> >> "off", val<true> >> "on"),
-      "on");
+      match(flag) | on(eq<false> >> "off", eq<true> >> "on"), "on");
 }
 
 TEST(Exhaustiveness, TotalLastCaseCompletesAnySubject) {
@@ -220,10 +219,10 @@ TEST(Exhaustiveness,
   // A list with a fallback is not analysed, so a literal the
   // analysis cannot read as bool keeps compiling.
   auto wrapped = [](bool b) {
-    return match(b) | on(any(val<BoolTag{1}>) >> 1, _ >> 0);
+    return match(b) | on(any(eq<BoolTag{1}>) >> 1, _ >> 0);
   };
   auto plain = [](bool b) {
-    return match(b) | on(val<BoolTag{1}> >> 1, _ >> 0);
+    return match(b) | on(eq<BoolTag{1}> >> 1, _ >> 0);
   };
   EXPECT_EQ(wrapped(true), 1);
   EXPECT_EQ(wrapped(false), 0);
@@ -233,8 +232,7 @@ TEST(Exhaustiveness,
 TEST(Exhaustiveness, NonBoolLiteralDoesNotCoverABoolValue) {
   auto r = [](bool b) {
     return match(b)
-           | on(any(val<BoolTag{1}>, val<true>) >> 1,
-                val<false> >> 0);
+           | on(any(eq<BoolTag{1}>, eq<true>) >> 1, eq<false> >> 0);
   };
   EXPECT_EQ(r(true), 1);
   EXPECT_EQ(r(false), 0);

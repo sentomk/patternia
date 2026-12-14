@@ -24,7 +24,7 @@ TEST(Unqualified, ImportsTheCaseSyntax) {
   auto sign = [](int n) {
     return ptn::match(n)
            | on(
-               ptn::val<0> >> 0,
+               ptn::eq<0> >> 0,
                $[_ > 0] >> [](int v) { return v; },
                _ >> -1);
   };
@@ -50,11 +50,11 @@ TEST(Unqualified, LeavesCommonNamesFree) {
   using namespace ptn::unqualified;
   // Pattern names are not imported, so locals may use them.
   int match = 2;
-  int val   = 1;
+  int eq    = 1;
   int is    = 0;
   int tup   = 3;
   int r     = ptn::match(match)
-          | on(ptn::val<1> >> val, ptn::val<2> >> tup, _ >> is);
+          | on(ptn::eq<1> >> eq, ptn::eq<2> >> tup, _ >> is);
   EXPECT_EQ(r, 3);
 }
 

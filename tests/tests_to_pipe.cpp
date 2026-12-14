@@ -134,7 +134,7 @@ TEST(ToPipe, PipePassesHandlerResult) {
 TEST(ToPipe, PipeAfterValueHandler) {
   int         zero = 0;
   std::string text = match(zero)
-                     | on(lit(0) >> "zero" | to<std::string>,
+                     | on(eq<>(0) >> "zero" | to<std::string>,
                           _ >> "other" | to<std::string>);
   EXPECT_EQ(text, "zero");
 }
@@ -159,7 +159,7 @@ TEST(ToPipe, OnlySelectedCaseRuns) {
   int  handler_calls = 0;
   int  pipe_calls    = 0;
   auto cases         = on(
-      lit(1) >>
+      eq<>(1) >>
               [&] {
                 ++handler_calls;
                 return 1;
@@ -228,7 +228,7 @@ TEST(ToPipe, OwnedAlternativeMovesIntoPipe) {
 TEST(ToPipe, WithExplicitResultType) {
   int   one   = 1;
   int   two   = 2;
-  auto  cases = on<Event>(lit(1) >> 9 | to<Started>,
+  auto  cases = on<Event>(eq<>(1) >> 9 | to<Started>,
                          _ >> to<Stopped>);
   Event first = match(one) | cases;
   ASSERT_TRUE(std::holds_alternative<Started>(first));
@@ -254,7 +254,7 @@ TEST(ToPipe, StatefulPipeKeepsState) {
 // literal plan.
 TEST(ToPipe, StatelessPipeKeepsConstCacheAndPlan) {
   using cases_t = decltype(on(
-      val<1> >> 1 | to<long>, val<2> >> 2 | to<long>, _ >> 0L));
+      eq<1> >> 1 | to<long>, eq<2> >> 2 | to<long>, _ >> 0L));
   static_assert(engine::caches_cases_as_const<cases_t>::value);
   static_assert(
       dispatch::dispatch_plan<int, cases_t::tuple_type>::kind
@@ -262,8 +262,8 @@ TEST(ToPipe, StatelessPipeKeepsConstCacheAndPlan) {
 
   auto run = [](int x) {
     return match(x) | static_on([] {
-             return on(val<1> >> 1 | to<long>,
-                       val<2> >> 2 | to<long>,
+             return on(eq<1> >> 1 | to<long>,
+                       eq<2> >> 2 | to<long>,
                        _ >> 0L);
            });
   };
@@ -274,7 +274,7 @@ TEST(ToPipe, StatelessPipeKeepsConstCacheAndPlan) {
 TEST(ToPipe, ConstantEvaluation) {
   constexpr long result = [] {
     int value = 2;
-    return match(value) | on(lit(2) >> 6 | to<long>, _ >> 0L);
+    return match(value) | on(eq<>(2) >> 6 | to<long>, _ >> 0L);
   }();
   static_assert(result == 6L);
   EXPECT_EQ(result, 6L);
