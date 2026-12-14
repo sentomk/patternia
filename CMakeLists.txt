@@ -13,7 +13,15 @@ project(patternia
 )
 
 # ========== Global language standard ==========
-set(CMAKE_CXX_STANDARD 17)
+# C++17 unless the caller asks for a newer one, as the CI matrix does
+# with -DCMAKE_CXX_STANDARD=20. A plain set() would hide that cache
+# value and build every configuration as C++17.
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+elseif(CMAKE_CXX_STANDARD LESS 17)
+  message(FATAL_ERROR "Patternia requires C++17 or later "
+                      "(CMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}).")
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
