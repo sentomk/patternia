@@ -9,11 +9,11 @@ namespace {
   int ct_combo_lit(int x) {
     using namespace ptn;
     return match(x)
-           | on(ptn::lit(0) >> 0,
-                ptn::lit(1) >> 1,
-                ptn::lit(2) >> 2,
-                ptn::lit(3) >> 3,
-                ptn::lit(4) >> 4,
+           | on(ptn::eq<>(0) >> 0,
+                ptn::eq<>(1) >> 1,
+                ptn::eq<>(2) >> 2,
+                ptn::eq<>(3) >> 3,
+                ptn::eq<>(4) >> 4,
                 _ >> 0);
   }
 

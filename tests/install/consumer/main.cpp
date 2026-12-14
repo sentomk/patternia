@@ -11,7 +11,7 @@ int main() {
 
   int x     = 3;
   int dense = match(x)
-              | on(val<1> >> 1, val<2> >> 2, val<3> >> 3, _ >> 0);
+              | on(eq<1> >> 1, eq<2> >> 2, eq<3> >> 3, _ >> 0);
 
   std::variant<int, std::string> v   = std::string("ok");
   int                            alt = match(v)
