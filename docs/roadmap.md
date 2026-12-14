@@ -32,7 +32,7 @@ Feedback on any item is welcome in
 
 | Version | Main additions |
 |---|---|
-| v1.0 | Stable API: explicit result types, `to<T>` / `| f` / `ptn::bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, complete enum domains, and removal of deprecated API |
+| v1.0 | Stable API: explicit result types, `ptn::to<T>` / `| f` / `ptn::bnd`, narrowed-value handlers, nested and multi-subject patterns, exhaustiveness, checked intervals, complete enum domains, and removal of deprecated API |
 | v1.1 | Broader performance work, reflection, and positional constructor patterns |
 
 Move-aware binding comes before the handler sugar; finite-domain
@@ -72,9 +72,9 @@ result must be convertible to `R`; deduced `on(...)` remains available.
 enum class Action { Start, Stop };
 using Result = std::variant<Started, Stopped>;
 
-match(action) | on<Result>(
-  val<Action::Start> >> Started{},
-  _                 >> Stopped{}
+ptn::match(action) | on<Result>(
+  ptn::eq<Action::Start> >> Started{},
+  _                      >> Stopped{}
 );
 ```
 
@@ -84,10 +84,10 @@ must be diagnosed even if that branch is not selected at run time.
 
 ### Construction and pipe sugar
 
-**Implemented.** See [`to<T>`](api.md#to) and
+**Implemented.** See [`ptn::to<T>`](api.md#to) and
 [`case | f`](api.md#case-pipe).
 
-`to<T>` is a callable that constructs `T` from the case's bindings,
+`ptn::to<T>` is a callable that constructs `T` from the case's bindings,
 and `p >> h | f` passes the handler's result to `f`. Both are syntax
 sugar for a one-line lambda: they run only when the case is selected
 and add no rules of their own.
@@ -95,9 +95,9 @@ and add no rules of their own.
 ```cpp
 struct Point { int x; int y; };
 
-match(p) | on($(pt) >> to<Point>, _ >> to<Point>);
-match(n) | on($ >> (_ * 2 + 1) | to<Celsius>);
-match(text) | on($ >> _ | parse);
+ptn::match(p) | on($(pt) >> ptn::to<Point>, _ >> ptn::to<Point>);
+ptn::match(n) | on($ >> (_ * 2 + 1) | ptn::to<Celsius>);
+ptn::match(text) | on($ >> _ | parse);
 ```
 
 This replaces the earlier `make<T>(expressions...)` and
@@ -122,8 +122,8 @@ When a pattern binds nothing, a handler can accept the narrowed value
 directly without wrapping the pattern in `$(...)`:
 
 ```cpp
-is<Circle> >> [](const Circle &c) { return c.r; }
-is<Circle> >> [](const auto &c) { return c.r; }
+ptn::is<Circle> >> [](const Circle &c) { return c.r; }
+ptn::is<Circle> >> [](const auto &c) { return c.r; }
 ```
 
 Resolution for a pattern with no explicit bindings:
@@ -132,12 +132,12 @@ Resolution for a pattern with no explicit bindings:
   Constant handlers and variadic handlers such as `[](auto &&...xs)`
   stay unchanged.
 - Otherwise, a handler callable with the narrowed value receives it:
-  the alternative for `is<T>` / `alt<I>` (including when given a
+  the alternative for `ptn::is<T>` / `ptn::alt<I>` (including when given a
   subpattern), the pointee for `ptn::some`, and the subject for any other
   pattern. Generic lambdas follow the same rule.
 - Otherwise, the existing handler-signature diagnostic is reported.
 
-A combinator such as `any(is<A>, is<B>)` passes the subject itself, not
+A combinator such as `ptn::any(ptn::is<A>, ptn::is<B>)` passes the subject itself, not
 `A` or `B`, because C++ has no `A | B` type to narrow to. `$` / `ptn::bnd`
 now has one job: selecting parts of a value to bind.
 
@@ -147,23 +147,23 @@ now has one job: selecting parts of a value to bind.
 
 `_[cond]` matches a value that satisfies `cond` and binds nothing, as
 `$[cond]` does with a binding. It tests a member or element without
-changing what the handler receives: `pt(_[is_prime], 0)`. `pred(f)`
+changing what the handler receives: `pt(_[is_prime], 0)`. `ptn::pred(f)`
 says the same as `_[f]` and is deprecated (#163).
 
 ### Subpatterns on members
 
 **Implemented (experimental).** See
-[`has<...>(p...)`](api.md#has-subpatterns).
+[`ptn::has<...>(p...)`](api.md#has-subpatterns).
 
-`has<...>` takes one subpattern per listed member, including single
+`ptn::has<...>` takes one subpattern per listed member, including single
 members, so no separate projection pattern is needed:
 
 ```cpp
-match(p) | on(
-  has<&Point::x, &Point::y>(0, 0) >> "origin",
-  has<&Point::x, &Point::y>(_, 0) >> "on x axis",
-  has<&Point::y>(0)               >> "on x axis",   // same as above
-  _                               >> "elsewhere"
+ptn::match(p) | on(
+  ptn::has<&Point::x, &Point::y>(0, 0) >> "origin",
+  ptn::has<&Point::x, &Point::y>(_, 0) >> "on x axis",
+  ptn::has<&Point::y>(0)               >> "on x axis",   // same as above
+  _                                    >> "elsewhere"
 );
 ```
 
@@ -175,7 +175,7 @@ version before their syntax is frozen.
 ### Subpattern bindings and inline guards
 
 **Implemented (experimental)** for member subpatterns. See
-[`has<...>(p...)`](api.md#has-subpatterns).
+[`ptn::has<...>(p...)`](api.md#has-subpatterns).
 
 `$` (or `ptn::bnd`) can appear at any subpattern position. Each `$` binds
 the value at its position, and handlers receive bindings from left to
@@ -186,24 +186,24 @@ A condition on a single field attaches directly at that slot as
 lambda:
 
 ```cpp
-constexpr auto pt    = has<&Point::x, &Point::y>;
-constexpr auto order = has<&Order::sku, &Order::qty, &Order::unit>;
+constexpr auto pt    = ptn::has<&Point::x, &Point::y>;
+constexpr auto order = ptn::has<&Order::sku, &Order::qty, &Order::unit>;
 
-match(p) | on(
+ptn::match(p) | on(
   pt(0, 0)                                        >> "origin",
   pt($[_ > 0], 0)                                 >> "positive x axis",
   pt($, $)[([](int x, int y) { return x == y; })] >> "diagonal",
   _                                               >> "elsewhere"
 );
 
-match(e) | on(
-  is<Order>(order(_, 0, _))          >> 0,
-  is<Order>(order($, $[_ > 100], $)) >> [](const std::string &s, int q, int u) {
-                                          log_bulk(s);
-                                          return q * u * 9 / 10;
-                                        },
-  is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
-  is<Refund>                         >> 0
+ptn::match(e) | on(
+  ptn::is<Order>(order(_, 0, _))          >> 0,
+  ptn::is<Order>(order($, $[_ > 100], $)) >> [](const std::string &s, int q, int u) {
+                                               log_bulk(s);
+                                               return q * u * 9 / 10;
+                                             },
+  ptn::is<Order>(order(_, $, $))          >> [](int q, int u) { return q * u; },
+  ptn::is<Refund>                         >> 0
 );
 ```
 
@@ -212,19 +212,19 @@ handlers, such as `ptn::some(ptn::is<Circle>(ptn::has<&Circle::r>(ptn::bnd)))[pt
 
 ### Tuple patterns and multiple subjects
 
-**Implemented (experimental)** for `tup(...)`. See
+**Implemented (experimental)** for `ptn::tup(...)`. See
 [`ptn::tup`](api.md#tup). Multiple subjects follow.
 
-`tup(...)` matches a tuple-like subject element by element, and
-`match(a, b, ...)` matches several subjects together:
+`ptn::tup(...)` matches a tuple-like subject element by element, and
+`ptn::match(a, b, ...)` matches several subjects together:
 
 ```cpp
 for (int i = 1; i <= 100; ++i) {
-  match(i % 3, i % 5) | on(
-    tup(0, 0) >> [] { std::puts("fizzbuzz"); },
-    tup(0, _) >> [] { std::puts("fizz"); },
-    tup(_, 0) >> [] { std::puts("buzz"); },
-    _         >> [i] { std::printf("%d\n", i); }
+  ptn::match(i % 3, i % 5) | on(
+    ptn::tup(0, 0) >> [] { std::puts("fizzbuzz"); },
+    ptn::tup(0, _) >> [] { std::puts("fizz"); },
+    ptn::tup(_, 0) >> [] { std::puts("buzz"); },
+    _              >> [i] { std::printf("%d\n", i); }
   );
 }
 ```
@@ -261,8 +261,8 @@ follow.
 
 The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
-domains that cannot be inferred from the subject type: `within<L, H>`
-for an integer interval and `domain<E>` for a complete enum value set.
+domains that cannot be inferred from the subject type: `ptn::within<L, H>`
+for an integer interval and `ptn::domain<E>` for a complete enum value set.
 
 A match no longer needs a trailing `_` when its cases cover every
 possible value of the subject:
@@ -271,10 +271,10 @@ possible value of the subject:
 using Shape = std::variant<Circle, Square, Triangle>;
 
 double area(const Shape &s) {
-  return match(s) | on(
-    is<Circle>   >> [](const Circle &c) { return c.area(); },
-    is<Square>   >> [](const Square &q) { return q.area(); },
-    is<Triangle> >> [](const Triangle &t) { return t.area(); }
+  return ptn::match(s) | on(
+    ptn::is<Circle>   >> [](const Circle &c) { return c.area(); },
+    ptn::is<Square>   >> [](const Square &q) { return q.area(); },
+    ptn::is<Triangle> >> [](const Triangle &t) { return t.area(); }
   );   // no `_` needed
 }
 ```
@@ -294,9 +294,9 @@ code keeps compiling.
 | Subject | Covered when the cases include |
 |---|---|
 | `std::variant<Ts...>` | every alternative, by type or by index |
-| `bool` | `val<true>` and `val<false>` |
-| Enumeration with complete compile-time metadata | `val<E::x>` for every distinct enumerator value |
-| Integer constrained by `within<L, H>` | static literals/ranges covering every value in `[L, H)` |
+| `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
+| Enumeration with complete compile-time metadata | `ptn::eq<E::x>` for every distinct enumerator value |
+| Integer constrained by `ptn::within<L, H>` | static literals/ranges covering every value in `[L, H)` |
 | `std::optional` / pointer | `ptn::some` (with a total subpattern) and `ptn::none` |
 | Tuple / multi-subject / nested patterns | pattern-matrix coverage across all positions |
 | Any subject | a case that matches every value, such as `_` or `$` |
@@ -308,11 +308,11 @@ one byte, such as `std::uint8_t`. Nothing else has to be written:
 enum class Coin : std::uint8_t { Penny, Nickel, Dime, Quarter };
 
 int value_in_cents(Coin c) {
-  return match(c) | on(
-    val<Coin::Penny>   >> 1,
-    val<Coin::Nickel>  >> 5,
-    val<Coin::Dime>    >> 10,
-    val<Coin::Quarter> >> 25
+  return ptn::match(c) | on(
+    ptn::eq<Coin::Penny>   >> 1,
+    ptn::eq<Coin::Nickel>  >> 5,
+    ptn::eq<Coin::Dime>    >> 10,
+    ptn::eq<Coin::Quarter> >> 25
   );   // complete, no `_` needed
 }
 ```
@@ -352,43 +352,43 @@ With C++26 reflection, complete metadata no longer needs registration;
 see [v1.1](#v11-performance-and-c26-reflection).
 
 Without reliable metadata, an ordinary enum match still needs a
-fallback, and requesting `domain<E>` is a compile-time error naming
+fallback, and requesting `ptn::domain<E>` is a compile-time error naming
 the missing metadata. Scanning part of a wide underlying type never
 counts as complete discovery.
 
 Unconstrained integers, floating-point values and strings still need
 a total fallback such as `_` or `$` in this release.
 
-### Checked integer intervals: `within<L, H>`
+### Checked integer intervals: `ptn::within<L, H>` {#checked-integer-intervals-withinl-h}
 
 This stage restricts an integral subject to the half-open interval
 `[L, H)` and preserves its value type. Bounds are compile-time values;
 empty, reversed, or incompatible bounds are rejected.
 
 ```cpp
-match(n % 3u) | within<0u, 3u> | on(
-  val<0u> >> "zero",
-  val<1u> >> "one",
-  val<2u> >> "two"
+ptn::match(n % 3u) | ptn::within<0u, 3u> | on(
+  ptn::eq<0u> >> "zero",
+  ptn::eq<1u> >> "one",
+  ptn::eq<2u> >> "two"
 );
 ```
 
-The companion static pattern `range<L, H>` matches an integer
+The companion static pattern `ptn::range<L, H>` matches an integer
 interval, so a large domain does not need one case per value:
 
 ```cpp
-match(score) | within<0, 101> | on(
-  range<0, 60>   >> "retry",
-  range<60, 101> >> "pass"
+ptn::match(score) | ptn::within<0, 101> | on(
+  ptn::range<0, 60>   >> "retry",
+  ptn::range<60, 101> >> "pass"
 );
 ```
 
-`within` constrains the input; `range` is a case pattern. Both use
+`ptn::within` constrains the input; `ptn::range` is a case pattern. Both use
 half-open bounds. Coverage uses interval operations, not one template
 instantiation per integer. Signedness and boundary checks must not
 narrow or wrap values before deciding whether they are in range.
 
-### Complete enum domains: `domain<E>`
+### Complete enum domains: `ptn::domain<E>` {#complete-enum-domains-domaine}
 
 This stage validates membership in all declared values of `E`, then
 supplies an `E` subject to the case pack. It accepts enum or integral
@@ -398,10 +398,10 @@ input and requires complete metadata for the target enum.
 enum class Status { Ok = 0, Retry = 10, Failed = 100 };
 // Supply complete enum metadata on C++17, or use C++26 reflection.
 
-match(code) | domain<Status> | on(
-  val<Status::Ok>     >> handle_ok,
-  val<Status::Retry>  >> retry,
-  val<Status::Failed> >> handle_failure
+ptn::match(code) | ptn::domain<Status> | on(
+  ptn::eq<Status::Ok>     >> handle_ok,
+  ptn::eq<Status::Retry>  >> retry,
+  ptn::eq<Status::Failed> >> handle_failure
 );
 ```
 
@@ -409,11 +409,11 @@ The domain above is `{0, 10, 100}`, not the interval `[0, 101)`.
 Aliases with equal values count once. Membership is checked before
 conversion to the enum's underlying type: a large integer must not
 wrap into a valid enumerator. No particular underlying type, including
-`std::uint8_t`, is required by `domain<E>`.
+`std::uint8_t`, is required by `ptn::domain<E>`.
 
-For a subject already of type `E`, `match(e) | on(...)` can infer the
+For a subject already of type `E`, `ptn::match(e) | on(...)` can infer the
 domain from the same metadata without an explicit stage. An explicit
-`domain<E>` additionally enforces membership before case evaluation.
+`ptn::domain<E>` additionally enforces membership before case evaluation.
 
 ### Domain contracts and pipeline boundaries
 
@@ -430,7 +430,7 @@ unchecked assertion about the domain.
 
 `on(...)` remains the terminal stage that sees the subject, its domain,
 and the complete case list. No extra `end` stage is needed. Domain
-stages belong between `match(...)` and `on(...)`.
+stages belong between `ptn::match(...)` and `on(...)`.
 
 Acceptance tests cover missing values, overlapping static intervals,
 enum aliases, absent metadata, negative/unsigned boundaries, and
@@ -440,27 +440,27 @@ hidden by `_`, and that guards do not create false coverage proofs.
 
 ### Patterns that count as coverage
 
-- `is<T>` and `alt<I>`, with or without `$(...)`.
-- `is<T>(p)` and `alt<I>(p)` when `p` matches every value of that
-  alternative, such as `_`, `$`, or `has<...>` with no member
+- `ptn::is<T>` and `ptn::alt<I>`, with or without `$(...)`.
+- `ptn::is<T>(p)` and `ptn::alt<I>(p)` when `p` matches every value of that
+  alternative, such as `_`, `$`, or `ptn::has<...>` with no member
   subpatterns or with member subpatterns that all match every value.
 - `ptn::some` / `ptn::some(p)` (when `p` is total) and `ptn::none`.
-- `val<V>` for `bool` and for enumerations that can be checked.
-- `val<V>` and `range<L, H>` cover integer values inside a domain
-  established by `within`. Interval unions can prove full coverage.
-- `any(...)` and `||` cover the union of what their operands cover, so
-  `(is<Square> || is<Triangle>)` covers both alternatives.
+- `ptn::eq<V>` for `bool` and for enumerations that can be checked.
+- `ptn::eq<V>` and `ptn::range<L, H>` cover integer values inside a domain
+  established by `ptn::within`. Interval unions can prove full coverage.
+- `ptn::any(...)` and `||` cover the union of what their operands cover, so
+  `(ptn::is<Square> || ptn::is<Triangle>)` covers both alternatives.
 
 Cases with a guard, and patterns whose result is only known at run
-time, such as `lit(...)`, `_[cond]` and plain values in subpatterns
-(like `has<&Point::x>(0)` or `Coin::Penny >> 1`), never count as
+time, such as `ptn::eq<>(...)`, `_[cond]` and plain values in subpatterns
+(like `ptn::has<&Point::x>(0)` or `Coin::Penny >> 1`), never count as
 coverage. When a match is not exhaustive and contains a runtime literal
-that would have closed the gap, the diagnostic suggests `val<...>`.
+that would have closed the gap, the diagnostic suggests `ptn::eq<...>`.
 
 ### Exhaustiveness for nested and multi-subject matches
 
-Exhaustiveness checking extends to `tup(...)`, `ptn::some` / `ptn::none`,
-`has<...>(...)`, and nested variants using a pattern-matrix algorithm.
+Exhaustiveness checking extends to `ptn::tup(...)`, `ptn::some` / `ptn::none`,
+`ptn::has<...>(...)`, and nested variants using a pattern-matrix algorithm.
 A missing combination is reported at compile time. For very large
 matches the check stops at a fixed limit and asks for `_` instead.
 
@@ -468,7 +468,7 @@ matches the check stops at a fixed limit and asks for `_` instead.
 
 A case that can never be selected because earlier cases already cover
 everything it matches becomes a compile-time error. This extends the
-current check for a repeated `alt<I>` to `is<T>`, combinators, and any
+current check for a repeated `ptn::alt<I>` to `ptn::is<T>`, combinators, and any
 case written after a complete list. The one exception is a trailing
 `_` or `$`, which stays allowed.
 
@@ -477,7 +477,7 @@ unreachable case stops compiling. The release notes will list it, and
 the error names the case to delete.
 
 Enumerators that share a value are one case. If `E::Alias` has the
-same value as `E::A`, then `val<E::A>` and `val<E::Alias>` match the
+same value as `E::A`, then `ptn::eq<E::A>` and `ptn::eq<E::Alias>` match the
 same value: either one covers it, and writing both is a redundant case.
 
 ### When no case matches at run time
@@ -497,7 +497,7 @@ its cases:
   will be decided before the release.
 
 Without an explicit domain stage, a match with `_` sends both to `_`,
-as it does today. An explicit `domain<E>` instead rejects an invalid
+as it does today. An explicit `ptn::domain<E>` instead rejects an invalid
 enum value before dispatch, even when `_` is present.
 
 Flag-style enumerations routinely hold values that are not
@@ -509,20 +509,20 @@ flag-style enumerations with `_`.
 ### Removed in v1.0
 
 The API below warns as deprecated on `main` and is removed before the
-v1.0 release. `val<V>` and `lit(x)` are removed too, without a warning
+v1.0 release. `ptn::val<V>` and `ptn::lit(x)` are removed too, without a warning
 first, once the code base uses `ptn::eq<V>` and `ptn::eq<>(x)`
 instead (#167).
 
-- `rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
+- `ptn::rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
   `open_closed`, `closed_open`). Guard expressions (`$[_ >= 0 && _ <= 10]`)
-  already express runtime interval checks, and `range<L, H>` covers
+  already express runtime interval checks, and `ptn::range<L, H>` covers
   static intervals that participate in exhaustiveness.
-- `lit_ci(value)`. Its ASCII-only case folding is a domain choice;
+- `ptn::lit_ci(value)`. Its ASCII-only case folding is a domain choice;
   a guard such as `_[f]` with a comparison the caller writes
   expresses it and any other folding rule.
-- `pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
+- `ptn::pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
   guard syntax (#163).
-- Member names through a tuple-like `has<...>` (`auto [x, y] = pt`)
+- Member names through a tuple-like `ptn::has<...>` (`auto [x, y] = pt`)
   and `PTN_BIND`. A structured binding picks its member by position.
   Writing `auto [y, x] = pt` or reordering the members of `pt`
   silently swaps the names. `$` and `$[...]` in subpattern positions bind the slot
@@ -564,14 +564,14 @@ When the compiler supports C++26 static reflection, the same structural
 API accepts reflections in place of pointers to members:
 
 ```cpp
-constexpr auto pt = has<^^Point::x, ^^Point::y>;
-match(p) | on(pt($, 0) >> [](int x) { return x; }, _ >> 0);
+constexpr auto pt = ptn::has<^^Point::x, ^^Point::y>;
+ptn::match(p) | on(pt($, 0) >> [](int x) { return x; }, _ >> 0);
 ```
 
 Reflection mode also enables:
 
 - complete enum metadata for any underlying type without registration,
-  shared by ordinary matches and `domain<E>`,
+  shared by ordinary matches and `ptn::domain<E>`,
 - positional destructuring of aggregates without listing members.
 
 Reflection mode is off by default and does not change behavior in
@@ -579,16 +579,16 @@ C++17 or C++20.
 
 ### Constructor-style patterns (experimental)
 
-`of<T>(patterns...)` is the candidate spelling for matching a type and
+`ptn::of<T>(patterns...)` is the candidate spelling for matching a type and
 its positional fields together. For a variant it first selects `T`;
 for a direct `T` subject it destructures that object. It lowers to the
-same structural patterns, bindings, and coverage analysis as `has`.
+same structural patterns, bindings, and coverage analysis as `ptn::has`.
 
 ```cpp
-match(event) | on(
-  (is<Quit> || of<Key>('q', true)) >> quit,
-  of<Key>($(any('h', 'j', 'k', 'l')), false) >> navigate,
-  (is<Resize> || is<Expose>) >> redraw,
+ptn::match(event) | on(
+  (ptn::is<Quit> || ptn::of<Key>('q', true)) >> quit,
+  ptn::of<Key>($(ptn::any('h', 'j', 'k', 'l')), false) >> navigate,
+  (ptn::is<Resize> || ptn::is<Expose>) >> redraw,
   _ >> ignore
 );
 ```
@@ -600,7 +600,7 @@ contract. Prefer named member patterns for larger or evolving types.
 C++26 reflection supplies aggregate decomposition. A C++17 path may
 use an explicit decomposition adapter; its protocol must be settled
 before shipping it. Unregistered, unrestricted aggregate reflection
-is not promised for C++17. Keep this syntax separate from `is<T>(p)`,
+is not promised for C++17. Keep this syntax separate from `ptn::is<T>(p)`,
 whose single subpattern continues to match the whole alternative.
 
 ---
@@ -613,7 +613,7 @@ concrete use case first.
 - **Single-pattern test.** `matches(x, p)` returns `bool` without a
   case list, for use in `if` conditions and `static_assert`.
 - **Custom alternative types.** A customization point that lets user
-  types such as `Result<T, E>` work with `is<T>` and exhaustiveness
+  types such as `Result<T, E>` work with `ptn::is<T>` and exhaustiveness
   checking, beyond `std::variant`.
 - **`std::expected` patterns.** Value and error states, including
   `expected<T, T>`.
@@ -624,9 +624,9 @@ concrete use case first.
   `array`.
 - **Conditional expression handlers.** `iif(cond, a, b)` would evaluate
   only the chosen expression. Construction and single-value calls
-  shipped as `to<T>` and `| f` in v1.0; conditional evaluation still
+  shipped as `ptn::to<T>` and `| f` in v1.0; conditional evaluation still
   needs a concrete use case.
-- **Several values in one call.** `(x, y * 2) | to<Point>` would pass
+- **Several values in one call.** `(x, y * 2) | ptn::to<Point>` would pass
   transformed bindings to one call. Declined for now: it needs an
   overloaded comma operator, which every comma fold over placeholder
   expressions (in Patternia and in user code) would pick up silently;
@@ -638,7 +638,7 @@ concrete use case first.
   types.
 - **Values carrying domain metadata.** A customization point could
   let a bounded business type supply its own complete domain, avoiding
-  a repeated `within` stage. An unsigned `mod<N>(x)` could return such
+  a repeated `ptn::within` stage. An unsigned `mod<N>(x)` could return such
   a value with domain `[0, N)`. The name and ownership protocol are
   exploratory; signed remainder semantics and valid nonzero divisors
   must be explicit. Do not grow a general arithmetic DSL merely to
@@ -665,11 +665,11 @@ Recent releases. Earlier versions are in the
 
 ## Design Principles for New API
 
-- Stateless compile-time patterns are variable templates (`is<T>`,
-  `alt<I>`, `val<V>`), not function templates that return
+- Stateless compile-time patterns are variable templates (`ptn::is<T>`,
+  `ptn::alt<I>`, `ptn::eq<V>`), not function templates that return
   default-constructed objects.
 - Function forms are reserved for patterns that take runtime arguments
-  or subpatterns (`lit(value)`, `tup(p...)`, `is<T>(p)`).
+  or subpatterns (`ptn::eq<>(value)`, `ptn::tup(p...)`, `ptn::is<T>(p)`).
 - Names are short, lowercase, and read naturally in the DSL.
 - Every matching API is a name directly in `ptn::` and is written with
   the prefix, `ptn::match` and every pattern included. Only the case
@@ -691,7 +691,7 @@ they are not re-proposed without new motivation.
   no-RTTI principle. Match on a `std::variant` instead.
 - **Macro syntax imitating a language `match` statement**: contradicts
   the no-new-macros principle.
-- **`0 >> 1` without `lit`**: not possible. C++ only allows an
+- **`0 >> 1` without `ptn::eq`**: not possible. C++ only allows an
   overloaded operator when at least one operand has class or
   enumeration type, so two built-in operands always use the built-in
   shift.
@@ -709,11 +709,11 @@ they are not re-proposed without new motivation.
   expression node. Use a guard with a lambda, `_[f]`.
 - **Chained comparisons** (`1 <= _ <= 10`): breaks predicate
   semantics and produces unreadable diagnostics. Use a guard
-  expression such as `_ >= 1 && _ <= 10`, or `range<L, H>` for static
+  expression such as `_ >= 1 && _ <= 10`, or `ptn::range<L, H>` for static
   coverage.
-- **`at<...>` single-member / element projection**: once `has<...>`
-  takes subpatterns, `has<&Point::y>(0)` covers single-member
-  projection and `tup(_, p)` covers tuple elements. Only a single
+- **`at<...>` single-member / element projection**: once `ptn::has<...>`
+  takes subpatterns, `ptn::has<&Point::y>(0)` covers single-member
+  projection and `ptn::tup(_, p)` covers tuple elements. Only a single
   element deep inside a long tuple gets longer, which does not justify
   another public pattern.
 - **`names<N>` (position-placed name packs)**: declaring

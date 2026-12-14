@@ -23,9 +23,9 @@ let label = match x {
 Patternia:
 
 ```cpp
-auto label = match(x) | on(
-  lit(0) >> "zero",
-  lit(1) >> "one",
+auto label = ptn::match(x) | on(
+  ptn::eq<0> >> "zero",
+  ptn::eq<1> >> "one",
   _ >> "many"
 );
 ```
@@ -36,7 +36,7 @@ Many languages bind inside the pattern syntax.
 Patternia keeps binding explicit because it is a C++ library:
 
 ```cpp
-match(value) | on(
+ptn::match(value) | on(
   $ >> [](auto v) { process(v); },
   _ >> [] {}
 );
@@ -47,7 +47,7 @@ match(value) | on(
 Patternia guards refine a bound case:
 
 ```cpp
-auto label = match(x) | on(
+auto label = ptn::match(x) | on(
   $[_ > 0 && _ < 10] >> "small",
   _ >> "other"
 );
@@ -58,9 +58,9 @@ auto label = match(x) | on(
 Without native language destructuring, Patternia uses explicit member pointers:
 
 ```cpp
-constexpr auto u = has<&User::age, &User::active>;
+constexpr auto u = ptn::has<&User::age, &User::active>;
 
-auto label = match(user) | on(
+auto label = ptn::match(user) | on(
   u($[_ < 18], true) >> "minor",
   _ >> "adult"
 );

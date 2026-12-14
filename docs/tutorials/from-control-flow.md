@@ -9,11 +9,11 @@ A simple `switch`-style decision maps directly to ordered cases:
 
 ```cpp
 auto describe(int x) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
-  return match(x) | on(
-    lit(0) >> "zero",
-    lit(1) >> "one",
+  return ptn::match(x) | on(
+    ptn::eq<0> >> "zero",
+    ptn::eq<1> >> "one",
     _ >> "many"
   );
 }
@@ -26,9 +26,9 @@ attach guards:
 
 ```cpp
 auto bucket(int x) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
-  return match(x) | on(
+  return ptn::match(x) | on(
     $[_ < 0] >> 0,
     $[_ < 10] >> 1,
     $[_ < 100] >> 2,
@@ -48,11 +48,11 @@ struct User {
 };
 
 auto label(const User &u) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
 
-  return match(u) | on(
-    $(has<&User::active>)[_ == false] >> "inactive",
-    $(has<&User::age>)[_ < 18] >> "minor",
+  return ptn::match(u) | on(
+    $(ptn::has<&User::active>)[_ == false] >> "inactive",
+    $(ptn::has<&User::age>)[_ < 18] >> "minor",
     _ >> "adult"
   );
 }

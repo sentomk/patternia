@@ -29,14 +29,14 @@ auto is_public_resource = [](int id) {
 
 ```cpp
 bool allowed(const Request &req) {
-  using namespace ptn;
+  using namespace ptn::unqualified;
   constexpr auto request =
-      has<&Request::role, &Request::resource_id, &Request::read_only>;
+      ptn::has<&Request::role, &Request::resource_id, &Request::read_only>;
 
-  return match(req) | on(
+  return ptn::match(req) | on(
     request(Role::Admin, _, _)                        >> true,
     request(Role::User, $[_ >= 0], true)              >> true,
-    request(Role::Guest, _[is_public_resource], _) >> true,
+    request(Role::Guest, _[is_public_resource], _)    >> true,
     _ >> false
   );
 }

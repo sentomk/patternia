@@ -413,7 +413,7 @@ ptn::match(n) | on(
 );
 
 int half = ptn::match(n) | on(_[_ % 2 == 0] >> [](int v) { return v / 2; },  // receives the value
-                         _ >> 0);
+                              _ >> 0);
 ```
 
 Because it binds nothing, it tests a member or element without changing
