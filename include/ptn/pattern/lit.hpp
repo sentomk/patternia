@@ -1,7 +1,7 @@
 #pragma once
 
-// Public API and implementation for literal value patterns (`lit()`,
-// `val<>`, and `lit_ci()`).
+// Public API and implementation for literal value patterns (`eq<>`,
+// `lit()`, `val<>`, and `lit_ci()`).
 //
 // This file provides factory functions to create patterns that match
 // against specific literal values. It includes both public API and
@@ -154,6 +154,66 @@ namespace ptn::detail::pat {
     core::common::static_assert_literal_store_type<store_t>();
     return detail::static_literal_pattern<V>{};
   }();
+
+  namespace detail {
+
+    // The default argument of `eq<>`: the address of an object no
+    // user can name, so `eq<V>` with a user value never selects the
+    // run-time form.
+    inline constexpr char eq_runtime_tag = 0;
+
+    template <typename>
+    inline constexpr bool eq_dependent_false = false;
+
+    // `eq<>`: no compile-time value. Calling it with a run-time
+    // value gives the same pattern as `lit(x)`.
+    struct eq_runtime {
+      template <typename V>
+      constexpr auto operator()(V &&v) const {
+        return pat::lit(std::forward<V>(v));
+      }
+
+      // The deduced return type makes the body, and so the
+      // assertion, instantiate at the use; MSVC defers a body with a
+      // declared return type and reports the later errors instead.
+      template <typename Handler>
+      friend constexpr auto operator>>(eq_runtime, Handler &&) {
+        static_assert(eq_dependent_false<Handler>,
+                      "[Patternia.eq]: eq<> has no value to compare "
+                      "with. Pass it at run time, e.g. eq<>(x) >> "
+                      "handler, or as a constant, e.g. eq<1> >> "
+                      "handler.");
+      }
+    };
+
+    template <auto V>
+    constexpr auto make_eq() {
+      if constexpr (std::is_same_v<decltype(V), const char *>) {
+        if constexpr (V == &eq_runtime_tag) {
+          return eq_runtime{};
+        }
+        else {
+          return val<V>;
+        }
+      }
+      else {
+        return val<V>;
+      }
+    }
+
+  } // namespace detail
+
+  // `eq<V>` matches a value equal to the constant V and is the same
+  // pattern as `val<V>`; `eq<>(x)` matches a value equal to x, known
+  // at run time, and is the same pattern as `lit(x)`.
+  //
+  // The C++17 declaration sits in its own inline namespace so that a
+  // later declaration for C++20 translation units, which also takes
+  // string and class-type constants, is a different entity.
+  inline namespace cxx17 {
+    template <auto V = &detail::eq_runtime_tag>
+    inline constexpr auto eq = detail::make_eq<V>();
+  } // namespace cxx17
 
   // Deprecated, removed in v1.0: ASCII-only case folding is a domain
   // choice that a guard such as `_[f]` lets the caller make

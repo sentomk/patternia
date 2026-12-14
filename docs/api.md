@@ -429,6 +429,41 @@ tup(_[_ > 0], $)   >> [](int second) { /* only the second element */ },
 
 ## Literal Patterns {#literal-patterns}
 
+### `ptn::eq<value>` and `ptn::eq<>(value)` {#eq}
+
+Matches a value equal to the given one. The brackets say when the value
+is known, as in the rest of the API (`is<T>`, `alt<I>`):
+
+- `ptn::eq<V>`: V is a constant, such as a number, an enumerator or
+  `true`. Same pattern as `val<V>`: it can complete a match on `bool`
+  without `_`, and the engine can consider static dispatch.
+- `ptn::eq<>(x)`: x is known at run time, or is a string. Same pattern
+  as `lit(x)`.
+
+```cpp
+using namespace ptn::unqualified;
+
+ptn::match(command) | on(
+  ptn::eq<Command::Start> >> start,
+  ptn::eq<>(stop_code) >> stop,
+  _ >> ignore
+);
+
+ptn::match(flag) | on(
+  ptn::eq<true> >> "on",
+  ptn::eq<false> >> "off"
+);
+```
+
+`ptn::eq<>` without a value is not a pattern, and using it as one is a
+compile error that shows both forms. Both forms work with the operators
+and combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as
+subpatterns (`ptn::is<int>(ptn::eq<0>)`); a plain value in a
+subpattern, as in `ptn::tup(0, _)`, keeps meaning `ptn::eq<>(0)`.
+
+`eq` replaces `val` and `lit` (#167). Both still work, and are removed
+before v1.0.
+
 ### `lit(value)`
 
 Runtime literal match.
@@ -1103,6 +1138,7 @@ below:
 - `ptn::match`
 - `ptn::on`, `ptn::on<R>`
 - `ptn::to<T>`, `case | f`
+- `ptn::eq<V>`, `ptn::eq<>(x)`
 - `ptn::lit`, `ptn::val`, `ptn::lit_ci` (deprecated)
 - `ptn::$`, `ptn::bnd`
 - `ptn::_`, `ptn::rng` (deprecated)
