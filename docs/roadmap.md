@@ -63,22 +63,24 @@ here instead of after a deprecation release.
 
 ### Explicit result type
 
-**Implemented.** See [`on<R>`](api.md#on-result).
+**Implemented.** See [`ptn::match<R>`](api.md#match-result).
 
-`on<R>(...)` fixes the match result type once. Every selected handler
-result must be convertible to `R`; deduced `on(...)` remains available.
+`ptn::match<R>(x)` fixes the match result type once, as `std::visit<R>`
+does. Every handler result must be convertible to `R`; deduced
+`ptn::match(x)` remains available. The result type moved there from
+`on<R>`, so that `on<D>` can name a domain (#186).
 
 ```cpp
 enum class Action { Start, Stop };
 using Result = std::variant<Started, Stopped>;
 
-ptn::match(action) | on<Result>(
+ptn::match<Result>(action) | on(
   ptn::eq<Action::Start> >> Started{},
   _                      >> Stopped{}
 );
 ```
 
-Result typing is independent of coverage: `on<R>` neither supplies a
+Result typing is independent of coverage: `match<R>` neither supplies a
 fallback nor makes a partial match exhaustive. Invalid branch results
 must be diagnosed even if that branch is not selected at run time.
 
