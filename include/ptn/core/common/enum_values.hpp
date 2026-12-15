@@ -13,28 +13,41 @@
 
 namespace ptn::detail::core::common::detail::enums {
 
+  constexpr bool is_identifier(std::string_view s) {
+    if (s.empty() || (s[0] >= '0' && s[0] <= '9'))
+      return false;
+    for (char c : s)
+      if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+            || (c >= '0' && c <= '9') || c == '_'))
+        return false;
+    return true;
+  }
+
+  // The value ends at the last `]` (GCC, Clang) or `>(` (MSVC). Only
+  // an enumerator ends in an identifier: `Ok` in `<unnamed>::S::Ok`,
+  // never in `(ns::S)9`.
   template <auto V>
   constexpr bool prints_as_name() {
 #if defined(__clang__) || defined(__GNUC__)
     constexpr std::string_view text = __PRETTY_FUNCTION__,
-                               mark = "V = ";
+                               mark = "V = ", end = "]";
 #elif defined(_MSC_VER)
     constexpr std::string_view text = __FUNCSIG__,
-                               mark = "prints_as_name<";
+                               mark = "prints_as_name<", end = ">(";
 #else
-    constexpr std::string_view text = "", mark = "";
+    constexpr std::string_view text = "", mark = "", end = "";
 #endif
-    constexpr std::size_t at = mark.empty() ? text.npos
-                                            : text.find(mark);
-    if constexpr (at == text.npos
-                  || at + mark.size() >= text.size()) {
+    std::size_t at = mark.empty() ? text.npos : text.find(mark);
+    if (at == text.npos)
       return false;
-    }
-    else {
-      constexpr char c = text[at + mark.size()];
-      return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-             || c == '_';
-    }
+    at += mark.size();
+    const std::size_t last = text.rfind(end);
+    if (last == text.npos || last < at)
+      return false;
+    std::string_view value = text.substr(at, last - at);
+    std::size_t      colon = value.rfind(':');
+    return is_identifier(
+        colon == value.npos ? value : value.substr(colon + 1));
   }
 
   enum class probe : unsigned char {
@@ -95,5 +108,28 @@ namespace ptn::detail::core::common::detail::enums {
   // empty list would count as covered.
   template <typename E>
   inline constexpr bool is_listed_v = count_v<E> > 0;
+
+  // Whether v (an E or an integer) is an enumerator of E. Integers
+  // compare by value, so one that would wrap into E never matches.
+  template <typename E, typename T, std::size_t... I>
+  constexpr bool contains(const T &v, std::index_sequence<I...>) {
+    if constexpr (std::is_same_v<T, E>) {
+      return ((v == at_v<E, I>) || ...);
+    }
+    else {
+      auto equals = [&](long long e) {
+        return std::is_signed_v<T>
+                   ? static_cast<long long>(v) == e
+                   : e >= 0
+                         && static_cast<unsigned long long>(v)
+                                == static_cast<unsigned long long>(
+                                    e);
+      };
+      return (
+          equals(static_cast<long long>(
+              static_cast<std::underlying_type_t<E>>(at_v<E, I>)))
+          || ...);
+    }
+  }
 
 } // namespace ptn::detail::core::common::detail::enums

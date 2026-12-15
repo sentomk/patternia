@@ -45,6 +45,7 @@
 namespace ptn {
   // Imports DSL operators.
   using ptn::detail::core::dsl::ops::operator>>;
+  using ptn::detail::core::common::bad_domain;
   using ptn::detail::core::dsl::to;
   using ptn::detail::core::dsl::detail::on;
 

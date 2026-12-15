@@ -42,6 +42,7 @@ set(PTN_TEST_SOURCES
   tests_exhaustiveness.cpp
   tests_eq.cpp
   tests_eq_cxx20.cpp
+  tests_on_domain.cpp
   tests_tup.cpp
   tests_unqualified.cpp
   tests_wildcard_guard.cpp
@@ -192,6 +193,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/on_result_abstract_type.cpp
   compile_fail/on_result_missing_fallback.cpp
   compile_fail/on_result_removed.cpp
+  compile_fail/on_domain_wide_enum.cpp
+  compile_fail/on_domain_bad_subject.cpp
   compile_fail/on_result_bad_handler.cpp
   compile_fail/pipe_pattern_operand.cpp
   compile_fail/pipe_non_callable.cpp

@@ -429,6 +429,60 @@ namespace ptn::detail::core::engine::detail {
       }
     }
 
+    template <typename, typename>
+    friend class pipeline_match_context;
+
+    template <typename Spec>
+    struct enum_domain_of {
+      using type = void;
+    };
+    template <typename E>
+    struct enum_domain_of<core::dsl::detail::enum_domain<E>> {
+      using type = E;
+    };
+
+    // `on<E>(...)`: the subject must be an enumerator of E, then the
+    // cases match it as an owned E.
+    template <typename Spec,
+              typename... Cases,
+              typename CasesStorage>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
+    apply_on(CasesStorage &&cases) && {
+      using E = typename enum_domain_of<Spec>::type;
+      if constexpr (std::is_void_v<E>) {
+        return std::move(*this)
+            .template eval_on_cases<MatchResult, Cases...>(
+                std::forward<CasesStorage>(cases));
+      }
+      else {
+        namespace en      = core::common::detail::enums;
+        using S           = meta::remove_cvref_t<subject_type>;
+        constexpr bool by = std::is_same_v<S, E>
+                            || std::is_integral_v<S>;
+        static_assert(
+            en::is_listed_v<E>,
+            "[Patternia.on]: on<E> needs the enumerators of E: "
+            "an enumeration with a one-byte underlying type.");
+        static_assert(
+            by,
+            "[Patternia.on]: on<E> takes a subject of type E "
+            "or of an integer type.");
+        if constexpr (en::is_listed_v<E> && by) {
+          if (!en::contains<E>(
+                  std::as_const(subject_),
+                  std::make_index_sequence<en::count_v<E>>{}))
+            core::common::detail::domain_violation();
+          return pipeline_match_context<E, MatchResult>::create(
+                     static_cast<E>(subject_))
+              .template eval_on_cases<MatchResult, Cases...>(
+                  std::forward<CasesStorage>(cases));
+        }
+        else {
+          return traits::detail::unreachable_t{};
+        }
+      }
+    }
+
   public:
     static constexpr auto create(subject_type &&subject) {
       return pipeline_match_context{
@@ -442,26 +496,23 @@ namespace ptn::detail::core::engine::detail {
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
         core::dsl::detail::on_cases<Spec, Cases...> &on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              on_cases.cases);
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          on_cases.cases);
     }
 
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     operator|(const core::dsl::detail::on_cases<Spec, Cases...>
                   &on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              on_cases.cases);
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          on_cases.cases);
     }
 
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
         core::dsl::detail::on_cases<Spec, Cases...> &&on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              std::move(on_cases.cases));
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          std::move(on_cases.cases));
     }
   };
 

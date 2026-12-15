@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <variant>
 #include <initializer_list>
+#include <stdexcept>
 
 #include "ptn/core/common/common_traits.hpp"
 #include "ptn/core/common/diagnostics.hpp"
@@ -23,6 +24,17 @@
 #include "ptn/core/dsl/detail/case_expr_impl.hpp"
 
 namespace ptn::detail::core::common {
+
+  // Thrown for a value that is no enumerator of on<E>, or of the
+  // subject's enumeration in a match without `_`.
+  class bad_domain : public std::out_of_range {
+  public:
+    bad_domain()
+        : std::out_of_range("[Patternia.on]: the value is not an "
+                            "enumerator of the match's domain.") {
+    }
+  };
+
 #if defined(_MSC_VER)
 #define PTN_DETAIL_NOINLINE __declspec(noinline)
 #elif defined(__GNUC__) || defined(__clang__)
@@ -302,15 +314,27 @@ namespace ptn::detail::core::common {
     template <typename... Ts>
     struct is_std_variant<std::variant<Ts...>> : std::true_type {};
 
+    // A value outside the enumerators of its enumeration.
+    [[noreturn]] inline void domain_violation() {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+      throw bad_domain{};
+#else
+      std::abort();
+#endif
+    }
+
     // Reached when no case matched. Only a complete match without a
-    // fallback gets here, and only for a variant that is
-    // valueless_by_exception(): report it like std::visit does.
+    // fallback gets here: for a variant that is
+    // valueless_by_exception(), reported like std::visit does, or
+    // for an enumeration value that is not an enumerator.
     template <typename Result, typename Subject>
     [[noreturn]] inline Result no_case_matched(const Subject &) {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       if constexpr (is_std_variant<std::remove_cv_t<Subject>>::value)
         throw std::bad_variant_access{};
 #endif
+      if constexpr (std::is_enum_v<std::remove_cv_t<Subject>>)
+        domain_violation();
       std::abort();
     }
 
