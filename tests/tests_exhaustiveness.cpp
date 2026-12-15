@@ -2,8 +2,11 @@
 
 #include <ptn/patternia.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <system_error>
 #include <string>
 #include <utility>
 #include <variant>
@@ -220,6 +223,41 @@ TEST(Exhaustiveness, OverlappingCasesThatStayReachableCompile) {
   EXPECT_EQ(o(0), 1);
   EXPECT_EQ(o(4), 2);
   EXPECT_EQ(o(std::nullopt), 3);
+}
+
+namespace enum_tests {
+  enum class Coin : std::uint8_t {
+    Penny,
+    Nickel = 5,
+    Dime   = 10,
+    Alias  = 5
+  };
+  enum Small : signed char {
+    Low = -3
+  };
+} // namespace enum_tests
+
+TEST(Exhaustiveness, OneByteEnumerationsAreListed) {
+  namespace en = ptn::detail::core::common::detail::enums;
+  using enum_tests::Coin;
+  static_assert(en::count_v<Coin>
+                == 3); // Alias shares Nickel's value
+  static_assert(en::at_v<Coin, 1> == Coin::Nickel);
+  static_assert(en::at_v<enum_tests::Small, 0> == enum_tests::Low);
+  static_assert(!en::is_listed_v<std::errc>); // int-sized
+  static_assert(!en::is_listed_v<std::byte>); // no enumerators
+}
+
+TEST(Exhaustiveness, EnumerationNeedsNoFallback) {
+  using enum_tests::Coin;
+  auto cents = [](Coin c) {
+    return match(c)
+           | on(eq<Coin::Penny> >> 1,
+                (eq<Coin::Nickel> || eq<Coin::Dime>) >> 5);
+  };
+  EXPECT_EQ(cents(Coin::Penny), 1);
+  EXPECT_EQ(cents(Coin::Alias), 5);
+  EXPECT_EQ(cents(Coin::Dime), 5);
 }
 
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
