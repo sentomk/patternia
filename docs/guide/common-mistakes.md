@@ -160,11 +160,11 @@ auto result = ptn::match(x) | on(
 );
 ```
 
-Or name the result type once with `on<R>(...)`. Each handler's result
+Or name the result type once with `ptn::match<R>(x)`. Each handler's result
 then only has to convert to `R`:
 
 ```cpp
-std::string result = ptn::match(x) | on<std::string>(
+std::string result = ptn::match<std::string>(x) | on(
   ptn::eq<1> >> "100",
   ptn::eq<2> >> "error",
   _ >> "0"

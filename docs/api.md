@@ -190,10 +190,11 @@ double area(const Shape &s) {
 Other subjects, such as integers, enumerations and strings, still need a
 fallback.
 
-### `on<R>(case1, case2, ...)` {#on-result}
+### `ptn::match<R>(subject)` {#match-result}
 
-`on<R>(...)` fixes the result type of the match to `R` instead of
-deducing the common type of the handlers' results. Each handler's
+`ptn::match<R>(subject)` fixes the result type of the match to `R`
+instead of deducing the common type of the handlers' results, as
+`std::visit<R>` does. Each handler's
 result must convert implicitly to `R`; the results do not need a
 common type of their own.
 
@@ -201,9 +202,9 @@ common type of their own.
 enum class Action { Start, Stop };
 using Transition = std::variant<Started, Stopped>;
 
-Transition next = ptn::match(action) | on<Transition>(
+Transition next = ptn::match<Transition>(action) | on(
   ptn::eq<Action::Start> >> Started{},
-  _                  >> Stopped{}
+  _                      >> Stopped{}
 );
 ```
 
@@ -213,20 +214,23 @@ Rules:
   subject can never select. A handler whose result does not convert,
   a `void` handler with a non-`void` `R`, or a conversion that needs
   an `explicit` constructor is a compile-time error.
-- `on<void>(...)` discards every handler's result.
+- `ptn::match<void>(subject)` discards every handler's result.
 - A reference `R` must bind directly to a reference the handler
   returns (`Derived &` to `const Base &` is fine). A handler that
   returns a value, or a reference that would first be converted to a
   temporary, is rejected because the result would dangle.
 - `R` is not an array, function or abstract class type.
-- `on<R>` changes only the result type. It does not supply a fallback
-  or make a case list exhaustive, and it does not change how cases are
+- `R` changes only the result type. It does not supply a fallback or
+  make a case list exhaustive, and it does not change how cases are
   dispatched. All rules of `on(...)` still apply.
 
-`on<R>` works with borrowed and owned subjects, with `ptn::static_on`, and
-with `const` or `constexpr` case packs. `PTN_ON(...)` always deduces
-the result type; write `ptn::static_on([] { return on<R>(...); })` to cache
-a pack with an explicit result type.
+The result type belongs to the match, not to the case pack, so one
+stored `on(...)` pack, `ptn::static_on` or `PTN_ON(...)` works with any
+`ptn::match<R>`, on borrowed and owned subjects alike.
+
+`on<R>(...)`, which set the result type before v1.0, is a compile
+error that points to `ptn::match<R>`. `on<D>` is reserved for the
+domain of the subject's values (#186).
 
 ### `pattern >> handler` {#pattern-handler}
 
@@ -274,7 +278,7 @@ _ >> Outcome{Ignored{}}
 
 // Stores the empty Ignored and constructs the Outcome when selected.
 _ >> Ignored{} | ptn::to<Outcome>
-on<Outcome>(..., _ >> Ignored{})
+ptn::match<Outcome>(e) | on(..., _ >> Ignored{})
 _ >> [] { return Outcome{Ignored{}}; }
 ```
 
@@ -1183,7 +1187,8 @@ The public surface is available through `namespace ptn`, plus the macros listed
 below:
 
 - `ptn::match`
-- `ptn::on`, `ptn::on<R>`
+- `ptn::match<R>`
+- `ptn::on`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`
 - `ptn::lit_ci` (deprecated)
@@ -1224,7 +1229,7 @@ int sign(int n) {
 }
 ```
 
-`ptn::unqualified` holds `on` (with `on<R>`), `_`, `$` and `bnd`, the
+`ptn::unqualified` holds `on`, `_`, `$` and `bnd`, the
 same entities as in `ptn`. Without `$` under `PTN_NO_DOLLAR`, it still
 holds `bnd`. Operators such as `>>`, `||` and `!` need no import.
 

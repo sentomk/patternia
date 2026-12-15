@@ -116,7 +116,7 @@ into the call site.
 
 Store a cheap value and convert it when the case is selected, with
 [`| ptn::to<T>`](../api.md#to) or an explicit result type
-[`on<R>`](../api.md#on-result), or use a lambda:
+[`ptn::match<R>`](../api.md#match-result), or use a lambda:
 
 ```cpp
 using Outcome = std::variant<Accepted, Ignored>;
@@ -127,8 +127,8 @@ ptn::match(e) | on($(ptn::is<Order>) >> accept, _ >> Outcome{Ignored{}});
 // Each of these stores the empty Ignored or a string literal and
 // constructs the result only when the case is selected.
 ptn::match(e) | on($(ptn::is<Order>) >> accept, _ >> Ignored{} | ptn::to<Outcome>);
-ptn::match(e) | on<Outcome>($(ptn::is<Order>) >> accept, _ >> Ignored{});
-ptn::match(x) | on<std::string>(ptn::eq<0> >> "zero", _ >> "a long default text");
+ptn::match<Outcome>(e) | on($(ptn::is<Order>) >> accept, _ >> Ignored{});
+ptn::match<std::string>(x) | on(ptn::eq<0> >> "zero", _ >> "a long default text");
 ```
 
 In the measurements for
