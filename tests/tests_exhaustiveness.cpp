@@ -151,9 +151,8 @@ TEST(Exhaustiveness, TrailingFallbackStaysAllowed) {
 
 TEST(Exhaustiveness, ExplicitResultAndCachedPacks) {
   auto explicit_result = [](const Shape &s) {
-    return match(s)
-           | on<long>(
-               is<Circle> >> 1, is<Square> >> 2, is<Triangle> >> 3);
+    return match<long>(s)
+           | on(is<Circle> >> 1, is<Square> >> 2, is<Triangle> >> 3);
   };
   auto cached = [](const Shape &s) {
     return match(s)

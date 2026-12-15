@@ -1,5 +1,5 @@
-// EXPECT_ERROR: [Patternia.on]: a handler's result does not convert
-// EXPECT_ERROR: to the result type given to on<R>(...)
+// EXPECT_ERROR: [Patternia.match]: a handler's result does not
+// EXPECT_ERROR: convert to the result type given to match<R>(...)
 #include <ptn/patternia.hpp>
 
 struct Wrapper {
@@ -12,6 +12,6 @@ int main() {
   using namespace ptn;
   int value = 1;
   // An explicit constructor is not an implicit conversion.
-  Wrapper w = match(value) | on<Wrapper>(_ >> 1);
+  Wrapper w = match<Wrapper>(value) | on(_ >> 1);
   return w.value;
 }

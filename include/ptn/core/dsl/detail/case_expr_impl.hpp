@@ -215,20 +215,22 @@ namespace ptn::detail::core::dsl::detail {
         std::forward<Exprs>(exprs)...);
   }
 
-  // `on<R>(cases...)`: the match result is `R`. Every handler result
-  // must convert to `R`, whether or not its case can be selected.
-  // With `R = void`, handler results are discarded.
-  //
-  // `R` cannot be deduced, so a call without an explicit template
-  // argument always selects the overload above. With one, the
-  // overload above would take `R` as the type of its first case and
-  // is not viable for an actual case expression.
+  template <typename>
+  inline constexpr bool on_dependent_false = false;
+
+  // `on<R>(cases...)` set the result type before v1.0; that is now
+  // `match<R>(x)`. A call with an explicit template argument selects
+  // this overload: the one above would take it as the type of the
+  // first case, which is not viable for an actual case expression.
   template <typename Result, typename... Exprs>
   constexpr auto on(Exprs &&...exprs) {
-    static_assert(
-        !std::is_same_v<std::remove_cv_t<Result>, deduced_result>,
-        "[Patternia.on]: use on(...) for a deduced result type.");
-    return on_cases<Result, std::decay_t<Exprs>...>(
+    static_assert(on_dependent_false<Result>,
+                  "[Patternia.on]: on<R>(...) no longer sets the "
+                  "result type. Write ptn::match<R>(subject) | "
+                  "on(...) instead, as for std::visit<R>.");
+    // The cases still form a valid match, so nothing else is
+    // reported.
+    return on_cases<deduced_result, std::decay_t<Exprs>...>(
         std::forward<Exprs>(exprs)...);
   }
 

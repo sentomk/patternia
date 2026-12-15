@@ -20,11 +20,11 @@
 
 namespace ptn::detail::core::engine::detail {
 
-  // Checks for `on<R>(...)`: a handler result `From` must convert to
-  // `R`. A reference `R` must bind to the handler's own result, not
-  // to a temporary converted from it, which would dangle once the
-  // match returns. Type-only, so nothing here runs at compile time
-  // but the traits themselves.
+  // Checks for `match<R>(x)`: a handler result `From` must convert
+  // to `R`. A reference `R` must bind to the handler's own result,
+  // not to a temporary converted from it, which would dangle once
+  // the match returns. Type-only, so nothing here runs at compile
+  // time but the traits themselves.
   template <typename From, typename To>
   struct is_explicit_result_reference_convertible
       : std::bool_constant<std::is_reference_v<From>
@@ -53,11 +53,11 @@ namespace ptn::detail::core::engine::detail {
   constexpr void static_assert_explicit_result() {
     static_assert(
         is_explicit_result_convertible_v<From, Result>,
-        "[Patternia.on]: a handler's result does not convert to the "
-        "result type given to on<R>(...). Every handler is checked, "
-        "including handlers of cases that are never selected. A "
-        "reference R must bind directly to a reference the handler "
-        "returns.");
+        "[Patternia.match]: a handler's result does not convert to "
+        "the result type given to match<R>(...). Every handler is "
+        "checked, including handlers of cases that are never "
+        "selected. A reference R must bind directly to a reference "
+        "the handler returns.");
   }
 
   template <typename Result, typename... From, std::size_t... I>
@@ -94,13 +94,14 @@ namespace ptn::detail::core::engine::detail {
   constexpr void static_assert_explicit_result_type() {
     static_assert(
         !std::is_array_v<Result> && !std::is_function_v<Result>,
-        "[Patternia.on]: on<R>(...) needs R to be void, an "
+        "[Patternia.match]: match<R>(...) needs R to be void, an "
         "object type or a reference; a function cannot "
         "return an array or a function type.");
-    static_assert(!std::is_abstract_v<std::remove_cv_t<Result>>,
-                  "[Patternia.on]: on<R>(...) cannot return an "
-                  "abstract class by value. Use a reference or a "
-                  "pointer as R.");
+    static_assert(
+        !std::is_abstract_v<std::remove_cv_t<Result>>,
+        "[Patternia.match]: match<R>(...) cannot return an "
+        "abstract class by value. Use a reference or a "
+        "pointer as R.");
   }
 
   // Whether a case's result is unreachable_t, which a handler yields
@@ -129,7 +130,10 @@ namespace ptn::detail::core::engine::detail {
 
   // A message on [[nodiscard]] is C++20; clang flags it under
   // -pedantic in C++17, so older modes get the plain attribute.
-  template <typename TV>
+  // MatchResult is the type ptn::match<R>(x) asks for, or
+  // deduced_result.
+  template <typename TV,
+            typename MatchResult = core::dsl::detail::deduced_result>
   class
 #if __cplusplus >= 202002L                                          \
     || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
@@ -331,7 +335,7 @@ namespace ptn::detail::core::engine::detail {
 
     // Instantiates the handlers, so that each reports its own
     // diagnostic, without converting any result: the cases are
-    // evaluated as `on<void>` would. Reached only when a case's
+    // evaluated as `match<void>` would. Reached only when a case's
     // result is unreachable_t, so the program does not compile and
     // this never runs.
     template <typename CasesStorage>
@@ -354,7 +358,7 @@ namespace ptn::detail::core::engine::detail {
       return {};
     }
 
-    // `on<Result>(...)`: the handlers' results need no common type;
+    // `match<Result>(x)`: the handlers' results need no common type;
     // each one must convert to `Result`.
     template <typename Result,
               typename... Cases,
@@ -435,27 +439,28 @@ namespace ptn::detail::core::engine::detail {
         : subject_(std::forward<subject_type>(subject)) {
     }
 
-    template <typename Result, typename... Cases>
+    template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
-        core::dsl::detail::on_cases<Result, Cases...> &on_cases) && {
+        core::dsl::detail::on_cases<Spec, Cases...> &on_cases) && {
       return std::move(*this)
-          .template eval_on_cases<Result, Cases...>(on_cases.cases);
+          .template eval_on_cases<MatchResult, Cases...>(
+              on_cases.cases);
     }
 
-    template <typename Result, typename... Cases>
+    template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
-    operator|(const core::dsl::detail::on_cases<Result, Cases...>
+    operator|(const core::dsl::detail::on_cases<Spec, Cases...>
                   &on_cases) && {
       return std::move(*this)
-          .template eval_on_cases<Result, Cases...>(on_cases.cases);
+          .template eval_on_cases<MatchResult, Cases...>(
+              on_cases.cases);
     }
 
-    template <typename Result, typename... Cases>
-    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
-    operator|(core::dsl::detail::on_cases<Result, Cases...>
-                  &&on_cases) && {
+    template <typename Spec, typename... Cases>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
+        core::dsl::detail::on_cases<Spec, Cases...> &&on_cases) && {
       return std::move(*this)
-          .template eval_on_cases<Result, Cases...>(
+          .template eval_on_cases<MatchResult, Cases...>(
               std::move(on_cases.cases));
     }
   };

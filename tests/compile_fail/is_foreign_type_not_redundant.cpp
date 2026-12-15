@@ -1,5 +1,6 @@
 // is<double> names no alternative: its own error, not a redundant
-// case. EXPECT_ERROR: [Patternia.is]: Alternative type not found
+// case.
+// EXPECT_ERROR: [Patternia.is]: Alternative type not found
 // FORBID_ERROR: redundant case
 #include <ptn/patternia.hpp>
 

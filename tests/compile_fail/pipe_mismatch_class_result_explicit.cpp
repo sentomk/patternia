@@ -11,8 +11,8 @@ int main() {
   // several constructors, so the failed pipe must not be converted
   // to it.
   int         value = 1;
-  std::string s     = match(value)
-                  | on<std::string>(
+  std::string s     = match<std::string>(value)
+                  | on(
                       $ >> [](int) { return 1; } |
                           [](const std::string &t) { return t; },
                       _ >> std::string("other"));

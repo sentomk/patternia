@@ -7,6 +7,6 @@ int main() {
   using namespace ptn;
   int value = 1;
   // The binding is an int; the handler wants a string.
-  return match(value)
-         | on<int>($ >> [](const std::string &) { return 1; });
+  return match<int>(value)
+         | on($ >> [](const std::string &) { return 1; });
 }

@@ -76,3 +76,6 @@ AlignAfterOpenBracket: Align
 BreakBeforeBinaryOperators: NonAssignment
 
 PenaltyBreakAssignment:        1000
+# Compile-fail directives must stay one per line: the runner reads only
+# lines that start with them.
+CommentPragmas: '^ (IWYU pragma|EXPECT_ERROR|FORBID_ERROR):'

@@ -75,6 +75,17 @@ if(_rv EQUAL 0)
     "Expected compile failure but compilation succeeded: ${SOURCE_FILE}")
 endif()
 
+# A directive the formatter moved into the middle of a line would be
+# skipped below, and the case would check less than it says.
+file(STRINGS "${SOURCE_FILE}" _mentions REGEX "(EXPECT|FORBID)_ERROR:")
+foreach(_mention IN LISTS _mentions)
+  if(NOT _mention MATCHES "^// (EXPECT|FORBID)_ERROR: ")
+    message(FATAL_ERROR
+      "Directive not at the start of a line: ${_mention}\n"
+      "Put each EXPECT_ERROR or FORBID_ERROR on its own line.")
+  endif()
+endforeach()
+
 # Cases may pin a library diagnostic and reject cascading errors.
 # Use literal substrings so punctuation in static_assert messages
 # does not need regular-expression escaping in the source files.

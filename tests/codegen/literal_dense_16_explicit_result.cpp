@@ -1,7 +1,7 @@
 // Codegen probe: 16 static literals plus a wildcard, with the result
-// type given to on<R>.
+// type given to match<R>.
 //
-// on<R> only changes the result type, so the match must compile
+// match<R> only changes the result type, so the match must compile
 // like the same `switch`. See scripts/check_codegen.py.
 
 #include <ptn/patternia.hpp>
@@ -16,7 +16,7 @@
 
 extern "C" long ptn_codegen_probe(int x) {
   using namespace ptn;
-  return match(x) | on<long>(PROBE_BLOCK_16(1), _ >> 0);
+  return match<long>(x) | on(PROBE_BLOCK_16(1), _ >> 0);
 }
 
 #define REFERENCE_CASE(n)                                           \
