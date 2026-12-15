@@ -10699,20 +10699,12 @@ namespace ptn::detail::core::common::detail::coverage {
   struct covers_enum<pat::detail::all_pattern<Ps...>, E, I>
       : std::bool_constant<(covers_enum_v<Ps, E, I> && ...)> {};
 
-  template <typename E, std::size_t I, typename... Ps>
-  struct enumerator_covered
-      : std::bool_constant<(covers_enum_v<Ps, E, I> || ...)> {};
-
-  template <typename E, typename Seq, typename... Ps>
-  struct every_enumerator_covered;
-  template <typename E, std::size_t... I, typename... Ps>
-  struct every_enumerator_covered<E,
-                                  std::index_sequence<I...>,
-                                  Ps...>
-      : std::conjunction<enumerator_covered<E, I, Ps...>...> {};
-
   // --- Whole case lists.
   // --------------------------------------------
+
+  // Defined below.
+  template <typename S, typename... Ps>
+  struct every_state_covered;
 
   template <typename S>
   inline constexpr bool
@@ -10732,40 +10724,6 @@ namespace ptn::detail::core::common::detail::coverage {
             is_total_v<std::tuple_element_t<I, std::tuple<Ps...>>, S>
             || ...)> {};
 
-  template <typename S, std::size_t I, typename... Ps>
-  struct alt_covered
-      : std::bool_constant<(covers_alt_v<Ps, S, I> || ...)> {};
-
-  template <typename S, bool B, typename... Ps>
-  struct state_covered
-      : std::bool_constant<(covers_state_v<Ps, S, B> || ...)> {};
-
-  template <typename S, typename Seq, typename... Ps>
-  struct every_alt_covered;
-  template <typename S, std::size_t... I, typename... Ps>
-  struct every_alt_covered<S, std::index_sequence<I...>, Ps...>
-      : std::bool_constant<(alt_covered<S, I, Ps...>::value
-                            && ...)> {};
-
-  template <typename S, typename... Ps>
-  struct covers_every_value
-      : std::conditional_t<
-            enums::is_listed_v<S>,
-            every_enumerator_covered<
-                S,
-                std::make_index_sequence<enums::count_v<S>>,
-                Ps...>,
-            std::conjunction<
-                std::bool_constant<
-                    std::is_same_v<S, bool>
-                    || pat::detail::is_nullable<S>::value>,
-                state_covered<S, false, Ps...>,
-                state_covered<S, true, Ps...>>> {};
-  template <typename... Ts, typename... Ps>
-  struct covers_every_value<std::variant<Ts...>, Ps...>
-      : every_alt_covered<std::variant<Ts...>,
-                          std::index_sequence_for<Ts...>,
-                          Ps...> {};
   template <typename S, typename... Ps>
   struct pattern_list {
     static constexpr std::size_t count    = sizeof...(Ps);
@@ -10794,7 +10752,7 @@ namespace ptn::detail::core::common::detail::coverage {
     static constexpr bool complete = std::conjunction<
         std::bool_constant<analysable>,
         std::disjunction<std::bool_constant<last_total>,
-                         covers_every_value<S, Ps...>>>::value;
+                         every_state_covered<S, Ps...>>>::value;
   };
 
   template <typename S, typename... Cases>
@@ -10815,72 +10773,8 @@ namespace ptn::detail::core::common::detail::coverage {
     using type = exhaustiveness::missing_case<Ms...>;
   };
 
-  template <typename S, typename List, typename = void>
+  template <typename S, typename List>
   struct missing;
-
-  template <typename... Ts, typename... Ps>
-  struct missing<std::variant<Ts...>,
-                 pattern_list<std::variant<Ts...>, Ps...>> {
-    using V = std::variant<Ts...>;
-
-    template <std::size_t I>
-    using entry = std::conditional_t<
-        alt_covered<V, I, Ps...>::value,
-        std::tuple<>,
-        std::tuple<exhaustiveness::alternative<
-            I,
-            std::variant_alternative_t<I, V>>>>;
-
-    template <std::size_t... I>
-    static auto entries(std::index_sequence<I...>)
-        -> decltype(std::tuple_cat(std::declval<entry<I>>()...));
-
-    using type = typename as_missing_case<decltype(entries(
-        std::index_sequence_for<Ts...>{}))>::type;
-  };
-
-  // The uncovered enumerators, as value<E::x>.
-  template <typename E, typename... Ps>
-  struct missing<E,
-                 pattern_list<E, Ps...>,
-                 std::enable_if_t<enums::is_listed_v<E>>> {
-    template <std::size_t I>
-    using entry = std::conditional_t<
-        enumerator_covered<E, I, Ps...>::value,
-        std::tuple<>,
-        std::tuple<exhaustiveness::value<enums::at_v<E, I>>>>;
-
-    template <std::size_t... I>
-    static auto entries(std::index_sequence<I...>)
-        -> decltype(std::tuple_cat(std::declval<entry<I>>()...));
-
-    using type = typename as_missing_case<decltype(entries(
-        std::make_index_sequence<enums::count_v<E>>{}))>::type;
-  };
-
-  template <typename S, typename... Ps>
-  struct missing<S,
-                 pattern_list<S, Ps...>,
-                 std::enable_if_t<!enums::is_listed_v<S>
-                                  && !is_variant<S>::value>> {
-    template <bool Present>
-    using state = std::conditional_t<
-        std::is_same_v<S, bool>,
-        exhaustiveness::value<Present>,
-        std::conditional_t<Present,
-                           pat::detail::some_factory,
-                           pat::detail::none_pattern>>;
-
-    template <bool B>
-    using entry = std::conditional_t<
-        state_covered<S, B, Ps...>::value,
-        std::tuple<>,
-        std::tuple<state<B>>>;
-
-    using type = typename as_missing_case<decltype(std::tuple_cat(
-        std::declval<entry<false>>(),
-        std::declval<entry<true>>()))>::type;
-  };
 
   // --- Redundant cases: every state a case can match (alternative
   // I, or false/empty = 0 and true/present = 1) is covered earlier.
@@ -11032,6 +10926,68 @@ namespace ptn::detail::core::common::detail::coverage {
   using redundant_case_position = first_redundant<
       S,
       std::tuple<traits::case_pattern_t<Cases>...>>;
+
+  // --- Whole lists: every state of S is covered by some case. The
+  // uncovered states, as missing_case<...>.
+
+  // State I of S, as named in missing_case.
+  template <typename S, std::size_t I, typename = void>
+  struct state_name;
+  template <typename... Ts, std::size_t I>
+  struct state_name<std::variant<Ts...>, I> {
+    using type = exhaustiveness::alternative<
+        I,
+        std::variant_alternative_t<I, std::variant<Ts...>>>;
+  };
+  template <std::size_t I>
+  struct state_name<bool, I> {
+    using type = exhaustiveness::value<I == 1>;
+  };
+  template <typename E, std::size_t I>
+  struct state_name<E, I, std::enable_if_t<enums::is_listed_v<E>>> {
+    using type = exhaustiveness::value<enums::at_v<E, I>>;
+  };
+  template <typename S, std::size_t I>
+  struct state_name<
+      S,
+      I,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>> {
+    using type = std::conditional_t<I == 1,
+                                    pat::detail::some_factory,
+                                    pat::detail::none_pattern>;
+  };
+
+  template <typename S, std::size_t I, typename... Ps>
+  struct state_covered_by
+      : std::bool_constant<(covers<Ps, S, I>::value || ...)> {};
+
+  template <typename S, typename Seq, typename... Ps>
+  struct all_states_covered;
+  template <typename S, std::size_t... I, typename... Ps>
+  struct all_states_covered<S, std::index_sequence<I...>, Ps...>
+      : std::conjunction<state_covered_by<S, I, Ps...>...> {};
+  template <typename S, typename... Ps>
+  struct every_state_covered
+      : all_states_covered<
+            S,
+            std::make_index_sequence<state_count<S>::value>,
+            Ps...> {};
+
+  template <typename S, typename... Ps>
+  struct missing<S, pattern_list<S, Ps...>> {
+    template <std::size_t I>
+    using entry = std::conditional_t<
+        state_covered_by<S, I, Ps...>::value,
+        std::tuple<>,
+        std::tuple<typename state_name<S, I>::type>>;
+
+    template <std::size_t... I>
+    static auto entries(std::index_sequence<I...>)
+        -> decltype(std::tuple_cat(std::declval<entry<I>>()...));
+
+    using type = typename as_missing_case<decltype(entries(
+        std::make_index_sequence<state_count<S>::value>{}))>::type;
+  };
 
 } // namespace ptn::detail::core::common::detail::coverage
 // ---- end ptn/core/common/exhaustiveness.hpp ----
