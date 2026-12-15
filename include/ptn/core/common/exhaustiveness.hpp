@@ -8,15 +8,15 @@
 //   - std::variant<Ts...>: every alternative has a case that matches
 //     all of its values (is<T>, alt<I>, with or without $(...), with
 //     a subpattern that matches every value, or through any(...));
-//   - bool: val<true> and val<false>;
+//   - bool: eq<true> and eq<false>;
 //   - nullable subjects: none and some with a total subpattern.
 //
 // Any subject is covered by a last case that matches every value,
 // such as `_` or `$`. A case with a guard, and a pattern whose
-// result is only known at run time (lit, pred, plain values), never
-// counts as coverage. When a checkable match is incomplete, the
-// uncovered alternatives or values appear as template arguments of
-// ptn::exhaustiveness::missing_case in the diagnostic.
+// result is only known at run time (eq<>(x), guards, plain values),
+// never counts as coverage. When a checkable match is incomplete,
+// the uncovered alternatives or values appear as template arguments
+// of missing_case in the diagnostic.
 //
 // Everything here is computed on types, with no function bodies: the
 // analysis runs only at compile time, and MSVC does not accept class
@@ -32,7 +32,9 @@
 
 #include "ptn/core/common/owned_eval.hpp"
 
-namespace ptn::exhaustiveness {
+// Only diagnostics name these types; users never write them, so they
+// live in ptn::detail with the rest of the implementation.
+namespace ptn::detail::exhaustiveness {
 
   // Names an uncovered alternative of a variant subject: its index
   // and type. The index tells apart alternatives of the same type.
@@ -47,17 +49,15 @@ namespace ptn::exhaustiveness {
   // incomplete match, so that the compiler prints them.
   template <typename... Missing>
   struct missing_case {
-    static_assert(sizeof...(Missing) == 0,
-                  "[Patternia.on]: non-exhaustive match. The "
-                  "template arguments "
-                  "of ptn::exhaustiveness::missing_case name the "
-                  "alternatives or "
-                  "values that no case covers. Tip: add a case for "
-                  "each, or end "
-                  "the list with '_ >> handler'.");
+    static_assert(
+        sizeof...(Missing) == 0,
+        "[Patternia.on]: non-exhaustive match. The template "
+        "arguments of missing_case name the alternatives or "
+        "values that no case covers. Tip: add a case for "
+        "each, or end the list with '_ >> handler'.");
   };
 
-} // namespace ptn::exhaustiveness
+} // namespace ptn::detail::exhaustiveness
 
 namespace ptn::detail::core::common::detail::coverage {
 

@@ -163,9 +163,10 @@ double area(const Shape &s) {
   can fail at run time, such as `ptn::eq<>(...)`, `_[cond]` or a plain value:
   `ptn::is<Point>(ptn::has<&Point::x>(0))` does not cover `Point`.
 - An incomplete list does not compile. The diagnostic names what is
-  missing as template arguments of `ptn::exhaustiveness::missing_case`,
-  for example `missing_case<alternative<2, Triangle>>` or
-  `missing_case<value<false>>`.
+  missing as the template arguments of `missing_case`, for example
+  `missing_case<alternative<2, Triangle>>` (the alternative's index and
+  type) or `missing_case<value<false>>`. These types belong to the
+  implementation, in `ptn::detail`; code never names them.
 - A trailing `_` or `$` after a complete list stays allowed.
 - A variant that is `valueless_by_exception()` matches no case. A match
   without a fallback then throws `std::bad_variant_access`, as
