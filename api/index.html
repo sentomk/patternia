@@ -937,6 +937,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#match-multiple" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::match(a, b, ...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oncases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2308,6 +2319,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#match-multiple" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ptn::match(a, b, ...) (experimental)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oncases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3014,6 +3036,30 @@ switch selection, and variants with five or more alternatives through
 a <code>switch</code> on <code>index()</code>. Other case lists, and variants with up to
 four alternatives, are evaluated in source order. See
 <a href="../guide/performance-tuning/">Performance Tuning</a>.</p>
+<h3 id="match-multiple"><code>ptn::match(a, b, ...)</code> (experimental)<a class="headerlink" href="#match-multiple" title="Permanent link">&para;</a></h3>
+<p>Matches several subjects together. Each case gives one subpattern per
+subject with <a href="#tup"><code>ptn::tup(...)</code></a>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">fizzbuzz</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizzbuzz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"buzz"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">_</span><span class="w">              </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"number"</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>The subjects form one <code>std::tuple</code>, so everything <code>ptn::tup</code> supports
+  applies: bindings, guards, nested patterns and <code>ptn::match&lt;R&gt;</code>. A <code>_</code>
+  case or a whole-value handler receives that tuple.</li>
+<li>Each subject keeps its own ownership. An lvalue is borrowed and bound
+  as <code>const T &amp;</code>. An rvalue is owned, so a move-only value can move into
+  the selected handler, and a case that fails moves nothing.</li>
+<li>With one argument, <code>ptn::match(x)</code> matches <code>x</code> itself: a tuple
+  subject is not unpacked.</li>
+<li>Coverage across positions is not analysed yet, so the list needs <code>_</code>
+  or another case that matches every value, such as <code>ptn::tup(_, _)</code>.</li>
+</ul>
 <h3 id="oncases"><code>on(case1, case2, ...)</code><a class="headerlink" href="#oncases" title="Permanent link">&para;</a></h3>
 <p><code>on(...)</code> groups the case list consumed by <code>ptn::match(subject)</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
@@ -3857,8 +3903,8 @@ bindings left to right; a guard on one element attaches at its slot:</p>
   Coverage across several cases, such as <code>ptn::tup(0, _)</code> with <code>ptn::tup(_, 0)</code>, is
   not analysed yet.</li>
 </ul>
-<p>This form is experimental until v1.0. Matching several subjects at once,
-<code>ptn::match(a, b, ...)</code>, follows.</p>
+<p>This form is experimental until v1.0. To match several subjects at once,
+see <a href="#match-multiple"><code>ptn::match(a, b, ...)</code></a>.</p>
 <hr />
 <h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
 <h3 id="pred"><code>ptn::pred(f)</code> (deprecated)<a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
