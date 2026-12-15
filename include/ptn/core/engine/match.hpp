@@ -6,6 +6,7 @@
 // matching functionality, supporting both type-deduced and
 // explicit-type matching.
 
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -125,6 +126,37 @@ namespace ptn {
                                  std::remove_reference_t<T>>;
     return detail::core::engine::detail::
         pipeline_match_context<V, R>::create(std::forward<T>(value));
+  }
+
+  // `match(a, b, ...)`: several subjects matched together, as one
+  // std::tuple that `tup(...)` cases take apart. Each lvalue is
+  // stored as a reference and borrowed; each rvalue is stored by
+  // value and owned, so it can move into the selected handler.
+  template <typename R = detail::core::dsl::detail::deduced_result,
+            typename T1,
+            typename T2,
+            typename... Ts>
+  constexpr auto match(T1 &&first, T2 &&second, Ts &&...rest) {
+    static_assert(
+        !(detail::core::traits::is_case_expr_v<std::decay_t<T2>>
+          || ...
+          || detail::core::traits::is_case_expr_v<std::decay_t<Ts>>),
+        "[Patternia.match]: a case is not a subject. Write "
+        "match(subject) | on(cases...); several subjects match "
+        "together as match(a, b) | on(tup(p, q) >> handler, ...).");
+    using tuple_t = std::tuple<
+        std::conditional_t<std::is_lvalue_reference_v<T1>,
+                           T1,
+                           std::remove_reference_t<T1>>,
+        std::conditional_t<std::is_lvalue_reference_v<T2>,
+                           T2,
+                           std::remove_reference_t<T2>>,
+        std::conditional_t<std::is_lvalue_reference_v<Ts>,
+                           Ts,
+                           std::remove_reference_t<Ts>>...>;
+    return match<R>(tuple_t(std::forward<T1>(first),
+                            std::forward<T2>(second),
+                            std::forward<Ts>(rest)...));
   }
 
   // Caches an `on(...)` matcher behind a stateless factory.

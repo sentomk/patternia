@@ -214,8 +214,9 @@ handlers, such as `ptn::some(ptn::is<Circle>(ptn::has<&Circle::r>(ptn::bnd)))[pt
 
 ### Tuple patterns and multiple subjects
 
-**Implemented (experimental)** for `ptn::tup(...)`. See
-[`ptn::tup`](api.md#tup). Multiple subjects follow.
+**Implemented (experimental).** See [`ptn::tup`](api.md#tup) and
+[`ptn::match(a, b, ...)`](api.md#match-multiple). Coverage across
+positions follows.
 
 `ptn::tup(...)` matches a tuple-like subject element by element, and
 `ptn::match(a, b, ...)` matches several subjects together:

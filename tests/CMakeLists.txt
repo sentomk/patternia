@@ -44,6 +44,7 @@ set(PTN_TEST_SOURCES
   tests_eq_cxx20.cpp
   tests_on_domain.cpp
   tests_tup.cpp
+  tests_match_multiple.cpp
   tests_unqualified.cpp
   tests_wildcard_guard.cpp
   tests_some_none.cpp
