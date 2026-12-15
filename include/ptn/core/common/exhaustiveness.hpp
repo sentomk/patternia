@@ -9,7 +9,9 @@
 //     all of its values (is<T>, alt<I>, with or without $(...), with
 //     a subpattern that matches every value, or through any(...));
 //   - bool: eq<true> and eq<false>;
-//   - nullable subjects: none and some with a total subpattern.
+//   - nullable subjects: none and some with a total subpattern;
+//   - tuple-like subjects, such as those of match(a, b): every
+//     combination of their elements' states (one for other types).
 //
 // Any subject is covered by a last case that matches every value,
 // such as `_` or `$`. A case with a guard, and a pattern whose
@@ -45,6 +47,13 @@ namespace ptn::detail::exhaustiveness {
   // Names an uncovered value of a subject such as bool.
   template <auto Value>
   struct value {};
+
+  // Names an uncovered combination of a tuple-like subject's values.
+  template <typename... Elements>
+  struct tup {};
+
+  // An element of such a combination whose type is not checked.
+  struct any_value {};
 
   // Instantiated with the uncovered alternatives or values of an
   // incomplete match, so that the compiler prints them.
@@ -291,6 +300,8 @@ namespace ptn::detail::core::common::detail::coverage {
   // --------------------------------------------
 
   // Defined below.
+  template <typename S, typename = void>
+  struct tuple_states;
   template <typename S, typename... Ps>
   struct every_state_covered;
 
@@ -299,7 +310,8 @@ namespace ptn::detail::core::common::detail::coverage {
       is_checkable_v = is_variant<S>::value
                        || std::is_same_v<S, bool>
                        || pat::detail::is_nullable<S>::value
-                       || enums::is_listed_v<S>;
+                       || enums::is_listed_v<S>
+                       || tuple_states<S>::checkable;
 
   // Some pattern at the given positions is total.
   template <typename S, typename Patterns, typename Seq>
@@ -519,8 +531,11 @@ namespace ptn::detail::core::common::detail::coverage {
   // uncovered states, as missing_case<...>.
 
   // State I of S, as named in missing_case.
+  // An element of a tuple-like subject that is not checked.
   template <typename S, std::size_t I, typename = void>
-  struct state_name;
+  struct state_name {
+    using type = exhaustiveness::any_value;
+  };
   template <typename... Ts, std::size_t I>
   struct state_name<std::variant<Ts...>, I> {
     using type = exhaustiveness::alternative<
@@ -577,4 +592,152 @@ namespace ptn::detail::core::common::detail::coverage {
         std::make_index_sequence<state_count<S>::value>{}))>::type;
   };
 
+  // --- Tuple-like subjects: one state per combination of the
+  // elements' states, the first element's most significant. An
+  // unchecked element has one state, which only a total pattern
+  // covers. Over max_states combinations, nothing is checked.
+
+  inline constexpr std::size_t max_states = 64;
+
+  template <typename S, std::size_t J>
+  using element_t = meta::remove_cvref_t<std::tuple_element_t<J, S>>;
+
+  template <typename E>
+  inline constexpr std::size_t
+      states_of = is_checkable_v<E> ? state_count<E>::value : 1;
+
+  template <typename S, std::size_t I>
+  struct state_name<S,
+                    I,
+                    std::enable_if_t<tuple_states<S>::checkable>> {
+    using type = typename tuple_states<S>::template name<I>;
+  };
+
+  // Product of Ns..., at most max_states + 1.
+  template <std::size_t... Ns>
+  struct states_product : std::integral_constant<std::size_t, 1> {};
+  template <std::size_t N, std::size_t... Ns>
+  struct states_product<N, Ns...>
+      : std::integral_constant<
+            std::size_t,
+            (N * states_product<Ns...>::value > max_states
+                 ? max_states + 1
+                 : N * states_product<Ns...>::value)> {};
+
+  template <typename S, typename Seq>
+  struct tuple_states_of;
+  template <typename S, std::size_t... J>
+  struct tuple_states_of<S, std::index_sequence<J...>> {
+    static constexpr std::size_t
+        count = states_product<states_of<element_t<S, J>>...>::value;
+    static constexpr bool
+        checkable = (is_checkable_v<element_t<S, J>> || ...)
+                    && count <= max_states;
+
+    // The state of element K in state I.
+    template <std::size_t I, std::size_t K>
+    static constexpr std::size_t
+        digit = I
+                / states_product<(J > K ? states_of<element_t<S, J>>
+                                        : 1)...>::value
+                % states_of<element_t<S, K>>;
+
+    using elements = std::tuple<element_t<S, J>...>;
+    template <std::size_t I>
+    using digits = std::index_sequence<digit<I, J>...>;
+
+    template <std::size_t I>
+    using name = exhaustiveness::tup<
+        typename state_name<element_t<S, J>, digit<I, J>>::type...>;
+  };
+
+  template <typename S, typename>
+  struct tuple_states {
+    static constexpr bool checkable = false;
+  };
+  template <typename S>
+  struct tuple_states<
+      S,
+      std::enable_if_t<pat::detail::is_tuple_like<S>::value
+                       && std::tuple_size<S>::value - 1 < 16>>
+      : tuple_states_of<
+            S,
+            std::make_index_sequence<std::tuple_size<S>::value>> {};
+
+  template <typename S>
+  struct state_count<S, std::enable_if_t<tuple_states<S>::checkable>>
+      : std::integral_constant<std::size_t, tuple_states<S>::count> {
+  };
+
+  // tup(...) covers state I when each element pattern covers its
+  // part.
+  template <typename Es, typename Digits, typename... Ps>
+  struct elements_cover;
+  template <typename... Es, std::size_t... D, typename... Ps>
+  struct elements_cover<std::tuple<Es...>,
+                        std::index_sequence<D...>,
+                        Ps...>
+      : std::conjunction<covers<Ps, Es, D>...> {};
+
+  template <typename P, typename S, std::size_t I, typename = void>
+  struct tuple_covers : std::bool_constant<is_total_v<P, S>> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct tuple_covers<
+      pat::detail::tuple_pattern<Ps...>,
+      S,
+      I,
+      std::enable_if_t<
+          pat::detail::has_tuple_size<S, sizeof...(Ps)>::value>>
+      : elements_cover<typename tuple_states<S>::elements,
+                       typename tuple_states<S>::template digits<I>,
+                       Ps...> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct tuple_covers<pat::detail::any_pattern<Ps...>, S, I>
+      : std::bool_constant<(
+            tuple_covers<canonical_t<Ps>, S, I>::value || ...)> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct tuple_covers<pat::detail::all_pattern<Ps...>, S, I>
+      : std::bool_constant<(
+            tuple_covers<canonical_t<Ps>, S, I>::value && ...)> {};
+  template <typename Tag, typename Sub, typename S, std::size_t I>
+  struct tuple_covers<pat::detail::binding_as_pattern<Tag, Sub>,
+                      S,
+                      I> : tuple_covers<canonical_t<Sub>, S, I> {};
+
+  template <typename P, typename S, std::size_t I>
+  struct covers<P,
+                S,
+                I,
+                std::enable_if_t<tuple_states<S>::checkable>>
+      : tuple_covers<canonical_t<P>, S, I> {};
+
 } // namespace ptn::detail::core::common::detail::coverage
+
+namespace ptn::detail::core::common::detail {
+
+  template <typename S, std::size_t... J>
+  void throw_unmatched_elements(const S &s,
+                                std::index_sequence<J...>) {
+    (detail::throw_unmatched(pat::detail::tuple_get<J>(s)), ...);
+  }
+
+  template <typename S>
+  void throw_unmatched(const S &s) {
+    if constexpr (coverage::is_variant<S>::value) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+      if (s.valueless_by_exception())
+        throw std::bad_variant_access{};
+#endif
+    }
+    else if constexpr (enums::is_listed_v<S>) {
+      if (!enums::contains<S>(
+              s, std::make_index_sequence<enums::count_v<S>>{}))
+        domain_violation();
+    }
+    else if constexpr (coverage::tuple_states<S>::checkable) {
+      throw_unmatched_elements(
+          s, std::make_index_sequence<std::tuple_size<S>::value>{});
+    }
+  }
+
+} // namespace ptn::detail::core::common::detail

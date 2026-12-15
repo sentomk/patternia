@@ -462,6 +462,10 @@ that would have closed the gap, the diagnostic suggests `ptn::eq<...>`.
 
 ### Exhaustiveness for nested and multi-subject matches
 
+**Implemented for multiple subjects and tuple-like subjects** (#195).
+See [Exhaustive matches](api.md#exhaustive-matches). Nested patterns
+under `ptn::is`, `ptn::alt` and `ptn::some` follow.
+
 Exhaustiveness checking extends to `ptn::tup(...)`, `ptn::some` / `ptn::none`,
 `ptn::has<...>(...)`, and nested variants using a pattern-matrix algorithm.
 A missing combination is reported at compile time. For very large
