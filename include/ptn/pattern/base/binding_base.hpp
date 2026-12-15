@@ -49,7 +49,7 @@ namespace ptn::detail::pat::base {
     // Returns: A guarded_pattern that combines the pattern with the
     // predicate.
     template <typename Pred>
-    auto operator[](Pred &&pred) const {
+    constexpr auto operator[](Pred &&pred) const {
       using D       = std::decay_t<Derived>;
       auto resolved = guard_resolver<D>::apply(
           std::forward<Pred>(pred));
