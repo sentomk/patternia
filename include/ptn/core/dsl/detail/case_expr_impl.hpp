@@ -215,22 +215,27 @@ namespace ptn::detail::core::dsl::detail {
         std::forward<Exprs>(exprs)...);
   }
 
-  template <typename>
-  inline constexpr bool on_dependent_false = false;
+  // The domain of on<E>(...): the enumerators of E.
+  template <typename E>
+  struct enum_domain {};
 
-  // `on<R>(cases...)` set the result type before v1.0; that is now
-  // `match<R>(x)`. A call with an explicit template argument selects
-  // this overload: the one above would take it as the type of the
-  // first case, which is not viable for an actual case expression.
-  template <typename Result, typename... Exprs>
+  // `on<E>(cases...)`: the subject (an E or an integer) must be an
+  // enumerator of E, and the cases match it as an E. An explicit
+  // template argument selects this overload, not the one above.
+  template <typename Domain, typename... Exprs>
   constexpr auto on(Exprs &&...exprs) {
-    static_assert(on_dependent_false<Result>,
-                  "[Patternia.on]: on<R>(...) no longer sets the "
-                  "result type. Write ptn::match<R>(subject) | "
-                  "on(...) instead, as for std::visit<R>.");
-    // The cases still form a valid match, so nothing else is
-    // reported.
-    return on_cases<deduced_result, std::decay_t<Exprs>...>(
+    static_assert(
+        std::is_enum_v<Domain>,
+        "[Patternia.on]: on<D>(...) takes an enumeration D, "
+        "the domain of the subject's values; on<R> no longer "
+        "sets the result type. For that, write "
+        "ptn::match<R>(subject) | on(...), as for "
+        "std::visit<R>.");
+    // Otherwise the cases still form a valid match: no other error.
+    using spec = std::conditional_t<std::is_enum_v<Domain>,
+                                    enum_domain<Domain>,
+                                    deduced_result>;
+    return on_cases<spec, std::decay_t<Exprs>...>(
         std::forward<Exprs>(exprs)...);
   }
 

@@ -1920,22 +1920,27 @@ namespace ptn::detail::core::dsl::detail {
         std::forward<Exprs>(exprs)...);
   }
 
-  template <typename>
-  inline constexpr bool on_dependent_false = false;
+  // The domain of on<E>(...): the enumerators of E.
+  template <typename E>
+  struct enum_domain {};
 
-  // `on<R>(cases...)` set the result type before v1.0; that is now
-  // `match<R>(x)`. A call with an explicit template argument selects
-  // this overload: the one above would take it as the type of the
-  // first case, which is not viable for an actual case expression.
-  template <typename Result, typename... Exprs>
+  // `on<E>(cases...)`: the subject (an E or an integer) must be an
+  // enumerator of E, and the cases match it as an E. An explicit
+  // template argument selects this overload, not the one above.
+  template <typename Domain, typename... Exprs>
   constexpr auto on(Exprs &&...exprs) {
-    static_assert(on_dependent_false<Result>,
-                  "[Patternia.on]: on<R>(...) no longer sets the "
-                  "result type. Write ptn::match<R>(subject) | "
-                  "on(...) instead, as for std::visit<R>.");
-    // The cases still form a valid match, so nothing else is
-    // reported.
-    return on_cases<deduced_result, std::decay_t<Exprs>...>(
+    static_assert(
+        std::is_enum_v<Domain>,
+        "[Patternia.on]: on<D>(...) takes an enumeration D, "
+        "the domain of the subject's values; on<R> no longer "
+        "sets the result type. For that, write "
+        "ptn::match<R>(subject) | on(...), as for "
+        "std::visit<R>.");
+    // Otherwise the cases still form a valid match: no other error.
+    using spec = std::conditional_t<std::is_enum_v<Domain>,
+                                    enum_domain<Domain>,
+                                    deduced_result>;
+    return on_cases<spec, std::decay_t<Exprs>...>(
         std::forward<Exprs>(exprs)...);
   }
 
@@ -3399,6 +3404,7 @@ namespace ptn::detail::core::dsl::detail {
 #include <cstdlib>
 #include <variant>
 #include <initializer_list>
+#include <stdexcept>
 
 
 // ---- begin ptn/core/common/index_switch.hpp ----
@@ -5286,6 +5292,17 @@ namespace ptn::detail::core::common {
 // ---- end ptn/core/common/optimize.hpp ----
 
 namespace ptn::detail::core::common {
+
+  // Thrown for a value that is no enumerator of on<E>, or of the
+  // subject's enumeration in a match without `_`.
+  class bad_domain : public std::out_of_range {
+  public:
+    bad_domain()
+        : std::out_of_range("[Patternia.on]: the value is not an "
+                            "enumerator of the match's domain.") {
+    }
+  };
+
 #if defined(_MSC_VER)
 #define PTN_DETAIL_NOINLINE __declspec(noinline)
 #elif defined(__GNUC__) || defined(__clang__)
@@ -5565,15 +5582,27 @@ namespace ptn::detail::core::common {
     template <typename... Ts>
     struct is_std_variant<std::variant<Ts...>> : std::true_type {};
 
+    // A value outside the enumerators of its enumeration.
+    [[noreturn]] inline void domain_violation() {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+      throw bad_domain{};
+#else
+      std::abort();
+#endif
+    }
+
     // Reached when no case matched. Only a complete match without a
-    // fallback gets here, and only for a variant that is
-    // valueless_by_exception(): report it like std::visit does.
+    // fallback gets here: for a variant that is
+    // valueless_by_exception(), reported like std::visit does, or
+    // for an enumeration value that is not an enumerator.
     template <typename Result, typename Subject>
     [[noreturn]] inline Result no_case_matched(const Subject &) {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       if constexpr (is_std_variant<std::remove_cv_t<Subject>>::value)
         throw std::bad_variant_access{};
 #endif
+      if constexpr (std::is_enum_v<std::remove_cv_t<Subject>>)
+        domain_violation();
       std::abort();
     }
 
@@ -10274,28 +10303,41 @@ namespace ptn::detail::core::common::detail {
 
 namespace ptn::detail::core::common::detail::enums {
 
+  constexpr bool is_identifier(std::string_view s) {
+    if (s.empty() || (s[0] >= '0' && s[0] <= '9'))
+      return false;
+    for (char c : s)
+      if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+            || (c >= '0' && c <= '9') || c == '_'))
+        return false;
+    return true;
+  }
+
+  // The value ends at the last `]` (GCC, Clang) or `>(` (MSVC). Only
+  // an enumerator ends in an identifier: `Ok` in `<unnamed>::S::Ok`,
+  // never in `(ns::S)9`.
   template <auto V>
   constexpr bool prints_as_name() {
 #if defined(__clang__) || defined(__GNUC__)
     constexpr std::string_view text = __PRETTY_FUNCTION__,
-                               mark = "V = ";
+                               mark = "V = ", end = "]";
 #elif defined(_MSC_VER)
     constexpr std::string_view text = __FUNCSIG__,
-                               mark = "prints_as_name<";
+                               mark = "prints_as_name<", end = ">(";
 #else
-    constexpr std::string_view text = "", mark = "";
+    constexpr std::string_view text = "", mark = "", end = "";
 #endif
-    constexpr std::size_t at = mark.empty() ? text.npos
-                                            : text.find(mark);
-    if constexpr (at == text.npos
-                  || at + mark.size() >= text.size()) {
+    std::size_t at = mark.empty() ? text.npos : text.find(mark);
+    if (at == text.npos)
       return false;
-    }
-    else {
-      constexpr char c = text[at + mark.size()];
-      return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-             || c == '_';
-    }
+    at += mark.size();
+    const std::size_t last = text.rfind(end);
+    if (last == text.npos || last < at)
+      return false;
+    std::string_view value = text.substr(at, last - at);
+    std::size_t      colon = value.rfind(':');
+    return is_identifier(
+        colon == value.npos ? value : value.substr(colon + 1));
   }
 
   enum class probe : unsigned char {
@@ -10356,6 +10398,29 @@ namespace ptn::detail::core::common::detail::enums {
   // empty list would count as covered.
   template <typename E>
   inline constexpr bool is_listed_v = count_v<E> > 0;
+
+  // Whether v (an E or an integer) is an enumerator of E. Integers
+  // compare by value, so one that would wrap into E never matches.
+  template <typename E, typename T, std::size_t... I>
+  constexpr bool contains(const T &v, std::index_sequence<I...>) {
+    if constexpr (std::is_same_v<T, E>) {
+      return ((v == at_v<E, I>) || ...);
+    }
+    else {
+      auto equals = [&](long long e) {
+        return std::is_signed_v<T>
+                   ? static_cast<long long>(v) == e
+                   : e >= 0
+                         && static_cast<unsigned long long>(v)
+                                == static_cast<unsigned long long>(
+                                    e);
+      };
+      return (
+          equals(static_cast<long long>(
+              static_cast<std::underlying_type_t<E>>(at_v<E, I>)))
+          || ...);
+    }
+  }
 
 } // namespace ptn::detail::core::common::detail::enums
 // ---- end ptn/core/common/enum_values.hpp ----
@@ -11398,6 +11463,60 @@ namespace ptn::detail::core::engine::detail {
       }
     }
 
+    template <typename, typename>
+    friend class pipeline_match_context;
+
+    template <typename Spec>
+    struct enum_domain_of {
+      using type = void;
+    };
+    template <typename E>
+    struct enum_domain_of<core::dsl::detail::enum_domain<E>> {
+      using type = E;
+    };
+
+    // `on<E>(...)`: the subject must be an enumerator of E, then the
+    // cases match it as an owned E.
+    template <typename Spec,
+              typename... Cases,
+              typename CasesStorage>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
+    apply_on(CasesStorage &&cases) && {
+      using E = typename enum_domain_of<Spec>::type;
+      if constexpr (std::is_void_v<E>) {
+        return std::move(*this)
+            .template eval_on_cases<MatchResult, Cases...>(
+                std::forward<CasesStorage>(cases));
+      }
+      else {
+        namespace en      = core::common::detail::enums;
+        using S           = meta::remove_cvref_t<subject_type>;
+        constexpr bool by = std::is_same_v<S, E>
+                            || std::is_integral_v<S>;
+        static_assert(
+            en::is_listed_v<E>,
+            "[Patternia.on]: on<E> needs the enumerators of E: "
+            "an enumeration with a one-byte underlying type.");
+        static_assert(
+            by,
+            "[Patternia.on]: on<E> takes a subject of type E "
+            "or of an integer type.");
+        if constexpr (en::is_listed_v<E> && by) {
+          if (!en::contains<E>(
+                  std::as_const(subject_),
+                  std::make_index_sequence<en::count_v<E>>{}))
+            core::common::detail::domain_violation();
+          return pipeline_match_context<E, MatchResult>::create(
+                     static_cast<E>(subject_))
+              .template eval_on_cases<MatchResult, Cases...>(
+                  std::forward<CasesStorage>(cases));
+        }
+        else {
+          return traits::detail::unreachable_t{};
+        }
+      }
+    }
+
   public:
     static constexpr auto create(subject_type &&subject) {
       return pipeline_match_context{
@@ -11411,26 +11530,23 @@ namespace ptn::detail::core::engine::detail {
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
         core::dsl::detail::on_cases<Spec, Cases...> &on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              on_cases.cases);
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          on_cases.cases);
     }
 
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     operator|(const core::dsl::detail::on_cases<Spec, Cases...>
                   &on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              on_cases.cases);
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          on_cases.cases);
     }
 
     template <typename Spec, typename... Cases>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto) operator|(
         core::dsl::detail::on_cases<Spec, Cases...> &&on_cases) && {
-      return std::move(*this)
-          .template eval_on_cases<MatchResult, Cases...>(
-              std::move(on_cases.cases));
+      return std::move(*this).template apply_on<Spec, Cases...>(
+          std::move(on_cases.cases));
     }
   };
 
@@ -12102,6 +12218,7 @@ namespace ptn::detail::core::common::detail::coverage {
 namespace ptn {
   // Imports DSL operators.
   using ptn::detail::core::dsl::ops::operator>>;
+  using ptn::detail::core::common::bad_domain;
   using ptn::detail::core::dsl::to;
   using ptn::detail::core::dsl::detail::on;
 
