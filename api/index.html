@@ -3057,8 +3057,8 @@ subject with <a href="#tup"><code>ptn::tup(...)</code></a>:</p>
   the selected handler, and a case that fails moves nothing.</li>
 <li>With one argument, <code>ptn::match(x)</code> matches <code>x</code> itself: a tuple
   subject is not unpacked.</li>
-<li>Coverage across positions is not analysed yet, so the list needs <code>_</code>
-  or another case that matches every value, such as <code>ptn::tup(_, _)</code>.</li>
+<li>The cases need no <code>_</code> when together they cover every combination of
+  the subjects' values; see <a href="#exhaustive-matches">Exhaustive matches</a>.</li>
 </ul>
 <h3 id="oncases"><code>on(case1, case2, ...)</code><a class="headerlink" href="#oncases" title="Permanent link">&para;</a></h3>
 <p><code>on(...)</code> groups the case list consumed by <code>ptn::match(subject)</code>.</p>
@@ -3110,6 +3110,10 @@ subject. Coverage is checked at compile time for:</p>
 <td><code>ptn::none</code> and either <code>ptn::some</code> or <code>ptn::some(p)</code> with a total subpattern</td>
 </tr>
 <tr>
+<td>a tuple-like subject, such as <code>ptn::match(a, b)</code></td>
+<td>every combination of its elements' values, with <code>ptn::tup(...)</code> cases</td>
+</tr>
+<tr>
 <td>any subject</td>
 <td>a last case that matches every value, such as <code>_</code>, <code>$</code>, <code>ptn::has&lt;...&gt;(_, _)</code> or <code>ptn::tup(_, _)</code></td>
 </tr>
@@ -3159,6 +3163,27 @@ subject. Coverage is checked at compile time for:</p>
   with <code>_</code>.</p>
 <p>Other subjects, such as integers, wider enumerations and strings, still
 need a fallback.</p>
+<p>For a tuple-like subject, each element above contributes its values,
+and an element of another type, such as <code>int</code>, counts as one value
+that only a pattern matching everything covers. <code>ptn::tup(p, q)</code> covers
+a combination when <code>p</code> and <code>q</code> cover their parts:</p>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">wait</span><span class="p">(</span><span class="n">Light</span><span class="w"> </span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">delay</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="n">delay</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Light</span><span class="o">::</span><span class="n">Green</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">none</span><span class="p">)</span><span class="w">             </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="n">$</span><span class="p">))</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">d</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete: every (Light, empty or present) pair is covered</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>A missing combination is named as <code>missing_case&lt;tup&lt;value&lt;false&gt;,
+  value&lt;Light::Red&gt;&gt;&gt;</code>, with <code>any_value</code> for an unchecked element. Over
+  64 combinations, nothing is checked and the match needs <code>_</code>.</li>
+<li>One alternative split across cases, as in <code>ptn::is&lt;P&gt;(ptn::tup(ptn::eq&lt;true&gt;, _))</code>
+  and <code>ptn::is&lt;P&gt;(ptn::tup(ptn::eq&lt;false&gt;, _))</code>, does not cover <code>P</code>.</li>
+<li>When no case matches at run time, the element at fault throws as it
+  would alone: <code>std::bad_variant_access</code> or <code>ptn::bad_domain</code>.</li>
+</ul>
 <p>The enumerators of a one-byte enumeration are found at compile time: a
 template argument that is an enumerator prints as its name, so each of
 the 256 values of the underlying type is tried. Enumerators sharing a

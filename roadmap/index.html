@@ -2730,6 +2730,9 @@ time, such as <code>ptn::eq&lt;&gt;(...)</code>, <code>_[cond]</code> and plain 
 coverage. When a match is not exhaustive and contains a runtime literal
 that would have closed the gap, the diagnostic suggests <code>ptn::eq&lt;...&gt;</code>.</p>
 <h3 id="exhaustiveness-for-nested-and-multi-subject-matches">Exhaustiveness for nested and multi-subject matches<a class="headerlink" href="#exhaustiveness-for-nested-and-multi-subject-matches" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented for multiple subjects and tuple-like subjects</strong> (#195).
+See <a href="../api/#exhaustive-matches">Exhaustive matches</a>. Nested patterns
+under <code>ptn::is</code>, <code>ptn::alt</code> and <code>ptn::some</code> follow.</p>
 <p>Exhaustiveness checking extends to <code>ptn::tup(...)</code>, <code>ptn::some</code> / <code>ptn::none</code>,
 <code>ptn::has&lt;...&gt;(...)</code>, and nested variants using a pattern-matrix algorithm.
 A missing combination is reported at compile time. For very large
