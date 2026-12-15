@@ -30,6 +30,7 @@
 #include <utility>
 #include <variant>
 
+#include "ptn/core/common/enum_values.hpp"
 #include "ptn/core/common/owned_eval.hpp"
 
 // Only diagnostics name these types; users never write them, so they
@@ -258,6 +259,46 @@ namespace ptn::detail::core::common::detail::coverage {
   struct covers_state<pat::detail::all_pattern<Ps...>, S, B>
       : std::bool_constant<(covers_state_v<Ps, S, B> && ...)> {};
 
+  // --- Listed enumerations (enum_values.hpp): state I is the I-th
+  // distinct enumerator value.
+
+  template <auto V, typename E, std::size_t I>
+  struct literal_is_enumerator
+      : std::bool_constant<V == enums::at_v<E, I>> {};
+
+  template <typename P, typename E, std::size_t I>
+  struct covers_enum : std::bool_constant<is_total_v<P, E>> {};
+  template <typename P, typename E, std::size_t I>
+  inline constexpr bool
+      covers_enum_v = covers_enum<canonical_t<P>, E, I>::value;
+  template <auto V, typename E, std::size_t I>
+  struct covers_enum<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      E,
+      I> : std::conjunction<std::is_same<decltype(V), E>,
+                            literal_is_enumerator<V, E, I>> {};
+  template <typename Tag, typename Sub, typename E, std::size_t I>
+  struct covers_enum<pat::detail::binding_as_pattern<Tag, Sub>, E, I>
+      : std::bool_constant<covers_enum_v<Sub, E, I>> {};
+  template <typename... Ps, typename E, std::size_t I>
+  struct covers_enum<pat::detail::any_pattern<Ps...>, E, I>
+      : std::bool_constant<(covers_enum_v<Ps, E, I> || ...)> {};
+  template <typename... Ps, typename E, std::size_t I>
+  struct covers_enum<pat::detail::all_pattern<Ps...>, E, I>
+      : std::bool_constant<(covers_enum_v<Ps, E, I> && ...)> {};
+
+  template <typename E, std::size_t I, typename... Ps>
+  struct enumerator_covered
+      : std::bool_constant<(covers_enum_v<Ps, E, I> || ...)> {};
+
+  template <typename E, typename Seq, typename... Ps>
+  struct every_enumerator_covered;
+  template <typename E, std::size_t... I, typename... Ps>
+  struct every_enumerator_covered<E,
+                                  std::index_sequence<I...>,
+                                  Ps...>
+      : std::conjunction<enumerator_covered<E, I, Ps...>...> {};
+
   // --- Whole case lists.
   // --------------------------------------------
 
@@ -265,7 +306,8 @@ namespace ptn::detail::core::common::detail::coverage {
   inline constexpr bool
       is_checkable_v = is_variant<S>::value
                        || std::is_same_v<S, bool>
-                       || pat::detail::is_nullable<S>::value;
+                       || pat::detail::is_nullable<S>::value
+                       || enums::is_listed_v<S>;
 
   // Some pattern at the given positions is total.
   template <typename S, typename Patterns, typename Seq>
@@ -295,11 +337,18 @@ namespace ptn::detail::core::common::detail::coverage {
 
   template <typename S, typename... Ps>
   struct covers_every_value
-      : std::conjunction<std::bool_constant<
-                             std::is_same_v<S, bool>
-                             || pat::detail::is_nullable<S>::value>,
-                         state_covered<S, false, Ps...>,
-                         state_covered<S, true, Ps...>> {};
+      : std::conditional_t<
+            enums::is_listed_v<S>,
+            every_enumerator_covered<
+                S,
+                std::make_index_sequence<enums::count_v<S>>,
+                Ps...>,
+            std::conjunction<
+                std::bool_constant<
+                    std::is_same_v<S, bool>
+                    || pat::detail::is_nullable<S>::value>,
+                state_covered<S, false, Ps...>,
+                state_covered<S, true, Ps...>>> {};
   template <typename... Ts, typename... Ps>
   struct covers_every_value<std::variant<Ts...>, Ps...>
       : every_alt_covered<std::variant<Ts...>,
@@ -354,7 +403,7 @@ namespace ptn::detail::core::common::detail::coverage {
     using type = exhaustiveness::missing_case<Ms...>;
   };
 
-  template <typename S, typename List>
+  template <typename S, typename List, typename = void>
   struct missing;
 
   template <typename... Ts, typename... Ps>
@@ -378,8 +427,30 @@ namespace ptn::detail::core::common::detail::coverage {
         std::index_sequence_for<Ts...>{}))>::type;
   };
 
+  // The uncovered enumerators, as value<E::x>.
+  template <typename E, typename... Ps>
+  struct missing<E,
+                 pattern_list<E, Ps...>,
+                 std::enable_if_t<enums::is_listed_v<E>>> {
+    template <std::size_t I>
+    using entry = std::conditional_t<
+        enumerator_covered<E, I, Ps...>::value,
+        std::tuple<>,
+        std::tuple<exhaustiveness::value<enums::at_v<E, I>>>>;
+
+    template <std::size_t... I>
+    static auto entries(std::index_sequence<I...>)
+        -> decltype(std::tuple_cat(std::declval<entry<I>>()...));
+
+    using type = typename as_missing_case<decltype(entries(
+        std::make_index_sequence<enums::count_v<E>>{}))>::type;
+  };
+
   template <typename S, typename... Ps>
-  struct missing<S, pattern_list<S, Ps...>> {
+  struct missing<S,
+                 pattern_list<S, Ps...>,
+                 std::enable_if_t<!enums::is_listed_v<S>
+                                  && !is_variant<S>::value>> {
     template <bool Present>
     using state = std::conditional_t<
         std::is_same_v<S, bool>,
@@ -404,11 +475,14 @@ namespace ptn::detail::core::common::detail::coverage {
   // Unknown patterns can match every state, and a guard narrows what
   // a case covers, not what it can match.
 
-  template <typename S>
+  template <typename S, typename = void>
   struct state_count : std::integral_constant<std::size_t, 2> {};
   template <typename... Ts>
   struct state_count<std::variant<Ts...>>
       : std::integral_constant<std::size_t, sizeof...(Ts)> {};
+  template <typename E>
+  struct state_count<E, std::enable_if_t<enums::is_listed_v<E>>>
+      : std::integral_constant<std::size_t, enums::count_v<E>> {};
 
   template <typename P, typename S, std::size_t I, typename = void>
   struct may_match : std::true_type {};
@@ -467,9 +541,21 @@ namespace ptn::detail::core::common::detail::coverage {
   struct may_match<pat::detail::all_pattern<Ps...>, S, I>
       : std::bool_constant<(may_match_v<Ps, S, I> && ...)> {};
 
-  template <typename P, typename S, std::size_t I>
+  template <typename P, typename S, std::size_t I, typename = void>
   struct covers : std::bool_constant<covers_state_v<P, S, I == 1>> {
   };
+  template <typename P, typename E, std::size_t I>
+  struct covers<P, E, I, std::enable_if_t<enums::is_listed_v<E>>>
+      : std::bool_constant<covers_enum_v<P, E, I>> {};
+  // A literal of the enumeration can match only its own state.
+  template <auto V, typename E, std::size_t I>
+  struct may_match<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      E,
+      I,
+      std::enable_if_t<enums::is_listed_v<E>>>
+      : std::disjunction<std::negation<std::is_same<decltype(V), E>>,
+                         literal_is_enumerator<V, E, I>> {};
   template <typename P, typename... Ts, std::size_t I>
   struct covers<P, std::variant<Ts...>, I>
       : std::bool_constant<covers_alt_v<P, std::variant<Ts...>, I>> {

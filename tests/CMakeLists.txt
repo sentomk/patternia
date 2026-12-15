@@ -265,6 +265,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/redundant_bool_value.cpp
   compile_fail/redundant_after_complete_list.cpp
   compile_fail/redundant_optional_state.cpp
+  compile_fail/exhaustive_enum_missing_value.cpp
+  compile_fail/redundant_enum_alias.cpp
   compile_fail/is_foreign_type_not_redundant.cpp
   compile_fail/some_missing_none.cpp
   compile_fail/some_partial_value.cpp
