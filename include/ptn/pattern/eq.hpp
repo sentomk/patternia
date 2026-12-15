@@ -124,6 +124,12 @@ namespace ptn::detail::core::common::detail {
 
 namespace ptn::detail::core::common::detail::coverage {
 
+  // `eq<V>(p)` can match only where both eq<V> and p can.
+  template <typename L, typename Sub, typename S, std::size_t I>
+  struct may_match<pat::detail::eq_sub_pattern<L, Sub>, S, I>
+      : std::bool_constant<may_match_v<L, S, I>
+                           && may_match_v<Sub, S, I>> {};
+
   // `eq<V>(p)` covers what eq<V> covers when p matches every value.
   template <typename L, typename Sub, typename S, bool B>
   struct covers_state<pat::detail::eq_sub_pattern<L, Sub>, S, B>

@@ -38,10 +38,12 @@ TEST(TypePattern, AltByIndex) {
 TEST(TypePattern, SimpleVariantDispatchPreservesFirstMatchWins) {
   std::variant<int, std::string> v = 42;
 
+  // Two plain is<int>() cases would make the second redundant, a
+  // compile error; a guard keeps both reachable and overlapping.
   int hit_count = 0;
   int result    = ptn::match(v)
                | ptn::on(
-                   ptn::is<int>() >>
+                   ptn::is<int>(ptn::$[ptn::_ > 0]) >>
                        [&] {
                          ++hit_count;
                          return 1;

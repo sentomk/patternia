@@ -168,6 +168,20 @@ double area(const Shape &s) {
   type) or `missing_case<value<false>>`. These types belong to the
   implementation, in `ptn::detail`; code never names them.
 - A trailing `_` or `$` after a complete list stays allowed.
+- On the same subjects, a case that the cases before it already cover
+  can never be selected and does not compile. The diagnostic names its
+  position, counted from 1, as `redundant_case<2>`:
+
+  ```cpp
+  ptn::match(v) | on(
+    ptn::is<int> >> 1,
+    ptn::is<int>(0) >> 2,   // redundant_case<2>: is<int> matched every int
+    _ >> 3
+  );
+  ```
+
+  A guard covers nothing, so a guarded case leaves later ones
+  reachable: `ptn::is<int>($[_ > 0])` followed by `ptn::is<int>` is fine.
 - A variant that is `valueless_by_exception()` matches no case. A match
   without a fallback then throws `std::bad_variant_access`, as
   `std::visit` does, or calls `std::abort` when exceptions are disabled.

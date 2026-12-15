@@ -113,10 +113,12 @@ TEST(CanonicalPatterns, BoundBareFormBindsTheAlternative) {
 TEST(CanonicalPatterns, FirstMatchStillWins) {
   std::variant<int, std::string> v = 5;
 
+  // Both cases match 5, and the second is still reachable for other
+  // ints, so it is not redundant: the first one wins.
   int hits   = 0;
   int result = ptn::match(v)
                | ptn::on(
-                   ptn::is<int> >>
+                   ptn::is<int>(ptn::$[ptn::_ > 0]) >>
                        [&] {
                          ++hits;
                          return 1;
