@@ -254,10 +254,10 @@ ptn::match(v) | ptn::on(
 ### Exhaustiveness checking
 
 **Partly implemented:** `std::variant`, `bool`, optional and pointer
-subjects, and a last case that matches every value. See
+subjects, and a last case that matches every value, together with
+redundant cases on those subjects. See
 [Exhaustive matches](api.md#exhaustive-matches). Enumerations, domains,
-nested and multi-subject coverage, and redundant cases
-follow.
+and nested and multi-subject coverage follow.
 
 The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
@@ -466,15 +466,18 @@ matches the check stops at a fixed limit and asks for `_` instead.
 
 ### Redundant cases
 
-A case that can never be selected because earlier cases already cover
-everything it matches becomes a compile-time error. This extends the
-current check for a repeated `ptn::alt<I>` to `ptn::is<T>`, combinators, and any
-case written after a complete list. The one exception is a trailing
-`_` or `$`, which stays allowed.
+**Implemented** for variant, `bool`, optional and pointer subjects.
 
-This is a breaking change: code that compiles today with an
-unreachable case stops compiling. The release notes will list it, and
-the error names the case to delete.
+A case that can never be selected because earlier cases already cover
+everything it matches is a compile-time error, for `ptn::is<T>`,
+`ptn::alt<I>`, `ptn::eq<true>` / `ptn::eq<false>`, `ptn::some` /
+`ptn::none`, combinators, and any case after a complete list. A
+trailing `_` or `$` stays allowed. Enumerations and nested patterns
+follow with their coverage.
+
+This is a breaking change: code that compiled with an unreachable case
+stops compiling. The v1.0 release notes list it, and the error names
+the case to delete.
 
 Enumerators that share a value are one case. If `E::Alias` has the
 same value as `E::A`, then `ptn::eq<E::A>` and `ptn::eq<E::Alias>` match the

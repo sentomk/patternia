@@ -260,6 +260,11 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/exhaustive_guard_does_not_cover.cpp
   compile_fail/exhaustive_runtime_subpattern_does_not_cover.cpp
   compile_fail/exhaustive_bool_missing_value.cpp
+  compile_fail/redundant_variant_alternative.cpp
+  compile_fail/redundant_bool_value.cpp
+  compile_fail/redundant_after_complete_list.cpp
+  compile_fail/redundant_optional_state.cpp
+  compile_fail/is_foreign_type_not_redundant.cpp
   compile_fail/some_missing_none.cpp
   compile_fail/some_partial_value.cpp
   compile_fail/none_non_nullable.cpp

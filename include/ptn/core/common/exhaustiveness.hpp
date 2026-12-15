@@ -57,6 +57,21 @@ namespace ptn::detail::exhaustiveness {
         "each, or end the list with '_ >> handler'.");
   };
 
+  // Instantiated with the position of a case, counted from 1, that
+  // can never be selected: the cases before it already match every
+  // value it matches.
+  template <std::size_t Position>
+  struct redundant_case {
+    static_assert(
+        Position == 0,
+        "[Patternia.on]: redundant case. The template "
+        "argument of redundant_case is its position, counted "
+        "from 1: the cases before it already match every "
+        "value it matches, so it can never be selected. Tip: "
+        "delete it, or move it before the cases that cover "
+        "it.");
+  };
+
 } // namespace ptn::detail::exhaustiveness
 
 namespace ptn::detail::core::common::detail::coverage {
@@ -383,5 +398,141 @@ namespace ptn::detail::core::common::detail::coverage {
         std::declval<entry<false>>(),
         std::declval<entry<true>>()))>::type;
   };
+
+  // --- Redundant cases: every state a case can match (alternative
+  // I, or false/empty = 0 and true/present = 1) is covered earlier.
+  // Unknown patterns can match every state, and a guard narrows what
+  // a case covers, not what it can match.
+
+  template <typename S>
+  struct state_count : std::integral_constant<std::size_t, 2> {};
+  template <typename... Ts>
+  struct state_count<std::variant<Ts...>>
+      : std::integral_constant<std::size_t, sizeof...(Ts)> {};
+
+  template <typename P, typename S, std::size_t I, typename = void>
+  struct may_match : std::true_type {};
+  template <typename P, typename S, std::size_t I>
+  inline constexpr bool
+      may_match_v = may_match<canonical_t<P>, S, I>::value;
+
+  template <typename T, typename Sub, typename... Ts, std::size_t I>
+  struct may_match<pat::detail::type_is_pattern<T, Sub>,
+                   std::variant<Ts...>,
+                   I>
+      : std::is_same<
+            meta::remove_cvref_t<T>,
+            std::variant_alternative_t<I, std::variant<Ts...>>> {};
+  template <std::size_t J,
+            typename Sub,
+            typename... Ts,
+            std::size_t I>
+  struct may_match<pat::detail::type_alt_pattern<J, Sub>,
+                   std::variant<Ts...>,
+                   I> : std::bool_constant<J == I> {};
+  // A literal of another type than bool may compare with either
+  // value.
+  template <auto V, std::size_t I>
+  struct may_match<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      bool,
+      I>
+      : std::disjunction<
+            std::negation<std::is_same<decltype(V), bool>>,
+            bool_literal_is<V, I == 1>> {};
+  template <typename S, std::size_t I>
+  struct may_match<
+      pat::detail::none_pattern,
+      S,
+      I,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : std::bool_constant<I == 0> {};
+  template <typename Sub, typename S, std::size_t I>
+  struct may_match<
+      pat::detail::some_pattern<Sub>,
+      S,
+      I,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : std::bool_constant<I == 1> {};
+  template <typename Tag, typename Sub, typename S, std::size_t I>
+  struct may_match<pat::detail::binding_as_pattern<Tag, Sub>, S, I>
+      : std::bool_constant<may_match_v<Sub, S, I>> {};
+  template <typename Inner, typename Pred, typename S, std::size_t I>
+  struct may_match<pat::mod::guarded_pattern<Inner, Pred>, S, I>
+      : std::bool_constant<may_match_v<Inner, S, I>> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct may_match<pat::detail::any_pattern<Ps...>, S, I>
+      : std::bool_constant<(may_match_v<Ps, S, I> || ...)> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct may_match<pat::detail::all_pattern<Ps...>, S, I>
+      : std::bool_constant<(may_match_v<Ps, S, I> && ...)> {};
+
+  template <typename P, typename S, std::size_t I>
+  struct covers : std::bool_constant<covers_state_v<P, S, I == 1>> {
+  };
+  template <typename P, typename... Ts, std::size_t I>
+  struct covers<P, std::variant<Ts...>, I>
+      : std::bool_constant<covers_alt_v<P, std::variant<Ts...>, I>> {
+  };
+
+  // Case K cannot be selected in state I.
+  template <typename S,
+            typename Ps,
+            std::size_t K,
+            std::size_t I,
+            typename Earlier = std::make_index_sequence<K>>
+  struct unreachable_in;
+  template <typename S,
+            typename Ps,
+            std::size_t K,
+            std::size_t I,
+            std::size_t... J>
+  struct unreachable_in<S, Ps, K, I, std::index_sequence<J...>>
+      : std::bool_constant<
+            !may_match_v<std::tuple_element_t<K, Ps>, S, I>
+            || (covers<std::tuple_element_t<J, Ps>, S, I>::value
+                || ...)> {};
+
+  template <typename S,
+            typename Ps,
+            std::size_t K,
+            typename States = std::make_index_sequence<
+                state_count<S>::value>>
+  struct redundant_at;
+  // A case that can match no state (is<T> with a foreign T) reports
+  // its own error instead.
+  template <typename S, typename Ps, std::size_t K, std::size_t... I>
+  struct redundant_at<S, Ps, K, std::index_sequence<I...>>
+      : std::conjunction<
+            std::bool_constant<(
+                may_match_v<std::tuple_element_t<K, Ps>, S, I>
+                || ...)>,
+            unreachable_in<S, Ps, K, I>...> {};
+
+  // Position, counted from 1, of the first redundant case, or 0. A
+  // last case that matches every value stays allowed.
+  template <typename S,
+            typename Ps,
+            std::size_t K     = 0,
+            bool        AtEnd = (K == std::tuple_size_v<Ps>)>
+  struct first_redundant
+      : std::conditional_t<
+            std::conjunction<std::negation<std::conjunction<
+                                 std::bool_constant<
+                                     K + 1 == std::tuple_size_v<Ps>>,
+                                 std::bool_constant<is_total_v<
+                                     std::tuple_element_t<K, Ps>,
+                                     S>>>>,
+                             redundant_at<S, Ps, K>>::value,
+            std::integral_constant<std::size_t, K + 1>,
+            first_redundant<S, Ps, K + 1>> {};
+  template <typename S, typename Ps, std::size_t K>
+  struct first_redundant<S, Ps, K, true>
+      : std::integral_constant<std::size_t, 0> {};
+
+  template <typename S, typename... Cases>
+  using redundant_case_position = first_redundant<
+      S,
+      std::tuple<traits::case_pattern_t<Cases>...>>;
 
 } // namespace ptn::detail::core::common::detail::coverage

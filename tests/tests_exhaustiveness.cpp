@@ -2,6 +2,7 @@
 
 #include <ptn/patternia.hpp>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -197,6 +198,29 @@ TEST(Exhaustiveness, ValuelessVariantStillReachesAFallback) {
   auto v = valueless();
   EXPECT_EQ(match(v) | on(is<int> >> 1, is<Thrower> >> 2, _ >> 3),
             3);
+}
+
+TEST(Exhaustiveness, OverlappingCasesThatStayReachableCompile) {
+  using Value = std::variant<int, std::string>;
+  auto r      = [](const Value &v) {
+    return match(v)
+           | on(is<int>($[_ > 0]) >> 1, // a guard covers nothing
+                is<int>(0) >> 2,        // the guard left 0 open
+                is<int> >> 3,
+                is<std::string> >> 4,
+                _ >> 5); // a trailing `_` after a complete list
+  };
+  EXPECT_EQ(r(7), 1);
+  EXPECT_EQ(r(0), 2);
+  EXPECT_EQ(r(-1), 3);
+  EXPECT_EQ(r(std::string("s")), 4);
+
+  auto o = [](std::optional<int> x) {
+    return match(x) | on(some(0) >> 1, some >> 2, none >> 3);
+  };
+  EXPECT_EQ(o(0), 1);
+  EXPECT_EQ(o(4), 2);
+  EXPECT_EQ(o(std::nullopt), 3);
 }
 
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \

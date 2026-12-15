@@ -184,6 +184,25 @@ namespace ptn::detail::core::engine::detail {
                     "Tip: ensure wildcard '_' is last and remove "
                     "shadowed cases.");
 
+      // Cases that earlier ones cover, for subjects with known
+      // states.
+      if constexpr (no_unreachable_cases
+                    && !core::common::detail::
+                           has_unreachable_alt_after_plain_alt<
+                               Cases...>::value
+                    && core::common::detail::coverage::
+                        is_checkable_v<
+                            meta::remove_cvref_t<subject_type>>) {
+        constexpr std::size_t redundant = core::common::detail::
+            coverage::redundant_case_position<
+                meta::remove_cvref_t<subject_type>,
+                Cases...>::value;
+        if constexpr (redundant != 0) {
+          static_cast<void>(
+              sizeof(exhaustiveness::redundant_case<redundant>));
+        }
+      }
+
       constexpr bool has_pattern_fallback_in_on =
           (traits::is_pattern_fallback_v<
                traits::case_pattern_t<Cases>>
