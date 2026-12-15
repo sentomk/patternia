@@ -3063,11 +3063,22 @@ subject. Coverage is checked at compile time for:</p>
   type) or <code>missing_case&lt;value&lt;false&gt;&gt;</code>. These types belong to the
   implementation, in <code>ptn::detail</code>; code never names them.</li>
 <li>A trailing <code>_</code> or <code>$</code> after a complete list stays allowed.</li>
-<li>A variant that is <code>valueless_by_exception()</code> matches no case. A match
+<li>On the same subjects, a case that the cases before it already cover
+  can never be selected and does not compile. The diagnostic names its
+  position, counted from 1, as <code>redundant_case&lt;2&gt;</code>:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w">   </span><span class="c1">// redundant_case&lt;2&gt;: is&lt;int&gt; matched every int</span>
+<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">3</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>A guard covers nothing, so a guarded case leaves later ones
+  reachable: <code>ptn::is&lt;int&gt;($[_ &gt; 0])</code> followed by <code>ptn::is&lt;int&gt;</code> is fine.
+- A variant that is <code>valueless_by_exception()</code> matches no case. A match
   without a fallback then throws <code>std::bad_variant_access</code>, as
   <code>std::visit</code> does, or calls <code>std::abort</code> when exceptions are disabled.
-  A match with <code>_</code> sends it to <code>_</code>.</li>
-</ul>
+  A match with <code>_</code> sends it to <code>_</code>.</p>
 <p>Other subjects, such as integers, enumerations and strings, still need a
 fallback.</p>
 <h3 id="on-result"><code>on&lt;R&gt;(case1, case2, ...)</code><a class="headerlink" href="#on-result" title="Permanent link">&para;</a></h3>

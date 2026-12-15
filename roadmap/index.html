@@ -2534,10 +2534,10 @@ See <a href="../api/#some-none">optional and pointer matching</a>.</p>
 </code></pre></div>
 <h3 id="exhaustiveness-checking">Exhaustiveness checking<a class="headerlink" href="#exhaustiveness-checking" title="Permanent link">&para;</a></h3>
 <p><strong>Partly implemented:</strong> <code>std::variant</code>, <code>bool</code>, optional and pointer
-subjects, and a last case that matches every value. See
+subjects, and a last case that matches every value, together with
+redundant cases on those subjects. See
 <a href="../api/#exhaustive-matches">Exhaustive matches</a>. Enumerations, domains,
-nested and multi-subject coverage, and redundant cases
-follow.</p>
+and nested and multi-subject coverage follow.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
 that can never be selected. Two distinct pipeline stages provide
 domains that cannot be inferred from the subject type: <code>ptn::within&lt;L, H&gt;</code>
@@ -2733,14 +2733,16 @@ that would have closed the gap, the diagnostic suggests <code>ptn::eq&lt;...&gt;
 A missing combination is reported at compile time. For very large
 matches the check stops at a fixed limit and asks for <code>_</code> instead.</p>
 <h3 id="redundant-cases">Redundant cases<a class="headerlink" href="#redundant-cases" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented</strong> for variant, <code>bool</code>, optional and pointer subjects.</p>
 <p>A case that can never be selected because earlier cases already cover
-everything it matches becomes a compile-time error. This extends the
-current check for a repeated <code>ptn::alt&lt;I&gt;</code> to <code>ptn::is&lt;T&gt;</code>, combinators, and any
-case written after a complete list. The one exception is a trailing
-<code>_</code> or <code>$</code>, which stays allowed.</p>
-<p>This is a breaking change: code that compiles today with an
-unreachable case stops compiling. The release notes will list it, and
-the error names the case to delete.</p>
+everything it matches is a compile-time error, for <code>ptn::is&lt;T&gt;</code>,
+<code>ptn::alt&lt;I&gt;</code>, <code>ptn::eq&lt;true&gt;</code> / <code>ptn::eq&lt;false&gt;</code>, <code>ptn::some</code> /
+<code>ptn::none</code>, combinators, and any case after a complete list. A
+trailing <code>_</code> or <code>$</code> stays allowed. Enumerations and nested patterns
+follow with their coverage.</p>
+<p>This is a breaking change: code that compiled with an unreachable case
+stops compiling. The v1.0 release notes list it, and the error names
+the case to delete.</p>
 <p>Enumerators that share a value are one case. If <code>E::Alias</code> has the
 same value as <code>E::A</code>, then <code>ptn::eq&lt;E::A&gt;</code> and <code>ptn::eq&lt;E::Alias&gt;</code> match the
 same value: either one covers it, and writing both is a redundant case.</p>
