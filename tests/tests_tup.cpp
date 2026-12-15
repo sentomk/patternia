@@ -278,3 +278,21 @@ TEST(Tup, OwnedConstElementStaysConst) {
              });
   EXPECT_EQ(r, 41);
 }
+
+TEST(Tup, OwnedTupleBorrowsReferenceElements) {
+  // The match owns the tuple, not the string its first element
+  // refers to: that element is borrowed, as in a match on an lvalue,
+  // while the element held by value still moves into the handler.
+  std::string                                     kept = "kept";
+  std::tuple<std::string &, std::unique_ptr<int>> t(
+      kept, std::make_unique<int>(5));
+  auto r = match(std::move(t))
+           | on(tup($, $) >>
+                [](auto &&name, std::unique_ptr<int> p) {
+                  static_assert(std::is_same_v<decltype(name),
+                                               const std::string &>);
+                  return static_cast<int>(name.size()) * 10 + *p;
+                });
+  EXPECT_EQ(r, 45);
+  EXPECT_EQ(kept, "kept");
+}
