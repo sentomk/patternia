@@ -256,15 +256,16 @@ ptn::match(v) | ptn::on(
 ### Exhaustiveness checking
 
 **Partly implemented:** `std::variant`, `bool`, optional and pointer
-subjects, and a last case that matches every value, together with
-redundant cases on those subjects. See
-[Exhaustive matches](api.md#exhaustive-matches). Enumerations, domains,
-and nested and multi-subject coverage follow.
+subjects, enumerations with a one-byte underlying type and the `on<E>`
+domain, a last case that matches every value, and redundant cases on
+those subjects. See [Exhaustive matches](api.md#exhaustive-matches).
+Integer intervals, wider enumerations, and nested and multi-subject
+coverage follow.
 
 The compiler checks that a match covers every case, and rejects cases
-that can never be selected. Two distinct pipeline stages provide
-domains that cannot be inferred from the subject type: `ptn::within<L, H>`
-for an integer interval and `ptn::domain<E>` for a complete enum value set.
+that can never be selected. `on<D>` names a domain that cannot be
+inferred from the subject type: `on<E>` for the enumerator values of an
+enumeration, and `on<ptn::within<L, H>>` for an integer interval.
 
 A match no longer needs a trailing `_` when its cases cover every
 possible value of the subject:
@@ -334,10 +335,8 @@ reports a match as complete when it is not.
 
 The cost is portability: a match on `Coin` without `_` that compiles
 with one compiler fails to compile with a compiler whose output is not
-recognized. Support is planned for the compilers in the CI matrix (GCC,
-Clang, MSVC and clang-cl), and the release notes will list the ones
-verified. Code that must build everywhere should keep `_` until all of
-its compilers are listed.
+recognized. GCC, Clang, MSVC and clang-cl are verified. Code that must
+build with other compilers should keep `_`.
 
 One-byte detection is an optional metadata source, not an API
 requirement. Ordinary `enum class E` with the default `int` underlying
@@ -354,7 +353,7 @@ With C++26 reflection, complete metadata no longer needs registration;
 see [v1.1](#v11-performance-and-c26-reflection).
 
 Without reliable metadata, an ordinary enum match still needs a
-fallback, and requesting `ptn::domain<E>` is a compile-time error naming
+fallback, and requesting `on<E>` is a compile-time error naming
 the missing metadata. Scanning part of a wide underlying type never
 counts as complete discovery.
 
@@ -363,12 +362,12 @@ a total fallback such as `_` or `$` in this release.
 
 ### Checked integer intervals: `ptn::within<L, H>` {#checked-integer-intervals-withinl-h}
 
-This stage restricts an integral subject to the half-open interval
-`[L, H)` and preserves its value type. Bounds are compile-time values;
+`on<ptn::within<L, H>>` restricts an integral subject to the half-open
+interval `[L, H)` and preserves its value type. Bounds are compile-time values;
 empty, reversed, or incompatible bounds are rejected.
 
 ```cpp
-ptn::match(n % 3u) | ptn::within<0u, 3u> | on(
+ptn::match(n % 3u) | on<ptn::within<0u, 3u>>(
   ptn::eq<0u> >> "zero",
   ptn::eq<1u> >> "one",
   ptn::eq<2u> >> "two"
@@ -379,7 +378,7 @@ The companion static pattern `ptn::range<L, H>` matches an integer
 interval, so a large domain does not need one case per value:
 
 ```cpp
-ptn::match(score) | ptn::within<0, 101> | on(
+ptn::match(score) | on<ptn::within<0, 101>>(
   ptn::range<0, 60>   >> "retry",
   ptn::range<60, 101> >> "pass"
 );
@@ -390,17 +389,18 @@ half-open bounds. Coverage uses interval operations, not one template
 instantiation per integer. Signedness and boundary checks must not
 narrow or wrap values before deciding whether they are in range.
 
-### Complete enum domains: `ptn::domain<E>` {#complete-enum-domains-domaine}
+### Complete enum domains: `on<E>` {#complete-enum-domains-domaine}
 
-This stage validates membership in all declared values of `E`, then
-supplies an `E` subject to the case pack. It accepts enum or integral
-input and requires complete metadata for the target enum.
+**Implemented** for enumerations with a one-byte underlying type. See
+[`on<E>`](api.md#on-domain).
+
+`on<E>(...)` checks that the subject, an `E` or an integer, is an
+enumerator of `E`, then matches the cases against it as an `E`.
 
 ```cpp
-enum class Status { Ok = 0, Retry = 10, Failed = 100 };
-// Supply complete enum metadata on C++17, or use C++26 reflection.
+enum class Status : std::uint8_t { Ok = 0, Retry = 10, Failed = 100 };
 
-ptn::match(code) | ptn::domain<Status> | on(
+ptn::match(code) | on<Status>(
   ptn::eq<Status::Ok>     >> handle_ok,
   ptn::eq<Status::Retry>  >> retry,
   ptn::eq<Status::Failed> >> handle_failure
@@ -409,21 +409,21 @@ ptn::match(code) | ptn::domain<Status> | on(
 
 The domain above is `{0, 10, 100}`, not the interval `[0, 101)`.
 Aliases with equal values count once. Membership is checked before
-conversion to the enum's underlying type: a large integer must not
-wrap into a valid enumerator. No particular underlying type, including
-`std::uint8_t`, is required by `ptn::domain<E>`.
+conversion to the enum's underlying type: a large integer does not
+wrap into a valid enumerator. Wider underlying types follow with a
+metadata provider or C++26 reflection.
 
-For a subject already of type `E`, `ptn::match(e) | on(...)` can infer the
-domain from the same metadata without an explicit stage. An explicit
-`ptn::domain<E>` additionally enforces membership before case evaluation.
+For a subject already of type `E`, `ptn::match(e) | on(...)` infers the
+domain from the same enumerator list. `on<E>` additionally rejects a
+value that is no enumerator before case evaluation, even with `_`.
 
 ### Domain contracts and pipeline boundaries
 
-Both stages validate input before any case or handler runs. A value
-outside the declared interval/set is a runtime error, even if the
-case pack has `_`; the fallback covers the declared domain, not a
-broken domain contract. Error handling must also be specified for
-builds with exceptions disabled before the release.
+Both domains validate input before any case or handler runs. A value
+outside the declared interval or set throws `ptn::bad_domain`, derived
+from `std::out_of_range`, or calls `std::abort` without exceptions, even
+if the case pack has `_`: the fallback covers the declared domain, not a
+broken domain contract.
 
 The proof's domain comes from the type or an independent declaration,
 never from the case list itself: inferring `{0, 1}` from cases for 0
@@ -431,8 +431,8 @@ and 1 would hide a missing case for 2. A guard cannot serve as an
 unchecked assertion about the domain.
 
 `on(...)` remains the terminal stage that sees the subject, its domain,
-and the complete case list. No extra `end` stage is needed. Domain
-stages belong between `ptn::match(...)` and `on(...)`.
+and the complete case list. The domain is part of it, `on<D>(...)`, so
+no stage sits between `ptn::match(...)` and `on(...)`.
 
 Acceptance tests cover missing values, overlapping static intervals,
 enum aliases, absent metadata, negative/unsigned boundaries, and
@@ -487,7 +487,7 @@ same value: either one covers it, and writing both is a redundant case.
 
 ### When no case matches at run time
 
-**Implemented** for valueless variants.
+**Implemented.**
 
 Two kinds of values can reach a complete match without matching any of
 its cases:
@@ -497,12 +497,12 @@ its cases:
   `std::bad_variant_access`, the same as `std::visit`, or calls
   `std::abort` when exceptions are disabled.
 - An enumeration value that is not an enumerator, such as
-  `static_cast<Coin>(200)`. In a match without `_`, it is a run-time
-  error and never falls through silently. Whether it throws or aborts
-  will be decided before the release.
+  `static_cast<Coin>(200)`. In a match without `_`, it throws
+  `ptn::bad_domain`, or calls `std::abort` without exceptions, and never
+  falls through silently.
 
 Without an explicit domain stage, a match with `_` sends both to `_`,
-as it does today. An explicit `ptn::domain<E>` instead rejects an invalid
+as it does today. An explicit `on<E>` instead rejects an invalid
 enum value before dispatch, even when `_` is present.
 
 Flag-style enumerations routinely hold values that are not
@@ -575,7 +575,7 @@ ptn::match(p) | on(pt($, 0) >> [](int x) { return x; }, _ >> 0);
 Reflection mode also enables:
 
 - complete enum metadata for any underlying type without registration,
-  shared by ordinary matches and `ptn::domain<E>`,
+  shared by ordinary matches and `on<E>`,
 - positional destructuring of aggregates without listing members.
 
 Reflection mode is off by default and does not change behavior in

@@ -144,6 +144,7 @@ subject. Coverage is checked at compile time for:
 |---|---|
 | `std::variant<Ts...>` | every alternative: `ptn::is<T>` or `ptn::alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
 | `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
+| an enumeration with a one-byte underlying type | `ptn::eq<E::x>` for every distinct enumerator value |
 | `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
 | any subject | a last case that matches every value, such as `_`, `$`, `ptn::has<...>(_, _)` or `ptn::tup(_, _)` |
 
@@ -186,9 +187,55 @@ double area(const Shape &s) {
   without a fallback then throws `std::bad_variant_access`, as
   `std::visit` does, or calls `std::abort` when exceptions are disabled.
   A match with `_` sends it to `_`.
+- An enumeration value that is no enumerator, such as
+  `static_cast<Coin>(7)`, matches no case of a complete enumeration
+  match either. It throws `ptn::bad_domain`, derived from
+  `std::out_of_range`, or calls `std::abort` without exceptions. Match
+  flag-style enumerations, whose combined values are no enumerators,
+  with `_`.
 
-Other subjects, such as integers, enumerations and strings, still need a
-fallback.
+Other subjects, such as integers, wider enumerations and strings, still
+need a fallback.
+
+The enumerators of a one-byte enumeration are found at compile time: a
+template argument that is an enumerator prints as its name, so each of
+the 256 values of the underlying type is tried. Enumerators sharing a
+value count once, so a second case for an alias is redundant. If a
+compiler prints names in a form Patternia does not recognize, no
+enumeration is checked and such matches need `_`; the check never
+reports a match as complete when it is not. GCC, Clang, MSVC and
+clang-cl are verified.
+
+### `on<E>(cases...)` {#on-domain}
+
+Matches within the domain of an enumeration `E` with a one-byte
+underlying type. The subject is an `E` or an integer, such as a code
+read from a file. It must be an enumerator of `E`; the cases then match
+it as an `E`, so the list can be complete without `_`:
+
+```cpp
+enum class Status : std::uint8_t { Ok = 0, Retry = 10, Failed = 100 };
+
+int classify(long code) {
+  return ptn::match(code) | on<Status>(
+    ptn::eq<Status::Ok>     >> 1,
+    ptn::eq<Status::Retry>  >> 2,
+    ptn::eq<Status::Failed> >> 3
+  );
+}
+```
+
+- The domain is the set of enumerator values, `{0, 10, 100}` here, not
+  the interval `[0, 101)`.
+- An integer is compared by value before it is converted, so one that
+  would wrap into the underlying type, such as `266` for `10`, is outside
+  the domain.
+- A value outside the domain throws `ptn::bad_domain`, or calls
+  `std::abort` without exceptions, before any case runs. This holds even
+  when the list has `_`: `_` covers the domain, not values outside it.
+- `on<D>` with a type that is not an enumeration is a compile error.
+  For an explicit result type, write
+  [`ptn::match<R>(subject)`](#match-result).
 
 ### `ptn::match<R>(subject)` {#match-result}
 
@@ -229,8 +276,8 @@ stored `on(...)` pack, `ptn::static_on` or `PTN_ON(...)` works with any
 `ptn::match<R>`, on borrowed and owned subjects alike.
 
 `on<R>(...)`, which set the result type before v1.0, is a compile
-error that points to `ptn::match<R>`. `on<D>` is reserved for the
-domain of the subject's values (#186).
+error that points to `ptn::match<R>`; [`on<E>`](#on-domain) names the
+domain of the subject's values instead.
 
 ### `pattern >> handler` {#pattern-handler}
 
@@ -1188,7 +1235,8 @@ below:
 
 - `ptn::match`
 - `ptn::match<R>`
-- `ptn::on`
+- `ptn::on`, `ptn::on<E>`
+- `ptn::bad_domain`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`
 - `ptn::lit_ci` (deprecated)
