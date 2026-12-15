@@ -2028,7 +2028,7 @@ namespace ptn::detail::pat::base {
     // Returns: A guarded_pattern that combines the pattern with the
     // predicate.
     template <typename Pred>
-    auto operator[](Pred &&pred) const {
+    constexpr auto operator[](Pred &&pred) const {
       using D       = std::decay_t<Derived>;
       auto resolved = guard_resolver<D>::apply(
           std::forward<Pred>(pred));
@@ -5367,27 +5367,6 @@ namespace ptn::detail::core::common {
       return std::get<I>(std::forward<Tuple>(tuple));
     }
 
-    // MSVC-friendly tuple invocation
-    // Avoids: std::apply + dependent lambda + if constexpr
-    template <typename F, typename Tuple, std::size_t... I>
-    constexpr decltype(auto) invoke_from_tuple_impl(
-        F &&f, Tuple &&t, std::index_sequence<I...>) {
-
-      using result_t = std::invoke_result_t<
-          F,
-          decltype(forward_bound_element<I, Tuple>(t))...>;
-
-      if constexpr (std::is_void_v<result_t>) {
-        std::invoke(std::forward<F>(f),
-                    forward_bound_element<I, Tuple>(t)...);
-        return;
-      }
-      else {
-        return std::invoke(std::forward<F>(f),
-                           forward_bound_element<I, Tuple>(t)...);
-      }
-    }
-
     // Calls `f(args...)`, using std::invoke only for pointers to
     // members so plain callables stay usable in C++17 constant
     // evaluation.
@@ -5400,6 +5379,28 @@ namespace ptn::detail::core::common {
       }
       else {
         return std::forward<F>(f)(std::forward<Args>(args)...);
+      }
+    }
+
+    // MSVC-friendly tuple invocation
+    // Avoids: std::apply + dependent lambda + if constexpr
+    template <typename F, typename Tuple, std::size_t... I>
+    constexpr decltype(auto) invoke_from_tuple_impl(
+        F &&f, Tuple &&t, std::index_sequence<I...>) {
+
+      using result_t = std::invoke_result_t<
+          F,
+          decltype(forward_bound_element<I, Tuple>(t))...>;
+
+      if constexpr (std::is_void_v<result_t>) {
+        invoke_callable(std::forward<F>(f),
+                        forward_bound_element<I, Tuple>(t)...);
+        return;
+      }
+      else {
+        return invoke_callable(
+            std::forward<F>(f),
+            forward_bound_element<I, Tuple>(t)...);
       }
     }
 
@@ -5689,7 +5690,7 @@ namespace ptn::detail::core::common {
         return static_cast<bool>(pred(bound_tuple));
       }
       else {
-        return static_cast<bool>(std::invoke(pred, bound_ref));
+        return static_cast<bool>(invoke_callable(pred, bound_ref));
       }
     }
 
