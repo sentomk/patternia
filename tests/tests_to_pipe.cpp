@@ -228,12 +228,12 @@ TEST(ToPipe, OwnedAlternativeMovesIntoPipe) {
 TEST(ToPipe, WithExplicitResultType) {
   int   one   = 1;
   int   two   = 2;
-  auto  cases = on<Event>(eq<>(1) >> 9 | to<Started>,
-                         _ >> to<Stopped>);
-  Event first = match(one) | cases;
+  auto  cases = on(eq<>(1) >> 9 | to<Started>, _ >> to<Stopped>);
+  Event first = match<Event>(one) | cases;
   ASSERT_TRUE(std::holds_alternative<Started>(first));
   EXPECT_EQ(std::get<Started>(first).id, 9);
-  EXPECT_TRUE(std::holds_alternative<Stopped>(match(two) | cases));
+  EXPECT_TRUE(
+      std::holds_alternative<Stopped>(match<Event>(two) | cases));
 }
 
 TEST(ToPipe, StatefulPipeKeepsState) {

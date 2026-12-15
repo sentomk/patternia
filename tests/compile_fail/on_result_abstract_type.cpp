@@ -1,4 +1,4 @@
-// EXPECT_ERROR: [Patternia.on]: on<R>(...) cannot return an
+// EXPECT_ERROR: [Patternia.match]: match<R>(...) cannot return an
 // EXPECT_ERROR: abstract class by value
 // FORBID_ERROR: does not convert to the result type
 #include <ptn/patternia.hpp>
@@ -19,5 +19,5 @@ int main() {
   int    value = 1;
   Square square;
   // An abstract class can only be returned by reference or pointer.
-  match(value) | on<Shape>(_ >> [&]() -> Shape & { return square; });
+  match<Shape>(value) | on(_ >> [&]() -> Shape & { return square; });
 }

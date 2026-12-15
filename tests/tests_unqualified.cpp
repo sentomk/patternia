@@ -32,8 +32,8 @@ TEST(Unqualified, ImportsTheCaseSyntax) {
   EXPECT_EQ(sign(5), 5);
   EXPECT_EQ(sign(-5), -1);
 
-  auto widened = ptn::match(3)
-                 | on<long>(bnd >> [](int v) { return v; });
+  auto widened = ptn::match<long>(3)
+                 | on(bnd >> [](int v) { return v; });
   static_assert(std::is_same_v<decltype(widened), long>);
   EXPECT_EQ(widened, 3L);
 }

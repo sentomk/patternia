@@ -58,7 +58,7 @@ namespace {
       int y;
     };
     using Shape      = std::variant<Point, int>;
-    const auto cases = on<int>(
+    const auto cases = on(
         some(is<Point>(has<&Point::x, &Point::y>(
             $, $)))[([](int x, int y) { return x < y; })]
             >> [](int x, int y) { return x + y; },

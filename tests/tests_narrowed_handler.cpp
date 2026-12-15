@@ -512,8 +512,8 @@ TEST(NarrowedHandler, ExplicitResultCachedAndValuelessVariant) {
   using Result = std::variant<double, std::string>;
   Shape s      = Circle{2.5};
 
-  Result r = match(s)
-             | on<Result>(
+  Result r = match<Result>(s)
+             | on(
                  is<Circle> >> [](const Circle &c) { return c.r; },
                  _ >> std::string("other"));
   ASSERT_TRUE(std::holds_alternative<double>(r));

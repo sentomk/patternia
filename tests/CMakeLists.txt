@@ -191,6 +191,7 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/on_result_function_type.cpp
   compile_fail/on_result_abstract_type.cpp
   compile_fail/on_result_missing_fallback.cpp
+  compile_fail/on_result_removed.cpp
   compile_fail/on_result_bad_handler.cpp
   compile_fail/pipe_pattern_operand.cpp
   compile_fail/pipe_non_callable.cpp

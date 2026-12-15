@@ -113,13 +113,18 @@ namespace ptn {
   // Lvalues are borrowed; rvalues are owned by the match context.
   // Usage:
   //   - match(value) | on(case1, case2, ..., _ >> fallback)
-  template <typename T>
+  //   - match<R>(value) | on(...): the result is R, as for
+  //     std::visit<R>. Every handler result must convert to R,
+  //     whether or not its case can be selected; with R = void,
+  //     handler results are discarded.
+  template <typename R = detail::core::dsl::detail::deduced_result,
+            typename T>
   constexpr auto match(T &&value) {
     using V = std::conditional_t<std::is_lvalue_reference_v<T>,
                                  T,
                                  std::remove_reference_t<T>>;
-    return detail::core::engine::detail::pipeline_match_context<
-        V>::create(std::forward<T>(value));
+    return detail::core::engine::detail::
+        pipeline_match_context<V, R>::create(std::forward<T>(value));
   }
 
   // Caches an `on(...)` matcher behind a stateless factory.

@@ -49,22 +49,24 @@ namespace {
 
 // The handlers' results have no common type; each converts to R.
 TEST(ExplicitResult, VariantResultWithoutCommonType) {
-  const auto cases = on<Transition>(eq<Action::start> >> Started{7},
-                                    _ >> Stopped{});
+  const auto cases = on(eq<Action::start> >> Started{7},
+                        _ >> Stopped{});
 
   Action     start = Action::start;
-  Transition first = match(start) | cases;
+  Transition first = match<Transition>(start) | cases;
   ASSERT_TRUE(std::holds_alternative<Started>(first));
   EXPECT_EQ(std::get<Started>(first).id, 7);
 
   Action stop = Action::stop;
-  EXPECT_TRUE(std::holds_alternative<Stopped>(match(stop) | cases));
+  EXPECT_TRUE(std::holds_alternative<Stopped>(match<Transition>(stop)
+                                              | cases));
   static_assert(
-      std::is_same_v<decltype(match(stop) | cases), Transition>);
+      std::is_same_v<decltype(match<Transition>(stop) | cases),
+                     Transition>);
 }
 
 TEST(ExplicitResult, ConvertsEachHandlerResult) {
-  auto cases = on<long>(
+  auto cases = on(
       eq<>(1) >> [] { return 1; },
       eq<>(2) >> short{2},
       $ >> [](int x) { return x * 10; });
@@ -72,17 +74,18 @@ TEST(ExplicitResult, ConvertsEachHandlerResult) {
   int one   = 1;
   int two   = 2;
   int three = 3;
-  static_assert(std::is_same_v<decltype(match(one) | cases), long>);
-  EXPECT_EQ(match(one) | cases, 1L);
-  EXPECT_EQ(match(two) | cases, 2L);
-  EXPECT_EQ(match(three) | cases, 30L);
+  static_assert(
+      std::is_same_v<decltype(match<long>(one) | cases), long>);
+  EXPECT_EQ(match<long>(one) | cases, 1L);
+  EXPECT_EQ(match<long>(two) | cases, 2L);
+  EXPECT_EQ(match<long>(three) | cases, 30L);
 }
 
 // Unselected handlers are type-checked but never called.
 TEST(ExplicitResult, CallsOnlyTheSelectedHandler) {
   int  first  = 0;
   int  second = 0;
-  auto cases  = on<std::string>(
+  auto cases  = on(
       eq<>(1) >>
           [&] {
             ++first;
@@ -95,17 +98,17 @@ TEST(ExplicitResult, CallsOnlyTheSelectedHandler) {
           });
 
   int one = 1;
-  EXPECT_EQ(match(one) | cases, "one");
+  EXPECT_EQ(match<std::string>(one) | cases, "one");
   EXPECT_EQ(first, 1);
   EXPECT_EQ(second, 0);
 }
 
-// on<void> discards results, even when they have no common type.
+// match<void> discards results, even when they have no common type.
 TEST(ExplicitResult, VoidDiscardsResults) {
   int calls = 0;
   int value = 2;
-  match(value)
-      | on<void>(
+  match<void>(value)
+      | on(
           eq<>(1) >>
               [&] {
                 ++calls;
@@ -119,29 +122,31 @@ TEST(ExplicitResult, VoidDiscardsResults) {
           _ >> [] {});
   EXPECT_EQ(calls, 1);
   static_assert(
-      std::is_void_v<decltype(match(value) | on<void>(_ >> 1))>);
+      std::is_void_v<decltype(match<void>(value) | on(_ >> 1))>);
 }
 
 TEST(ExplicitResult, ReferenceResultBindsToHandlerResult) {
   Derived derived;
   Base    base;
-  auto    cases = on<const Base &>(
+  auto    cases = on(
       eq<>(1) >> [&]() -> Derived    &{ return derived; },
       _ >> [&]() -> const Base    &{ return base; });
 
   int         one    = 1;
   int         two    = 2;
-  const Base &chosen = match(one) | cases;
+  const Base &chosen = match<const Base &>(one) | cases;
   EXPECT_EQ(&chosen, &derived);
   EXPECT_EQ(chosen.id(), 2);
-  EXPECT_EQ(&(match(two) | cases), &base);
+  EXPECT_EQ(&(match<const Base &>(two) | cases), &base);
   static_assert(
-      std::is_same_v<decltype(match(one) | cases), const Base &>);
+      std::is_same_v<decltype(match<const Base &>(one) | cases),
+                     const Base &>);
 }
 
 TEST(ExplicitResult, OwnedMoveOnlySubject) {
-  auto result = match(std::make_unique<int>(4))
-                | on<std::unique_ptr<const int>>(
+  auto result = match<std::unique_ptr<const int>>(
+                    std::make_unique<int>(4))
+                | on(
                     $[_ == nullptr] >>
                         [] { return std::unique_ptr<const int>(); },
                     $ >> [](std::unique_ptr<int> p) { return p; });
@@ -150,63 +155,61 @@ TEST(ExplicitResult, OwnedMoveOnlySubject) {
 }
 
 TEST(ExplicitResult, ExpressionAndValueHandlers) {
-  const auto cases = on<std::optional<int>>($[_ > 3] >> _ * 2,
-                                            _ >> std::nullopt);
+  const auto cases = on($[_ > 3] >> _ * 2, _ >> std::nullopt);
 
   int five = 5;
   int one  = 1;
-  EXPECT_EQ(match(five) | cases, std::optional<int>(10));
-  EXPECT_EQ(match(one) | cases, std::nullopt);
+  EXPECT_EQ(match<std::optional<int>>(five) | cases,
+            std::optional<int>(10));
+  EXPECT_EQ(match<std::optional<int>>(one) | cases, std::nullopt);
 }
 
 TEST(ExplicitResult, VariantSubject) {
   using Value      = std::variant<int, std::string>;
-  const auto cases = on<std::optional<std::size_t>>(
+  const auto cases = on(
       $(is<std::string>) >>
           [](const std::string &s) { return s.size(); },
       is<int> >> std::nullopt,
       _ >> std::nullopt);
 
-  Value text = std::string("abc");
-  Value num  = 3;
-  EXPECT_EQ(match(text) | cases, std::optional<std::size_t>(3));
-  EXPECT_EQ(match(num) | cases, std::nullopt);
+  Value text     = std::string("abc");
+  Value num      = 3;
+  using result_t = std::optional<std::size_t>;
+  EXPECT_EQ(match<result_t>(text) | cases, result_t(3));
+  EXPECT_EQ(match<result_t>(num) | cases, std::nullopt);
 }
 
-// The result type does not change how cases are dispatched.
+// The result type belongs to match<R>, not to the case pack, so it
+// cannot change how the cases are dispatched.
 TEST(ExplicitResult, KeepsDispatchPlan) {
-  using deduced   = decltype(on(
-      eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0));
-  using explicit_ = decltype(on<long>(
+  using cases_t = decltype(on(
       eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0));
   static_assert(
-      plan_kind_v<Action, explicit_>
+      plan_kind_v<Action, cases_t>
       == dispatch::dispatch_plan_kind::static_literal_dense);
-  static_assert(plan_kind_v<Action, explicit_>
-                == plan_kind_v<Action, deduced>);
 
   Action pause = Action::pause;
-  EXPECT_EQ(
-      match(pause)
-          | on<long>(
-              eq<Action::start> >> 1, eq<Action::stop> >> 2, _ >> 0),
-      0L);
+  auto   r     = match<long>(pause)
+           | on(eq<Action::start> >> 1,
+                eq<Action::stop> >> 2,
+                _ >> 0);
+  static_assert(std::is_same_v<decltype(r), long>);
+  EXPECT_EQ(r, 0L);
 }
 
 TEST(ExplicitResult, StatefulHandlerInStoredPack) {
-  auto cases = on<long>(
+  auto cases = on(
       eq<>(0) >> [count = 0]() mutable { return ++count; }, _ >> 0);
 
   int zero = 0;
-  EXPECT_EQ(match(zero) | cases, 1L);
-  EXPECT_EQ(match(zero) | cases, 2L);
+  EXPECT_EQ(match<long>(zero) | cases, 1L);
+  EXPECT_EQ(match<long>(zero) | cases, 2L);
 }
 
 TEST(ExplicitResult, StaticOnCachesExplicitPack) {
   auto run = [](int x) {
-    return match(x) | static_on([] {
-             return on<double>(eq<>(1) >> 1, _ >> 2);
-           });
+    return match<double>(x)
+           | static_on([] { return on(eq<>(1) >> 1, _ >> 2); });
   };
   static_assert(std::is_same_v<decltype(run(1)), double>);
   EXPECT_EQ(run(1), 1.0);
@@ -216,7 +219,7 @@ TEST(ExplicitResult, StaticOnCachesExplicitPack) {
 TEST(ExplicitResult, ConstantEvaluation) {
   constexpr long result = [] {
     int value = 2;
-    return match(value) | on<long>(eq<>(2) >> 9, _ >> 0);
+    return match<long>(value) | on(eq<>(2) >> 9, _ >> 0);
   }();
   static_assert(result == 9L);
   EXPECT_EQ(result, 9L);
