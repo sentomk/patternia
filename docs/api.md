@@ -108,6 +108,33 @@ a `switch` on `index()`. Other case lists, and variants with up to
 four alternatives, are evaluated in source order. See
 [Performance Tuning](guide/performance-tuning.md).
 
+### `ptn::match(a, b, ...)` (experimental) {#match-multiple}
+
+Matches several subjects together. Each case gives one subpattern per
+subject with [`ptn::tup(...)`](#tup):
+
+```cpp
+const char *fizzbuzz(int i) {
+  return ptn::match(i % 3, i % 5) | on(
+    ptn::tup(0, 0) >> "fizzbuzz",
+    ptn::tup(0, _) >> "fizz",
+    ptn::tup(_, 0) >> "buzz",
+    _              >> "number"
+  );
+}
+```
+
+- The subjects form one `std::tuple`, so everything `ptn::tup` supports
+  applies: bindings, guards, nested patterns and `ptn::match<R>`. A `_`
+  case or a whole-value handler receives that tuple.
+- Each subject keeps its own ownership. An lvalue is borrowed and bound
+  as `const T &`. An rvalue is owned, so a move-only value can move into
+  the selected handler, and a case that fails moves nothing.
+- With one argument, `ptn::match(x)` matches `x` itself: a tuple
+  subject is not unpacked.
+- Coverage across positions is not analysed yet, so the list needs `_`
+  or another case that matches every value, such as `ptn::tup(_, _)`.
+
 ### `on(case1, case2, ...)` {#oncases}
 
 `on(...)` groups the case list consumed by `ptn::match(subject)`.
@@ -1036,8 +1063,8 @@ ptn::match(entry) | ptn::on(
   Coverage across several cases, such as `ptn::tup(0, _)` with `ptn::tup(_, 0)`, is
   not analysed yet.
 
-This form is experimental until v1.0. Matching several subjects at once,
-`ptn::match(a, b, ...)`, follows.
+This form is experimental until v1.0. To match several subjects at once,
+see [`ptn::match(a, b, ...)`](#match-multiple).
 
 ---
 
