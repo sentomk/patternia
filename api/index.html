@@ -959,6 +959,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-domain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        on&lt;E&gt;(cases...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#match-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2319,6 +2330,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-domain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        on&lt;E&gt;(cases...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#match-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3034,6 +3056,10 @@ subject. Coverage is checked at compile time for:</p>
 <td><code>ptn::eq&lt;true&gt;</code> and <code>ptn::eq&lt;false&gt;</code></td>
 </tr>
 <tr>
+<td>an enumeration with a one-byte underlying type</td>
+<td><code>ptn::eq&lt;E::x&gt;</code> for every distinct enumerator value</td>
+</tr>
+<tr>
 <td><code>std::optional&lt;T&gt;</code> or a supported pointer</td>
 <td><code>ptn::none</code> and either <code>ptn::some</code> or <code>ptn::some(p)</code> with a total subpattern</td>
 </tr>
@@ -3078,9 +3104,51 @@ subject. Coverage is checked at compile time for:</p>
 - A variant that is <code>valueless_by_exception()</code> matches no case. A match
   without a fallback then throws <code>std::bad_variant_access</code>, as
   <code>std::visit</code> does, or calls <code>std::abort</code> when exceptions are disabled.
-  A match with <code>_</code> sends it to <code>_</code>.</p>
-<p>Other subjects, such as integers, enumerations and strings, still need a
-fallback.</p>
+  A match with <code>_</code> sends it to <code>_</code>.
+- An enumeration value that is no enumerator, such as
+  <code>static_cast&lt;Coin&gt;(7)</code>, matches no case of a complete enumeration
+  match either. It throws <code>ptn::bad_domain</code>, derived from
+  <code>std::out_of_range</code>, or calls <code>std::abort</code> without exceptions. Match
+  flag-style enumerations, whose combined values are no enumerators,
+  with <code>_</code>.</p>
+<p>Other subjects, such as integers, wider enumerations and strings, still
+need a fallback.</p>
+<p>The enumerators of a one-byte enumeration are found at compile time: a
+template argument that is an enumerator prints as its name, so each of
+the 256 values of the underlying type is tried. Enumerators sharing a
+value count once, so a second case for an alias is redundant. If a
+compiler prints names in a form Patternia does not recognize, no
+enumeration is checked and such matches need <code>_</code>; the check never
+reports a match as complete when it is not. GCC, Clang, MSVC and
+clang-cl are verified.</p>
+<h3 id="on-domain"><code>on&lt;E&gt;(cases...)</code><a class="headerlink" href="#on-domain" title="Permanent link">&para;</a></h3>
+<p>Matches within the domain of an enumeration <code>E</code> with a one-byte
+underlying type. The subject is an <code>E</code> or an integer, such as a code
+read from a file. It must be an enumerator of <code>E</code>; the cases then match
+it as an <code>E</code>, so the list can be complete without <code>_</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Status</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Ok</span><span class="o">&gt;</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Retry</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Failed</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">3</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>The domain is the set of enumerator values, <code>{0, 10, 100}</code> here, not
+  the interval <code>[0, 101)</code>.</li>
+<li>An integer is compared by value before it is converted, so one that
+  would wrap into the underlying type, such as <code>266</code> for <code>10</code>, is outside
+  the domain.</li>
+<li>A value outside the domain throws <code>ptn::bad_domain</code>, or calls
+  <code>std::abort</code> without exceptions, before any case runs. This holds even
+  when the list has <code>_</code>: <code>_</code> covers the domain, not values outside it.</li>
+<li><code>on&lt;D&gt;</code> with a type that is not an enumeration is a compile error.
+  For an explicit result type, write
+  <a href="#match-result"><code>ptn::match&lt;R&gt;(subject)</code></a>.</li>
+</ul>
 <h3 id="match-result"><code>ptn::match&lt;R&gt;(subject)</code><a class="headerlink" href="#match-result" title="Permanent link">&para;</a></h3>
 <p><code>ptn::match&lt;R&gt;(subject)</code> fixes the result type of the match to <code>R</code>
 instead of deducing the common type of the handlers' results, as
@@ -3115,8 +3183,8 @@ common type of their own.</p>
 stored <code>on(...)</code> pack, <code>ptn::static_on</code> or <code>PTN_ON(...)</code> works with any
 <code>ptn::match&lt;R&gt;</code>, on borrowed and owned subjects alike.</p>
 <p><code>on&lt;R&gt;(...)</code>, which set the result type before v1.0, is a compile
-error that points to <code>ptn::match&lt;R&gt;</code>. <code>on&lt;D&gt;</code> is reserved for the
-domain of the subject's values (#186).</p>
+error that points to <code>ptn::match&lt;R&gt;</code>; <a href="#on-domain"><code>on&lt;E&gt;</code></a> names the
+domain of the subject's values instead.</p>
 <h3 id="pattern-handler"><code>pattern &gt;&gt; handler</code><a class="headerlink" href="#pattern-handler" title="Permanent link">&para;</a></h3>
 <p>This is the core case-expression form.</p>
 <div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">42</span>
@@ -3966,7 +4034,8 @@ below:</p>
 <ul>
 <li><code>ptn::match</code></li>
 <li><code>ptn::match&lt;R&gt;</code></li>
-<li><code>ptn::on</code></li>
+<li><code>ptn::on</code>, <code>ptn::on&lt;E&gt;</code></li>
+<li><code>ptn::bad_domain</code></li>
 <li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
 <li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code></li>
 <li><code>ptn::lit_ci</code> (deprecated)</li>

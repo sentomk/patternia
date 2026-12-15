@@ -1739,7 +1739,7 @@
   <a href="#complete-enum-domains-domaine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete enum domains: ptn::domain&lt;E&gt;
+        Complete enum domains: on&lt;E&gt;
       
     </span>
   </a>
@@ -2117,7 +2117,7 @@
   <a href="#complete-enum-domains-domaine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complete enum domains: ptn::domain&lt;E&gt;
+        Complete enum domains: on&lt;E&gt;
       
     </span>
   </a>
@@ -2536,14 +2536,15 @@ See <a href="../api/#some-none">optional and pointer matching</a>.</p>
 </code></pre></div>
 <h3 id="exhaustiveness-checking">Exhaustiveness checking<a class="headerlink" href="#exhaustiveness-checking" title="Permanent link">&para;</a></h3>
 <p><strong>Partly implemented:</strong> <code>std::variant</code>, <code>bool</code>, optional and pointer
-subjects, and a last case that matches every value, together with
-redundant cases on those subjects. See
-<a href="../api/#exhaustive-matches">Exhaustive matches</a>. Enumerations, domains,
-and nested and multi-subject coverage follow.</p>
+subjects, enumerations with a one-byte underlying type and the <code>on&lt;E&gt;</code>
+domain, a last case that matches every value, and redundant cases on
+those subjects. See <a href="../api/#exhaustive-matches">Exhaustive matches</a>.
+Integer intervals, wider enumerations, and nested and multi-subject
+coverage follow.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
-that can never be selected. Two distinct pipeline stages provide
-domains that cannot be inferred from the subject type: <code>ptn::within&lt;L, H&gt;</code>
-for an integer interval and <code>ptn::domain&lt;E&gt;</code> for a complete enum value set.</p>
+that can never be selected. <code>on&lt;D&gt;</code> names a domain that cannot be
+inferred from the subject type: <code>on&lt;E&gt;</code> for the enumerator values of an
+enumeration, and <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code> for an integer interval.</p>
 <p>A match no longer needs a trailing <code>_</code> when its cases cover every
 possible value of the subject:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Circle</span><span class="p">,</span><span class="w"> </span><span class="n">Square</span><span class="p">,</span><span class="w"> </span><span class="n">Triangle</span><span class="o">&gt;</span><span class="p">;</span>
@@ -2629,10 +2630,8 @@ off and these enumerations need <code>_</code>, as they do today. Detection neve
 reports a match as complete when it is not.</p>
 <p>The cost is portability: a match on <code>Coin</code> without <code>_</code> that compiles
 with one compiler fails to compile with a compiler whose output is not
-recognized. Support is planned for the compilers in the CI matrix (GCC,
-Clang, MSVC and clang-cl), and the release notes will list the ones
-verified. Code that must build everywhere should keep <code>_</code> until all of
-its compilers are listed.</p>
+recognized. GCC, Clang, MSVC and clang-cl are verified. Code that must
+build with other compilers should keep <code>_</code>.</p>
 <p>One-byte detection is an optional metadata source, not an API
 requirement. Ordinary <code>enum class E</code> with the default <code>int</code> underlying
 type is supported through a complete compile-time metadata provider:
@@ -2646,16 +2645,16 @@ list. Automatic detection and reflection avoid that maintenance gap.
 With C++26 reflection, complete metadata no longer needs registration;
 see <a href="#v11-performance-and-c26-reflection">v1.1</a>.</p>
 <p>Without reliable metadata, an ordinary enum match still needs a
-fallback, and requesting <code>ptn::domain&lt;E&gt;</code> is a compile-time error naming
+fallback, and requesting <code>on&lt;E&gt;</code> is a compile-time error naming
 the missing metadata. Scanning part of a wide underlying type never
 counts as complete discovery.</p>
 <p>Unconstrained integers, floating-point values and strings still need
 a total fallback such as <code>_</code> or <code>$</code> in this release.</p>
 <h3 id="checked-integer-intervals-withinl-h">Checked integer intervals: <code>ptn::within&lt;L, H&gt;</code><a class="headerlink" href="#checked-integer-intervals-withinl-h" title="Permanent link">&para;</a></h3>
-<p>This stage restricts an integral subject to the half-open interval
-<code>[L, H)</code> and preserves its value type. Bounds are compile-time values;
+<p><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code> restricts an integral subject to the half-open
+interval <code>[L, H)</code> and preserves its value type. Bounds are compile-time values;
 empty, reversed, or incompatible bounds are rejected.</p>
-<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3u</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0u</span><span class="p">,</span><span class="w"> </span><span class="mi">3u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3u</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0u</span><span class="p">,</span><span class="w"> </span><span class="mi">3u</span><span class="o">&gt;&gt;</span><span class="p">(</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"zero"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"one"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2u</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"two"</span>
@@ -2663,7 +2662,7 @@ empty, reversed, or incompatible bounds are rejected.</p>
 </code></pre></div>
 <p>The companion static pattern <code>ptn::range&lt;L, H&gt;</code> matches an integer
 interval, so a large domain does not need one case per value:</p>
-<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;&gt;</span><span class="p">(</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"pass"</span>
 <span class="p">);</span>
@@ -2672,14 +2671,14 @@ interval, so a large domain does not need one case per value:</p>
 half-open bounds. Coverage uses interval operations, not one template
 instantiation per integer. Signedness and boundary checks must not
 narrow or wrap values before deciding whether they are in range.</p>
-<h3 id="complete-enum-domains-domaine">Complete enum domains: <code>ptn::domain&lt;E&gt;</code><a class="headerlink" href="#complete-enum-domains-domaine" title="Permanent link">&para;</a></h3>
-<p>This stage validates membership in all declared values of <code>E</code>, then
-supplies an <code>E</code> subject to the case pack. It accepts enum or integral
-input and requires complete metadata for the target enum.</p>
-<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Status</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">};</span>
-<span class="c1">// Supply complete enum metadata on C++17, or use C++26 reflection.</span>
+<h3 id="complete-enum-domains-domaine">Complete enum domains: <code>on&lt;E&gt;</code><a class="headerlink" href="#complete-enum-domains-domaine" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented</strong> for enumerations with a one-byte underlying type. See
+<a href="../api/#on-domain"><code>on&lt;E&gt;</code></a>.</p>
+<p><code>on&lt;E&gt;(...)</code> checks that the subject, an <code>E</code> or an integer, is an
+enumerator of <code>E</code>, then matches the cases against it as an <code>E</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Status</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">};</span>
 
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">domain</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="p">(</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Ok</span><span class="o">&gt;</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_ok</span><span class="p">,</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Retry</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">retry</span><span class="p">,</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Failed</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handle_failure</span>
@@ -2687,25 +2686,25 @@ input and requires complete metadata for the target enum.</p>
 </code></pre></div>
 <p>The domain above is <code>{0, 10, 100}</code>, not the interval <code>[0, 101)</code>.
 Aliases with equal values count once. Membership is checked before
-conversion to the enum's underlying type: a large integer must not
-wrap into a valid enumerator. No particular underlying type, including
-<code>std::uint8_t</code>, is required by <code>ptn::domain&lt;E&gt;</code>.</p>
-<p>For a subject already of type <code>E</code>, <code>ptn::match(e) | on(...)</code> can infer the
-domain from the same metadata without an explicit stage. An explicit
-<code>ptn::domain&lt;E&gt;</code> additionally enforces membership before case evaluation.</p>
+conversion to the enum's underlying type: a large integer does not
+wrap into a valid enumerator. Wider underlying types follow with a
+metadata provider or C++26 reflection.</p>
+<p>For a subject already of type <code>E</code>, <code>ptn::match(e) | on(...)</code> infers the
+domain from the same enumerator list. <code>on&lt;E&gt;</code> additionally rejects a
+value that is no enumerator before case evaluation, even with <code>_</code>.</p>
 <h3 id="domain-contracts-and-pipeline-boundaries">Domain contracts and pipeline boundaries<a class="headerlink" href="#domain-contracts-and-pipeline-boundaries" title="Permanent link">&para;</a></h3>
-<p>Both stages validate input before any case or handler runs. A value
-outside the declared interval/set is a runtime error, even if the
-case pack has <code>_</code>; the fallback covers the declared domain, not a
-broken domain contract. Error handling must also be specified for
-builds with exceptions disabled before the release.</p>
+<p>Both domains validate input before any case or handler runs. A value
+outside the declared interval or set throws <code>ptn::bad_domain</code>, derived
+from <code>std::out_of_range</code>, or calls <code>std::abort</code> without exceptions, even
+if the case pack has <code>_</code>: the fallback covers the declared domain, not a
+broken domain contract.</p>
 <p>The proof's domain comes from the type or an independent declaration,
 never from the case list itself: inferring <code>{0, 1}</code> from cases for 0
 and 1 would hide a missing case for 2. A guard cannot serve as an
 unchecked assertion about the domain.</p>
 <p><code>on(...)</code> remains the terminal stage that sees the subject, its domain,
-and the complete case list. No extra <code>end</code> stage is needed. Domain
-stages belong between <code>ptn::match(...)</code> and <code>on(...)</code>.</p>
+and the complete case list. The domain is part of it, <code>on&lt;D&gt;(...)</code>, so
+no stage sits between <code>ptn::match(...)</code> and <code>on(...)</code>.</p>
 <p>Acceptance tests cover missing values, overlapping static intervals,
 enum aliases, absent metadata, negative/unsigned boundaries, and
 integers that would become valid only after truncation. They also
@@ -2749,7 +2748,7 @@ the case to delete.</p>
 same value as <code>E::A</code>, then <code>ptn::eq&lt;E::A&gt;</code> and <code>ptn::eq&lt;E::Alias&gt;</code> match the
 same value: either one covers it, and writing both is a redundant case.</p>
 <h3 id="when-no-case-matches-at-run-time">When no case matches at run time<a class="headerlink" href="#when-no-case-matches-at-run-time" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented</strong> for valueless variants.</p>
+<p><strong>Implemented.</strong></p>
 <p>Two kinds of values can reach a complete match without matching any of
 its cases:</p>
 <ul>
@@ -2758,12 +2757,12 @@ its cases:</p>
   <code>std::bad_variant_access</code>, the same as <code>std::visit</code>, or calls
   <code>std::abort</code> when exceptions are disabled.</li>
 <li>An enumeration value that is not an enumerator, such as
-  <code>static_cast&lt;Coin&gt;(200)</code>. In a match without <code>_</code>, it is a run-time
-  error and never falls through silently. Whether it throws or aborts
-  will be decided before the release.</li>
+  <code>static_cast&lt;Coin&gt;(200)</code>. In a match without <code>_</code>, it throws
+  <code>ptn::bad_domain</code>, or calls <code>std::abort</code> without exceptions, and never
+  falls through silently.</li>
 </ul>
 <p>Without an explicit domain stage, a match with <code>_</code> sends both to <code>_</code>,
-as it does today. An explicit <code>ptn::domain&lt;E&gt;</code> instead rejects an invalid
+as it does today. An explicit <code>on&lt;E&gt;</code> instead rejects an invalid
 enum value before dispatch, even when <code>_</code> is present.</p>
 <p>Flag-style enumerations routinely hold values that are not
 enumerators. With
@@ -2822,7 +2821,7 @@ API accepts reflections in place of pointers to members:</p>
 <p>Reflection mode also enables:</p>
 <ul>
 <li>complete enum metadata for any underlying type without registration,
-  shared by ordinary matches and <code>ptn::domain&lt;E&gt;</code>,</li>
+  shared by ordinary matches and <code>on&lt;E&gt;</code>,</li>
 <li>positional destructuring of aggregates without listing members.</li>
 </ul>
 <p>Reflection mode is off by default and does not change behavior in
