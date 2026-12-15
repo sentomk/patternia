@@ -132,8 +132,8 @@ const char *fizzbuzz(int i) {
   the selected handler, and a case that fails moves nothing.
 - With one argument, `ptn::match(x)` matches `x` itself: a tuple
   subject is not unpacked.
-- Coverage across positions is not analysed yet, so the list needs `_`
-  or another case that matches every value, such as `ptn::tup(_, _)`.
+- The cases need no `_` when together they cover every combination of
+  the subjects' values; see [Exhaustive matches](#exhaustive-matches).
 
 ### `on(case1, case2, ...)` {#oncases}
 
@@ -173,6 +173,7 @@ subject. Coverage is checked at compile time for:
 | `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
 | an enumeration with a one-byte underlying type | `ptn::eq<E::x>` for every distinct enumerator value |
 | `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
+| a tuple-like subject, such as `ptn::match(a, b)` | every combination of its elements' values, with `ptn::tup(...)` cases |
 | any subject | a last case that matches every value, such as `_`, `$`, `ptn::has<...>(_, _)` or `ptn::tup(_, _)` |
 
 ```cpp
@@ -223,6 +224,29 @@ double area(const Shape &s) {
 
 Other subjects, such as integers, wider enumerations and strings, still
 need a fallback.
+
+For a tuple-like subject, each element above contributes its values,
+and an element of another type, such as `int`, counts as one value
+that only a pattern matching everything covers. `ptn::tup(p, q)` covers
+a combination when `p` and `q` cover their parts:
+
+```cpp
+int wait(Light l, std::optional<int> delay) {
+  return ptn::match(l, delay) | on(
+    ptn::tup(ptn::eq<Light::Green>, _) >> 0,
+    ptn::tup(_, ptn::none)             >> -1,
+    ptn::tup(_, ptn::some($))          >> [](int d) { return d; }
+  );   // complete: every (Light, empty or present) pair is covered
+}
+```
+
+- A missing combination is named as `missing_case<tup<value<false>,
+  value<Light::Red>>>`, with `any_value` for an unchecked element. Over
+  64 combinations, nothing is checked and the match needs `_`.
+- One alternative split across cases, as in `ptn::is<P>(ptn::tup(ptn::eq<true>, _))`
+  and `ptn::is<P>(ptn::tup(ptn::eq<false>, _))`, does not cover `P`.
+- When no case matches at run time, the element at fault throws as it
+  would alone: `std::bad_variant_access` or `ptn::bad_domain`.
 
 The enumerators of a one-byte enumeration are found at compile time: a
 template argument that is an enumerator prints as its name, so each of

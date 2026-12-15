@@ -89,8 +89,7 @@ TEST(MatchMultiple, NestedPatternsGuardsAndCombinators) {
                ptn::tup(ptn::any(ptn::is<int>, ptn::is<std::string>),
                         0)
                    >> -2,
-               _ >> -3); // coverage across positions: not analysed
-                         // yet
+               _ >> -3); // a guard or value covers nothing
   };
   EXPECT_EQ(r(1, 5), 6);
   EXPECT_EQ(r(std::string("s"), std::nullopt), -1);
@@ -117,6 +116,83 @@ TEST(MatchMultiple, ResultTypeCachedPacksAndThreeSubjects) {
   auto whole = ptn::match(1, 2)
                | on(ptn::tup(0, 0) >> 0, ptn::tup(_, _) >> 1);
   EXPECT_EQ(whole, 1);
+}
+
+namespace {
+  enum class Light : unsigned char {
+    Red,
+    Amber,
+    Green
+  };
+
+  // Complete without `_`: the cases cover every combination.
+  constexpr int either(bool a, bool b) {
+    return ptn::match(a, b)
+           | on(ptn::tup(ptn::eq<true>, _) >> 1,
+                ptn::tup(_, ptn::eq<true>) >> 2,
+                ptn::tup(ptn::eq<false>, ptn::eq<false>) >> 3);
+  }
+  static_assert(either(true, true) == 1 && either(false, true) == 2
+                && either(false, false) == 3);
+
+  // $(...) and all(...) of tup(...) cover what their tup(...) do.
+  constexpr int whole(bool a, bool b) {
+    return ptn::match(a, b)
+           | on(ptn::all(ptn::tup(ptn::eq<true>, _),
+                         ptn::tup(_, ptn::eq<true>))
+                    >> 1,
+                $(ptn::tup(ptn::eq<false>, _)) >> 2,
+                ptn::tup(ptn::eq<true>, ptn::eq<false>) >> 3);
+  }
+  static_assert(whole(true, true) == 1 && whole(false, true) == 2
+                && whole(true, false) == 3);
+
+  int wait(Light l, std::optional<int> delay, int extra) {
+    return ptn::match(l, delay, extra)
+           | on(
+               ptn::tup(ptn::eq<Light::Green>, _, _) >> 0,
+               ptn::tup(_, ptn::none, _) >> -1,
+               ptn::tup(ptn::any(ptn::eq<Light::Red>,
+                                 ptn::eq<Light::Amber>),
+                        ptn::some($),
+                        $)
+                   >> [](int d, int e) { return d + e; });
+  }
+} // namespace
+
+TEST(MatchMultiple, CasesCoverEveryCombination) {
+  EXPECT_EQ(wait(Light::Green, 5, 1), 0);
+  EXPECT_EQ(wait(Light::Red, std::nullopt, 1), -1);
+  EXPECT_EQ(wait(Light::Amber, 5, 1), 6);
+
+  using Value = std::variant<int, std::string>;
+  auto kind   = [](const Value &v, std::pair<bool, bool> flags) {
+    return ptn::match(v, flags)
+           | on(ptn::tup(ptn::is<int>, _) >> 1,
+                ptn::tup(_, ptn::tup(ptn::eq<true>, _)) >> 2,
+                ptn::tup(ptn::is<std::string>, ptn::tup(_, $)) >> 3);
+  };
+  EXPECT_EQ(kind(std::string("s"), {true, false}), 2);
+  EXPECT_EQ(kind(std::string("s"), {false, true}), 3);
+
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  constexpr Light not_a_light = static_cast<Light>(7);
+  EXPECT_THROW(wait(not_a_light, 1, 1), ptn::bad_domain);
+
+  // Any tuple-like subject, nested too. Elements in range are
+  // skipped; the one at fault throws.
+  auto last = [](std::pair<Value, std::pair<Light, Light>> p) {
+    return ptn::match(p)
+           | on(ptn::tup(_,
+                         ptn::tup(_,
+                                  ptn::any(ptn::eq<Light::Red>,
+                                           ptn::eq<Light::Amber>,
+                                           ptn::eq<Light::Green>)))
+                >> 1);
+  };
+  EXPECT_EQ(last({1, {Light::Red, Light::Green}}), 1);
+  EXPECT_THROW(last({1, {Light::Red, not_a_light}}),
+               ptn::bad_domain);
 }
 
 TEST(MatchMultiple, OneSubjectIsNotUnpacked) {

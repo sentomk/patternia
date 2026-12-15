@@ -190,6 +190,11 @@ TEST(Exhaustiveness, ValuelessVariantThrowsLikeVisit) {
   EXPECT_THROW(static_cast<void>(
                    match(v) | on(is<int> >> 1, is<Thrower> >> 2)),
                std::bad_variant_access);
+  // As an element of several subjects too.
+  EXPECT_THROW(static_cast<void>(match(v, true)
+                                 | on(tup(is<int>, _) >> 1,
+                                      tup(is<Thrower>, _) >> 2)),
+               std::bad_variant_access);
   EXPECT_THROW(
       static_cast<void>(match(std::move(v))
                         | on(is<int> >> 1, is<Thrower> >> 2)),

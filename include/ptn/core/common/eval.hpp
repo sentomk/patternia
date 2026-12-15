@@ -323,18 +323,21 @@ namespace ptn::detail::core::common {
 #endif
     }
 
+    // Throws for a variant that is valueless_by_exception() or a
+    // value that is no enumerator, in the subject or in an element
+    // of a tuple-like subject. Defined with coverage, in
+    // exhaustiveness.hpp.
+    template <typename Subject>
+    void throw_unmatched(const Subject &subject);
+
     // Reached when no case matched. Only a complete match without a
     // fallback gets here: for a variant that is
     // valueless_by_exception(), reported like std::visit does, or
     // for an enumeration value that is not an enumerator.
     template <typename Result, typename Subject>
-    [[noreturn]] inline Result no_case_matched(const Subject &) {
-#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-      if constexpr (is_std_variant<std::remove_cv_t<Subject>>::value)
-        throw std::bad_variant_access{};
-#endif
-      if constexpr (std::is_enum_v<std::remove_cv_t<Subject>>)
-        domain_violation();
+    [[noreturn]] inline Result
+    no_case_matched(const Subject &subject) {
+      detail::throw_unmatched(subject);
       std::abort();
     }
 
