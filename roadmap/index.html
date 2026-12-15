@@ -2390,18 +2390,20 @@ here instead of after a deprecation release.</p>
 <li>No benchmarked <code>std::variant</code> scenario slower than <code>std::visit</code>.</li>
 </ul>
 <h3 id="explicit-result-type">Explicit result type<a class="headerlink" href="#explicit-result-type" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented.</strong> See <a href="../api/#on-result"><code>on&lt;R&gt;</code></a>.</p>
-<p><code>on&lt;R&gt;(...)</code> fixes the match result type once. Every selected handler
-result must be convertible to <code>R</code>; deduced <code>on(...)</code> remains available.</p>
+<p><strong>Implemented.</strong> See <a href="../api/#match-result"><code>ptn::match&lt;R&gt;</code></a>.</p>
+<p><code>ptn::match&lt;R&gt;(x)</code> fixes the match result type once, as <code>std::visit&lt;R&gt;</code>
+does. Every handler result must be convertible to <code>R</code>; deduced
+<code>ptn::match(x)</code> remains available. The result type moved there from
+<code>on&lt;R&gt;</code>, so that <code>on&lt;D&gt;</code> can name a domain (#186).</p>
 <div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Action</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Start</span><span class="p">,</span><span class="w"> </span><span class="n">Stop</span><span class="w"> </span><span class="p">};</span>
 <span class="k">using</span><span class="w"> </span><span class="n">Result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Started</span><span class="p">,</span><span class="w"> </span><span class="n">Stopped</span><span class="o">&gt;</span><span class="p">;</span>
 
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="o">&lt;</span><span class="n">Result</span><span class="o">&gt;</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
 <span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Started</span><span class="p">{},</span>
 <span class="w">  </span><span class="n">_</span><span class="w">                      </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Stopped</span><span class="p">{}</span>
 <span class="p">);</span>
 </code></pre></div>
-<p>Result typing is independent of coverage: <code>on&lt;R&gt;</code> neither supplies a
+<p>Result typing is independent of coverage: <code>match&lt;R&gt;</code> neither supplies a
 fallback nor makes a partial match exhaustive. Invalid branch results
 must be diagnosed even if that branch is not selected at run time.</p>
 <h3 id="construction-and-pipe-sugar">Construction and pipe sugar<a class="headerlink" href="#construction-and-pipe-sugar" title="Permanent link">&para;</a></h3>
