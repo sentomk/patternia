@@ -447,14 +447,33 @@ namespace ptn::detail::core::common::detail {
       using type = S;
     };
 
+    // An element that is a reference, such as one of std::tuple<T
+    // &>, refers to an object the match does not own: it is
+    // borrowed, as in a match on an lvalue, and never moved from.
+    template <typename S, std::size_t I, typename = void>
+    struct borrows_element : std::false_type {};
+    template <typename S, std::size_t I>
+    struct borrows_element<
+        S,
+        I,
+        std::void_t<std::tuple_element_t<I, std::remove_const_t<S>>>>
+        : std::is_lvalue_reference<
+              std::tuple_element_t<I, std::remove_const_t<S>>> {};
+
+    template <typename P, typename S, std::size_t I>
+    using visitor_of = std::conditional_t<
+        borrows_element<S, I>::value,
+        read_only_pattern<P>,
+        owned_pattern<P>>;
+
     template <typename S, typename Seq>
     struct bindings_of;
     template <typename S, std::size_t... I>
     struct bindings_of<S, std::index_sequence<I...>> {
       using type = decltype(std::tuple_cat(
-          std::declval<owned_bindings_t<
-              Ps,
-              typename element_of<S, I>::type>>()...));
+          std::declval<
+              typename visitor_of<Ps, S, I>::template bindings<
+                  typename element_of<S, I>::type>>()...));
     };
 
     template <typename S>
@@ -484,7 +503,7 @@ namespace ptn::detail::core::common::detail {
       }
       else {
         using sub_t = std::tuple_element_t<I, std::tuple<Ps...>>;
-        return owned_pattern<sub_t>::visit(
+        return visitor_of<sub_t, S, I>::visit(
             std::get<I>(pattern.subpatterns),
             pat::detail::tuple_get<I>(subject),
             [&](auto &&next)
