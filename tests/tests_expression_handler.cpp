@@ -53,11 +53,24 @@ TEST(ExpressionHandler, MaterializesResultBeforeBindingsExpire) {
 
 TEST(ExpressionHandler, ArithmeticReturnsComputedValue) {
   int  n      = 4;
-  auto result = match(n) | on($ >> _ * 2 + 1);
+  auto result = match(n) | on($ >> (_ * 2 + 1));
   static_assert(std::is_same_v<decltype(result), int>);
   EXPECT_EQ(result, 9);
-  EXPECT_EQ(match(n) | on($() >> (10 - _) / 2 + _ % 3), 4);
+  EXPECT_EQ(match(n) | on($() >> ((10 - _) / 2 + _ % 3)), 4);
   EXPECT_DOUBLE_EQ(match(n) | on($ >> _ / 2.0), 2.0);
+
+  // Without parentheses on purpose: `+` binds tighter than `>>`, as
+  // the API reference says. GCC's -Wparentheses suggests them
+  // anyway.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wparentheses"
+#endif
+  auto unparenthesized = match(n) | on($ >> _ * 2 + 1);
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+  EXPECT_EQ(unparenthesized, 9);
 }
 
 TEST(ExpressionHandler, BarePlaceholderAndStoredExpression) {
@@ -76,18 +89,18 @@ TEST(ExpressionHandler, BarePlaceholderAndStoredExpression) {
 
 TEST(ExpressionHandler, StructuralNamesFollowMemberOrder) {
   Point p{3, 4};
-  EXPECT_EQ(match(p) | on($(point) >> px * px + py * py, _ >> 0),
+  EXPECT_EQ(match(p) | on($(point) >> (px * px + py * py), _ >> 0),
             25);
   EXPECT_EQ(match(p)
-                | on($(has<&Point::y, _ign, &Point::x>) >> px - py,
+                | on($(has<&Point::y, _ign, &Point::x>) >> (px - py),
                      _ >> 0),
             -1);
   EXPECT_EQ(match(p) | on($(point) >> px, _ >> 0), 3);
 }
 
 TEST(ExpressionHandler, GuardAndHandlerResolveIndependently) {
-  auto  cases = on($(point)[px > 0] >> px - py,
-                  $(point) >> px * px + py * py,
+  auto  cases = on($(point)[px > 0] >> (px - py),
+                  $(point) >> (px * px + py * py),
                   _ >> 0);
   Point p{3, 4};
   EXPECT_EQ(match(p) | cases, -1);
@@ -98,7 +111,8 @@ TEST(ExpressionHandler, GuardAndHandlerResolveIndependently) {
 TEST(ExpressionHandler, ChainedGuardsKeepMemberResolution) {
   Point p{3, 4};
   EXPECT_EQ(
-      match(p) | on($(point)[px > 0][py > 0] >> py - px, _ >> 0), 1);
+      match(p) | on($(point)[px > 0][py > 0] >> (py - px), _ >> 0),
+      1);
 }
 
 TEST(ExpressionHandler, UnaryPlusAndMinus) {
@@ -106,14 +120,15 @@ TEST(ExpressionHandler, UnaryPlusAndMinus) {
   EXPECT_EQ(match(n) | on($ >> -_), -4);
   EXPECT_EQ(match(n) | on($ >> +_), 4);
   Point p{3, 4};
-  EXPECT_EQ(match(p) | on($(point) >> -(px + py) + +py, _ >> 0), -3);
+  EXPECT_EQ(match(p) | on($(point) >> (-(px + py) + +py), _ >> 0),
+            -3);
   EXPECT_EQ(match(p) | on($(point)[-px < 0] >> -py, _ >> 0), -4);
 }
 
 TEST(ExpressionHandler, UnaryExpressionsCaptureRuntimeOperands) {
   Point p{3, 4};
   for (int offset : {2, 5}) {
-    auto      cases = on($(point) >> -(px + offset) + +(py - offset),
+    auto cases = on($(point) >> (-(px + offset) + +(py - offset)),
                     _ >> 0);
     const int captured = offset;
     offset             = 100;
@@ -170,7 +185,7 @@ TEST(ExpressionHandler, StructuralLogicalExpressions) {
 
 TEST(ExpressionHandler, VariantBindingAndFallback) {
   std::variant<int, std::string> value = 3;
-  auto cases = on($(is<int>) >> _ * 2 + 1, _ >> -1);
+  auto cases = on($(is<int>) >> (_ * 2 + 1), _ >> -1);
   EXPECT_EQ(match(value) | cases, 7);
   value = std::string("other");
   EXPECT_EQ(match(value) | cases, -1);
@@ -179,23 +194,24 @@ TEST(ExpressionHandler, VariantBindingAndFallback) {
 TEST(ExpressionHandler, TypeSubpatternResolvesMembers) {
   std::variant<int, Point> value = Point{3, 4};
   EXPECT_EQ(
-      match(value) | on(is<Point>($(point)) >> px + py, _ >> 0), 7);
-  EXPECT_EQ(match(value) | on(alt<1>($(point)) >> px - py, _ >> 0),
+      match(value) | on(is<Point>($(point)) >> (px + py), _ >> 0),
+      7);
+  EXPECT_EQ(match(value) | on(alt<1>($(point)) >> (px - py), _ >> 0),
             -1);
 }
 
 TEST(ExpressionHandler, OnlySelectedCaseEvaluatesHandler) {
   int n = 0;
   EXPECT_EQ(match(n) | on(eq<>(0) >> 42, $ >> 10 / _), 42);
-  EXPECT_EQ(match(n) | on($[_ != 0] >> 10 / _, $ >> _ + 1), 1);
+  EXPECT_EQ(match(n) | on($[_ != 0] >> 10 / _, $ >> (_ + 1)), 1);
 }
 
 TEST(ExpressionHandler, FullyQualifiedAndStaticCases) {
   int n = 3;
   EXPECT_EQ(ptn::match(n) | ptn::on(ptn::$ >> ptn::_ * 2), 6);
-  EXPECT_EQ(match(n) | PTN_ON($ >> _ + 1), 4);
+  EXPECT_EQ(match(n) | PTN_ON($ >> (_ + 1)), 4);
   Point p{3, 4};
-  EXPECT_EQ(match(p) | PTN_ON($(point) >> px + py, _ >> 0), 7);
+  EXPECT_EQ(match(p) | PTN_ON($(point) >> (px + py), _ >> 0), 7);
 }
 
 TEST(ExpressionHandler, PreservesCommonReturnType) {

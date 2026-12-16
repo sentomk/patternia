@@ -62,14 +62,32 @@ else()
 endif()
 set_source_files_properties(
   tests_member_names.cpp
-  tests_named_placeholder.cpp
   tests_lit_ci_deprecated.cpp
   tests_rng_deprecated.cpp
   tests_pred_pattern.cpp
   PROPERTIES
   COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
+# PTN_BIND declares names that some of its tests leave unused.
+if(MSVC)
+  set_source_files_properties(tests_named_placeholder.cpp PROPERTIES
+    COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
+else()
+  set_source_files_properties(tests_named_placeholder.cpp PROPERTIES
+    COMPILE_OPTIONS
+    "${_ptn_no_deprecation_warning};-Wno-unused-variable")
+endif()
+
+# Users build with warnings on, and a header-only library warns in
+# their code: the suites are built with GCC's and Clang's -Wall
+# -Wextra, as errors.
+if(MSVC)
+  set(_ptn_test_warnings "")
+else()
+  set(_ptn_test_warnings -Wall -Wextra -Werror)
+endif()
 
 add_executable(ptn_tests ${PTN_TEST_SOURCES})
+target_compile_options(ptn_tests PRIVATE ${_ptn_test_warnings})
 
 target_link_libraries(ptn_tests PRIVATE
   patternia
@@ -112,6 +130,8 @@ if(PTN_TEST_SINGLE_HEADER)
     "${_ptn_single_dir}"
   )
   target_compile_features(ptn_tests_single_header PRIVATE cxx_std_17)
+  target_compile_options(ptn_tests_single_header PRIVATE
+    ${_ptn_test_warnings})
   target_link_libraries(ptn_tests_single_header PRIVATE
     GTest::gtest
     GTest::gtest_main

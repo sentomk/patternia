@@ -436,8 +436,8 @@ TEST(MoveMatching, BareExpressionTransfersSelectedBinding) {
 }
 
 TEST(MoveMatching, RepeatedExpressionReadsAndMaterializesResult) {
-  EXPECT_EQ(match(4) | on($ >> _ * _ + _), 20);
-  auto result = match(std::string("a")) | on($ >> _ + _);
+  EXPECT_EQ(match(4) | on($ >> (_ * _ + _)), 20);
+  auto result = match(std::string("a")) | on($ >> (_ + _));
   EXPECT_EQ(result, "aa");
 }
 
