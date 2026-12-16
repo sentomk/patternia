@@ -10472,24 +10472,30 @@ namespace ptn::detail::pat::detail {
   // a < b for integers of any two types, by value: neither is
   // converted to the other's signedness first. Both sides of `|` and
   // `&` are evaluated: with constant bounds, a short circuit would
-  // leave a branch that never runs.
+  // leave a branch that never runs. They are ints, not bools, for
+  // -Wbitwise-instead-of-logical.
   template <typename A, typename B>
   constexpr bool int_less(A a, B b) noexcept {
     if constexpr (std::is_signed_v<A> == std::is_signed_v<B>)
       return a < b;
     else if constexpr (std::is_signed_v<A>)
       return static_cast<bool>(
-          (a < 0) | (static_cast<std::make_unsigned_t<A>>(a) < b));
+          static_cast<int>(a < 0)
+          | static_cast<int>(static_cast<std::make_unsigned_t<A>>(a)
+                             < b));
     else
       return static_cast<bool>(
-          (b >= 0) & (a < static_cast<std::make_unsigned_t<B>>(b)));
+          static_cast<int>(b >= 0)
+          & static_cast<int>(
+              a < static_cast<std::make_unsigned_t<B>>(b)));
   }
 
   // x is in [L, H).
   template <auto L, auto H, typename X>
   constexpr bool in_interval(const X &x) noexcept {
-    return static_cast<bool>(!detail::int_less(x, L)
-                             & detail::int_less(x, H));
+    return static_cast<bool>(
+        static_cast<int>(!detail::int_less(x, L))
+        & static_cast<int>(detail::int_less(x, H)));
   }
 
   // L and H are integers of one type, and L < H. Instantiating it
