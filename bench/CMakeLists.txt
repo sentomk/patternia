@@ -38,8 +38,12 @@ add_executable(ptn_bench_ownership
   bench_ownership.cpp
 )
 
+add_executable(ptn_bench_parity
+  bench_parity.cpp
+)
+
 foreach(_ptn_bench_target IN ITEMS ptn_bench ptn_bench_lit ptn_bench_evolution ptn_bench_variant ptn_bench_scale
-    ptn_bench_ownership)
+    ptn_bench_ownership ptn_bench_parity)
   target_link_libraries(${_ptn_bench_target} PRIVATE
     patternia
     benchmark::benchmark

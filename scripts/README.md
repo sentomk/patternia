@@ -171,3 +171,44 @@ name, separated by colons:
   matrix lower the match a little less tightly than the reference.
   Keep the slack well below the size of the code the probe guards
   against.
+
+## Parity with hand-written code
+
+The timing benchmarks above compare a branch with its base, so they
+catch a regression, but not a match that was slower than the code it
+replaces from the start. `bench/parity_kernels.hpp` holds one pair of
+kernels per API shape: `ptn_<name>` with Patternia and `hand_<name>`
+with the `switch`, `std::visit`-style `get_if` or `if` chain a user
+would write instead. Each kernel loops over a workload, and its
+handlers capture state and have side effects, as real handlers do, so
+the code measured is what a compiler emits inside a hot loop.
+
+Compare the code of each pair: instructions, calls (and calls into
+Patternia's own helpers), stack stores and jump tables. The header is
+compiled alone, so any compiler and level can be checked:
+
+```bash
+python3 scripts/bench_parity.py code \
+  --compiler g++-12 --compiler clang++-19 --opt=-O2 --opt=-O3
+# macOS (AArch64):
+python3 scripts/bench_parity.py code --compiler clang++ \
+  --objdump llvm-objdump --opt=-O2
+```
+
+Time each pair, as the ratio of the Patternia kernel to its
+hand-written one:
+
+```bash
+cmake --build build --target ptn_bench_parity
+python3 scripts/bench_parity.py time \
+  --bench build/bench/ptn_bench_parity --repetitions 7
+```
+
+The workloads are random, so the time of a pair also depends on
+whether the compiler lowered each side to branches, a jump table or a
+conditional move: a ratio can swing either way between compilers. The
+code comparison is the stable signal. `ptn_bench_parity` checks before
+timing that each pair computes the same result.
+
+Add a scenario by writing both kernels in `parity_kernels.hpp` and
+listing them in `PTN_PARITY_SCENARIOS`.
