@@ -172,6 +172,7 @@ subject. Coverage is checked at compile time for:
 | `std::variant<Ts...>` | every alternative: `ptn::is<T>` or `ptn::alt<I>`, with or without `$(...)`, or with subpatterns that together cover its values |
 | `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
 | an enumeration with a one-byte underlying type | `ptn::eq<E::x>` for every distinct enumerator value |
+| an integer in [`on<ptn::within<L, H>>`](#on-within) | `ptn::eq<V>` and `ptn::range<A, B>` cases that together cover `[L, H)` |
 | `std::optional<T>` or a supported pointer | `ptn::none` and `ptn::some`, or `ptn::some(p)` cases that together cover the value |
 | a tuple-like subject, such as `ptn::match(a, b)` | every combination of its elements' values, with `ptn::tup(...)` cases |
 | any subject | a last case that matches every value, such as `_`, `$`, `ptn::has<...>(_, _)` or `ptn::tup(_, _)` |
@@ -231,8 +232,8 @@ double area(const Shape &s) {
   flag-style enumerations, whose combined values are no enumerators,
   with `_`.
 
-Other subjects, such as integers, wider enumerations and strings, still
-need a fallback.
+Other subjects, such as integers outside `on<ptn::within<L, H>>`, wider
+enumerations and strings, still need a fallback.
 
 For a tuple-like subject, each element above contributes its values,
 and an element of another type, such as `int`, counts as one value
@@ -292,9 +293,39 @@ int classify(long code) {
 - A value outside the domain throws `ptn::bad_domain`, or calls
   `std::abort` without exceptions, before any case runs. This holds even
   when the list has `_`: `_` covers the domain, not values outside it.
-- `on<D>` with a type that is not an enumeration is a compile error.
-  For an explicit result type, write
-  [`ptn::match<R>(subject)`](#match-result).
+- `on<D>` with a type that is neither an enumeration nor
+  [`ptn::within<L, H>`](#on-within) is a compile error. For an explicit
+  result type, write [`ptn::match<R>(subject)`](#match-result).
+
+### `on<ptn::within<L, H>>(cases...)` {#on-within}
+
+Matches an integer subject within the half-open interval `[L, H)`. The
+cases see the subject as it is, with its own type, and the list can be
+complete without `_` when its cases cover the interval:
+
+```cpp
+const char *grade(int score) {
+  return ptn::match(score) | on<ptn::within<0, 101>>(
+    ptn::range<0, 60>   >> "retry",
+    ptn::range<60, 101> >> "pass"
+  );   // complete: every score in [0, 101) is covered
+}
+```
+
+- `L` and `H` are integers of one type, with `L < H`. The subject is any
+  integer type and is compared by value, so `4294967295u` is not `-1`
+  and a `long long` does not wrap into the interval.
+- [`ptn::eq<V>`](#eq) covers `V`, [`ptn::range<A, B>`](#range) covers
+  `[A, B)`, and `ptn::any(...)` / `||` cover their union. Coverage works
+  on the intervals the cases name, never one value at a time, so wide
+  domains cost no more than narrow ones.
+- An incomplete list names the integers no case covers:
+  `missing_case<value<60>, range<90, 101>>` for 60 and `[90, 101)`. A
+  case whose values the cases before it already cover is a
+  `redundant_case`, and so is one that matches no value of the domain.
+- A value outside `[L, H)` throws `ptn::bad_domain`, or calls
+  `std::abort` without exceptions, before any case runs, as for
+  [`on<E>`](#on-domain), even when the list has `_`.
 
 ### `ptn::match<R>(subject)` {#match-result}
 
@@ -647,9 +678,9 @@ ptn::match(port) | on(
 );
 ```
 
-On a plain integer subject, ranges do not count as coverage, so the
-list still needs `_`. For a bound known only at run time, write a guard
-such as `$[_ >= lo && _ < hi]`.
+Inside [`on<ptn::within<L, H>>`](#on-within), ranges count as coverage;
+on a plain integer subject, the list still needs `_`. For a bound known
+only at run time, write a guard such as `$[_ >= lo && _ < hi]`.
 
 ### `ptn::lit(value)` and `ptn::val<value>` (removed) {#lit-val}
 
@@ -863,8 +894,9 @@ Deprecated, removed in v1.0, together with its mode tags
 warns at compile time.
 
 `ptn::rng` was a range helper for single-bound-value guards. For constant
-bounds, write [`ptn::range<L, H>`](#range), which is half-open. Otherwise
-write the comparison as a guard expression:
+bounds, write [`ptn::range<L, H>`](#range), which is half-open and counts
+as coverage in `on<ptn::within<L, H>>`. Otherwise write the comparison
+as a guard expression:
 
 | Before | After |
 |---|---|
@@ -1313,7 +1345,7 @@ below:
 
 - `ptn::match`
 - `ptn::match<R>`
-- `ptn::on`, `ptn::on<E>`
+- `ptn::on`, `ptn::on<E>`, `ptn::on<ptn::within<L, H>>`
 - `ptn::bad_domain`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`, `ptn::range<L, H>`

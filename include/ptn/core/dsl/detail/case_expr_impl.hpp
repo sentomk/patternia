@@ -219,22 +219,36 @@ namespace ptn::detail::core::dsl::detail {
   template <typename E>
   struct enum_domain {};
 
+  // The domain of on<within<L, H>>(...): the integers in [L, H).
+  template <auto L, auto H>
+  struct within {};
+
+  template <typename D>
+  struct is_within : std::false_type {};
+  template <auto L, auto H>
+  struct is_within<within<L, H>> : std::true_type {};
+
   // `on<E>(cases...)`: the subject (an E or an integer) must be an
-  // enumerator of E, and the cases match it as an E. An explicit
-  // template argument selects this overload, not the one above.
+  // enumerator of E, and the cases match it as an E.
+  // `on<within<L, H>>(cases...)`: the subject, an integer, must be
+  // in [L, H), and the cases match it as it is. An explicit template
+  // argument selects this overload, not the one above.
   template <typename Domain, typename... Exprs>
   constexpr auto on(Exprs &&...exprs) {
     static_assert(
-        std::is_enum_v<Domain>,
-        "[Patternia.on]: on<D>(...) takes an enumeration D, "
-        "the domain of the subject's values; on<R> no longer "
-        "sets the result type. For that, write "
+        std::is_enum_v<Domain> || is_within<Domain>::value,
+        "[Patternia.on]: on<D>(...) takes an enumeration D or "
+        "ptn::within<L, H>, the domain of the subject's values; "
+        "on<R> no longer sets the result type. For that, write "
         "ptn::match<R>(subject) | on(...), as for "
         "std::visit<R>.");
     // Otherwise the cases still form a valid match: no other error.
-    using spec = std::conditional_t<std::is_enum_v<Domain>,
-                                    enum_domain<Domain>,
-                                    deduced_result>;
+    using spec = std::conditional_t<
+        std::is_enum_v<Domain>,
+        enum_domain<Domain>,
+        std::conditional_t<is_within<Domain>::value,
+                           Domain,
+                           deduced_result>>;
     return on_cases<spec, std::decay_t<Exprs>...>(
         std::forward<Exprs>(exprs)...);
   }

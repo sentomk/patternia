@@ -314,13 +314,20 @@ namespace ptn::detail::core::common {
     template <typename... Ts>
     struct is_std_variant<std::variant<Ts...>> : std::true_type {};
 
-    // A value outside the enumerators of its enumeration.
+    // A value outside the enumerators of its enumeration, or outside
+    // the interval of on<within<L, H>>.
     [[noreturn]] inline void domain_violation() {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       throw bad_domain{};
 #else
       std::abort();
 #endif
+    }
+
+    // Not a template, so that the check is one piece of code.
+    constexpr void require_domain(bool inside) {
+      if (!inside)
+        domain_violation();
     }
 
     // Throws for a variant that is valueless_by_exception() or a

@@ -154,14 +154,17 @@ namespace ptn::detail::core::engine::detail {
   private:
     subject_type subject_;
 
+    // Domain is void, or the interval_domain of on<within<L, H>>,
+    // which the coverage checks use in place of the subject's type.
     template <typename Result,
+              typename Domain,
               typename... Cases,
               typename CasesStorage>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     eval_on_cases(CasesStorage &&pipeline_cases) && {
       if constexpr ((traits::is_case_expr_v<Cases> && ...)) {
         return std::move(*this)
-            .template eval_valid_on_cases<Result, Cases...>(
+            .template eval_valid_on_cases<Result, Domain, Cases...>(
                 std::forward<CasesStorage>(pipeline_cases));
       }
       else {
@@ -173,10 +176,16 @@ namespace ptn::detail::core::engine::detail {
     }
 
     template <typename Result,
+              typename Domain,
               typename... Cases,
               typename CasesStorage>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     eval_valid_on_cases(CasesStorage &&pipeline_cases) && {
+      using coverage_subject = typename core::common::detail::
+          coverage::coverage_subject<
+              Domain,
+              meta::remove_cvref_t<subject_type>,
+              Cases...>::type;
       core::common::static_assert_no_unreachable_alt_after_plain_alt<
           Cases...>();
 
@@ -195,12 +204,10 @@ namespace ptn::detail::core::engine::detail {
                            has_unreachable_alt_after_plain_alt<
                                Cases...>::value
                     && core::common::detail::coverage::
-                        is_checkable_v<
-                            meta::remove_cvref_t<subject_type>>) {
+                        is_checkable_v<coverage_subject>) {
         constexpr std::size_t redundant = core::common::detail::
-            coverage::redundant_case_position<
-                meta::remove_cvref_t<subject_type>,
-                Cases...>::value;
+            coverage::redundant_case_position<coverage_subject,
+                                              Cases...>::value;
         if constexpr (redundant != 0) {
           static_cast<void>(
               sizeof(exhaustiveness::redundant_case<redundant>));
@@ -223,7 +230,7 @@ namespace ptn::detail::core::engine::detail {
               traits::case_pattern_t<last_case>>;
         }
       }();
-      using decayed_subject = meta::remove_cvref_t<subject_type>;
+      using decayed_subject = coverage_subject;
       using coverage_t      = core::common::detail::coverage::
           case_list<decayed_subject, Cases...>;
       // A list with a fallback is complete without being analysed.
@@ -441,17 +448,50 @@ namespace ptn::detail::core::engine::detail {
       using type = E;
     };
 
+    template <typename Spec>
+    struct within_of;
+    template <auto L, auto H>
+    struct within_of<core::dsl::detail::within<L, H>> {
+      static constexpr auto lo = L;
+      static constexpr auto hi = H;
+    };
+
     // `on<E>(...)`: the subject must be an enumerator of E, then the
-    // cases match it as an owned E.
+    // cases match it as an owned E. `on<within<L, H>>(...)`: the
+    // subject must be an integer in [L, H), then the cases match it.
     template <typename Spec,
               typename... Cases,
               typename CasesStorage>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     apply_on(CasesStorage &&cases) && {
       using E = typename enum_domain_of<Spec>::type;
-      if constexpr (std::is_void_v<E>) {
+      if constexpr (core::dsl::detail::is_within<Spec>::value) {
+        using S           = meta::remove_cvref_t<subject_type>;
+        constexpr auto L  = within_of<Spec>::lo;
+        constexpr auto H  = within_of<Spec>::hi;
+        constexpr bool ok = pat::detail::interval_check<L, H>::valid;
+        constexpr bool by = pat::detail::is_integer_v<S>;
+        static_assert(by,
+                      "[Patternia.on]: on<within<L, H>> takes an "
+                      "integer subject.");
+        if constexpr (ok && by) {
+          core::common::detail::require_domain(
+              pat::detail::in_interval<L, H>(
+                  std::as_const(subject_)));
+          return std::move(*this)
+              .template eval_on_cases<
+                  MatchResult,
+                  core::common::detail::coverage::
+                      interval_domain<S, L, H>,
+                  Cases...>(std::forward<CasesStorage>(cases));
+        }
+        else {
+          return traits::detail::unreachable_t{};
+        }
+      }
+      else if constexpr (std::is_void_v<E>) {
         return std::move(*this)
-            .template eval_on_cases<MatchResult, Cases...>(
+            .template eval_on_cases<MatchResult, void, Cases...>(
                 std::forward<CasesStorage>(cases));
       }
       else {
@@ -468,13 +508,12 @@ namespace ptn::detail::core::engine::detail {
             "[Patternia.on]: on<E> takes a subject of type E "
             "or of an integer type.");
         if constexpr (en::is_listed_v<E> && by) {
-          if (!en::contains<E>(
-                  std::as_const(subject_),
-                  std::make_index_sequence<en::count_v<E>>{}))
-            core::common::detail::domain_violation();
+          core::common::detail::require_domain(en::contains<E>(
+              std::as_const(subject_),
+              std::make_index_sequence<en::count_v<E>>{}));
           return pipeline_match_context<E, MatchResult>::create(
                      static_cast<E>(subject_))
-              .template eval_on_cases<MatchResult, Cases...>(
+              .template eval_on_cases<MatchResult, void, Cases...>(
                   std::forward<CasesStorage>(cases));
         }
         else {

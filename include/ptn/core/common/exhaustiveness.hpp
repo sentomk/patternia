@@ -25,6 +25,7 @@
 // type constants read back during constant evaluation of a
 // template's static members.
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <tuple>
@@ -34,6 +35,7 @@
 
 #include "ptn/core/common/enum_values.hpp"
 #include "ptn/core/common/owned_eval.hpp"
+#include "ptn/pattern/range.hpp"
 
 // Only diagnostics name these types; users never write them, so they
 // live in ptn::detail with the rest of the implementation.
@@ -45,6 +47,10 @@ namespace ptn::detail::exhaustiveness {
   // names them.
   template <std::size_t Index, typename T, typename... State>
   struct alternative {};
+
+  // Names the uncovered integers [Lo, Hi) of a within<L, H> domain.
+  template <auto Lo, auto Hi>
+  struct range {};
 
   // Names uncovered present values of an optional or pointer
   // subject.
@@ -310,6 +316,8 @@ namespace ptn::detail::core::common::detail::coverage {
   // --------------------------------------------
 
   // Defined below.
+  template <typename S>
+  struct is_interval_states;
   template <typename S, typename = void>
   struct tuple_states;
   template <typename S, typename... Ps>
@@ -321,7 +329,8 @@ namespace ptn::detail::core::common::detail::coverage {
                        || std::is_same_v<S, bool>
                        || pat::detail::is_nullable<S>::value
                        || enums::is_listed_v<S>
-                       || tuple_states<S>::checkable;
+                       || tuple_states<S>::checkable
+                       || is_interval_states<S>::value;
 
   // Some pattern at the given positions is total.
   template <typename S, typename Patterns, typename Seq>
@@ -869,6 +878,245 @@ namespace ptn::detail::core::common::detail::coverage {
                 std::enable_if_t<pat::detail::is_nullable<S>::value>>
       : covers_presence<canonical_t<P>, S, I> {};
 
+  // --- Integers in a domain on<within<L, H>>: the bounds of the
+  // cases' intervals cut [L, H) into pieces, one state each, so that
+  // eq<V> and range<A, B> cover whole states. Nothing is
+  // instantiated per integer.
+
+  template <typename S, auto L, auto H>
+  struct interval_domain {
+    using subject_type             = S;
+    using value_type               = decltype(L);
+    static constexpr value_type lo = L;
+    static constexpr value_type hi = H;
+
+    // v, an integer of any type, moved into [L, H].
+    template <auto V>
+    static constexpr value_type
+        clamp = pat::detail::int_less(V, L)
+                    ? L
+                    : (pat::detail::int_less(V, H)
+                           ? static_cast<value_type>(V)
+                           : H);
+  };
+
+  // The bounds of the intervals a pattern names, inside the domain.
+  template <typename P, typename D, typename = void>
+  struct pattern_bounds {
+    using type = std::integer_sequence<typename D::value_type>;
+  };
+  template <typename P, typename D>
+  using pattern_bounds_t = typename pattern_bounds<canonical_t<P>,
+                                                   D>::type;
+
+  template <typename T, T... A, T... B>
+  auto operator+(std::integer_sequence<T, A...>,
+                 std::integer_sequence<T, B...>)
+      -> std::integer_sequence<T, A..., B...>;
+
+  template <auto V, typename D>
+  struct pattern_bounds<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      D,
+      std::enable_if_t<pat::detail::is_integer_v<decltype(V)>>> {
+    using T               = typename D::value_type;
+    static constexpr T lo = D::template clamp<V>;
+    using type            = std::integer_sequence<
+                   T,
+                   lo,
+        pat::detail::in_interval<D::lo, D::hi>(V) ? T(lo + 1) : lo>;
+  };
+  template <auto A, auto B, typename D>
+  struct pattern_bounds<pat::detail::range_pattern<A, B>, D> {
+    using type = std::integer_sequence<typename D::value_type,
+                                       D::template clamp<A>,
+                                       D::template clamp<B>>;
+  };
+  template <typename Tag, typename Sub, typename D>
+  struct pattern_bounds<pat::detail::binding_as_pattern<Tag, Sub>,
+                        D> {
+    using type = pattern_bounds_t<Sub, D>;
+  };
+  template <typename Inner, typename Pred, typename D>
+  struct pattern_bounds<pat::mod::guarded_pattern<Inner, Pred>, D> {
+    using type = pattern_bounds_t<Inner, D>;
+  };
+  template <typename... Ps, typename D>
+  struct pattern_bounds<pat::detail::any_pattern<Ps...>, D> {
+    using type = decltype((
+        std::integer_sequence<typename D::value_type>{} + ...
+        + pattern_bounds_t<Ps, D>{}));
+  };
+  template <typename... Ps, typename D>
+  struct pattern_bounds<pat::detail::all_pattern<Ps...>, D>
+      : pattern_bounds<pat::detail::any_pattern<Ps...>, D> {};
+
+  // Point P of the domain is matched by every case that covers its
+  // state, or by any that may match it.
+  template <typename P, typename D, auto Point, typename = void>
+  struct covers_point
+      : std::bool_constant<is_total_v<P, typename D::subject_type>> {
+  };
+  template <auto V, typename D, auto Point>
+  struct covers_point<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      D,
+      Point,
+      std::enable_if_t<pat::detail::is_integer_v<decltype(V)>>>
+      : std::bool_constant<!pat::detail::int_less(V, Point)
+                           && !pat::detail::int_less(Point, V)> {};
+  template <auto A, auto B, typename D, auto Point>
+  struct covers_point<pat::detail::range_pattern<A, B>, D, Point>
+      : std::bool_constant<pat::detail::in_interval<A, B>(Point)> {};
+  template <typename Tag, typename Sub, typename D, auto Point>
+  struct covers_point<pat::detail::binding_as_pattern<Tag, Sub>,
+                      D,
+                      Point>
+      : covers_point<canonical_t<Sub>, D, Point> {};
+  template <typename... Ps, typename D, auto Point>
+  struct covers_point<pat::detail::any_pattern<Ps...>, D, Point>
+      : std::bool_constant<(
+            covers_point<canonical_t<Ps>, D, Point>::value || ...)> {
+  };
+  template <typename... Ps, typename D, auto Point>
+  struct covers_point<pat::detail::all_pattern<Ps...>, D, Point>
+      : std::bool_constant<(
+            covers_point<canonical_t<Ps>, D, Point>::value && ...)> {
+  };
+
+  // The states: the distinct bounds in increasing order, from L,
+  // each up to the next one.
+  template <typename D, typename Bounds>
+  struct interval_cuts;
+  template <typename D, typename T, T... Bs>
+  struct interval_cuts<D, std::integer_sequence<T, Bs...>> {
+    template <T Cur>
+    static constexpr T next = (std::min)(
+        {D::hi, (Cur < Bs ? Bs : D::hi)...});
+  };
+
+  template <typename D, typename... Ps>
+  struct interval_states {
+    using domain = D;
+    using T      = typename D::value_type;
+    using cuts   = interval_cuts<D,
+                                 decltype((
+                                   std::integer_sequence<T>{} + ...
+                                   + pattern_bounds_t<Ps, D>{}))>;
+  };
+
+  template <typename S>
+  struct is_interval_states : std::false_type {};
+  template <typename D, typename... Ps>
+  struct is_interval_states<interval_states<D, Ps...>>
+      : std::true_type {};
+
+  // Start of state I.
+  template <typename States, std::size_t I>
+  struct interval_start
+      : std::integral_constant<
+            typename States::T,
+            States::cuts::template next<
+                interval_start<States, I - 1>::value>> {};
+  template <typename States>
+  struct interval_start<States, 0>
+      : std::integral_constant<typename States::T,
+                               States::domain::lo> {};
+
+  template <typename States,
+            std::size_t I = 0,
+            bool          = (interval_start<States, I>::value
+                    < States::domain::hi)>
+  struct interval_count : interval_count<States, I + 1> {};
+  template <typename States, std::size_t I>
+  struct interval_count<States, I, false>
+      : std::integral_constant<std::size_t, I> {};
+
+  template <typename D, typename... Qs>
+  struct state_count<interval_states<D, Qs...>>
+      : interval_count<interval_states<D, Qs...>> {};
+
+  template <typename P, typename D, typename... Qs, std::size_t I>
+  struct covers<P, interval_states<D, Qs...>, I>
+      : covers_point<
+            canonical_t<P>,
+            D,
+            interval_start<interval_states<D, Qs...>, I>::value> {};
+
+  // A literal of another signedness than the subject may compare
+  // equal to a value it does not equal, after conversion.
+  template <auto V, typename D, typename... Qs, std::size_t I>
+  struct may_match<
+      pat::detail::static_literal_pattern<V, std::equal_to<>>,
+      interval_states<D, Qs...>,
+      I>
+      : std::disjunction<
+            std::bool_constant<
+                !pat::detail::is_integer_v<decltype(V)>
+                || std::is_signed_v<decltype(V)>
+                       != std::is_signed_v<
+                           typename D::subject_type>>,
+            covers_point<
+                pat::detail::static_literal_pattern<V,
+                                                    std::equal_to<>>,
+                D,
+                interval_start<interval_states<D, Qs...>,
+                               I>::value>> {};
+  template <auto A,
+            auto B,
+            typename D,
+            typename... Qs,
+            std::size_t I>
+  struct may_match<pat::detail::range_pattern<A, B>,
+                   interval_states<D, Qs...>,
+                   I>
+      : covers_point<
+            pat::detail::range_pattern<A, B>,
+            D,
+            interval_start<interval_states<D, Qs...>, I>::value> {};
+
+  // A case that can match no integer of the domain can never be
+  // selected either.
+  template <typename D,
+            typename... Qs,
+            typename Ps,
+            std::size_t K,
+            std::size_t... I>
+  struct redundant_at<interval_states<D, Qs...>,
+                      Ps,
+                      K,
+                      std::index_sequence<I...>>
+      : std::conjunction<
+            unreachable_in<interval_states<D, Qs...>, Ps, K, I>...> {
+  };
+
+  template <typename D, typename... Qs, std::size_t I>
+  struct state_name<interval_states<D, Qs...>, I> {
+    static constexpr auto
+        lo = interval_start<interval_states<D, Qs...>, I>::value;
+    static constexpr auto
+        hi     = interval_states<D, Qs...>::cuts::template next<lo>;
+    using type = std::conditional_t<lo + 1 == hi,
+                                    exhaustiveness::value<lo>,
+                                    exhaustiveness::range<lo, hi>>;
+  };
+
+  // The type whose states the coverage checks use: the subject, or
+  // the states of a within<L, H> domain.
+  template <typename Domain, typename S, typename... Cases>
+  struct coverage_subject {
+    using type = S;
+  };
+  template <typename IS,
+            auto L,
+            auto H,
+            typename S,
+            typename... Cases>
+  struct coverage_subject<interval_domain<IS, L, H>, S, Cases...> {
+    using type = interval_states<interval_domain<IS, L, H>,
+                                 traits::case_pattern_t<Cases>...>;
+  };
+
 } // namespace ptn::detail::core::common::detail::coverage
 
 namespace ptn::detail::core::common::detail {
@@ -879,10 +1127,6 @@ namespace ptn::detail::core::common::detail {
     if (valueless)
       throw std::bad_variant_access{};
 #endif
-  }
-  inline void throw_unless_enumerator(bool enumerator) {
-    if (!enumerator)
-      domain_violation();
   }
 
   template <typename S, std::size_t... J>
@@ -905,7 +1149,7 @@ namespace ptn::detail::core::common::detail {
           detail::throw_unmatched(*s);
     }
     else if constexpr (enums::is_listed_v<S>)
-      throw_unless_enumerator(enums::contains<S>(
+      require_domain(enums::contains<S>(
           s, std::make_index_sequence<enums::count_v<S>>{}));
     else if constexpr (coverage::tuple_states<S>::checkable)
       throw_unmatched_elements(
