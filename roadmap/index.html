@@ -2806,7 +2806,12 @@ warning first, replaced by <code>ptn::eq&lt;V&gt;</code> and <code>ptn::eq&lt;&g
 <span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w">  </span><span class="c1">// lambda guard</span>
 </code></pre></div>
 <p>An expression handler that combines several member names, such as
-  <code>$(pt) &gt;&gt; x * 10 + y</code>, becomes a lambda handler.</p>
+  <code>$(pt) &gt;&gt; x * 10 + y</code>, becomes a lambda handler.
+- <code>ptn::pat::base</code>: the base classes and traits Patternia's own patterns
+  are built on (<code>pattern_base</code>, <code>binding_pattern_base</code>, <code>binding_args</code>,
+  <code>narrowed_subject</code>). They move to <code>ptn::detail</code> without a deprecation
+  period, as the rest of the implementation did. A supported interface
+  for user-defined patterns is under <a href="#exploring">Exploring</a>.</p>
 <hr />
 <h2 id="v11-performance-and-c26-reflection">v1.1 — Performance and C++26 reflection<a class="headerlink" href="#v11-performance-and-c26-reflection" title="Permanent link">&para;</a></h2>
 <p><strong>Status:</strong> Planned</p>
@@ -2862,6 +2867,15 @@ concrete use case first.</p>
 <ul>
 <li><strong>Single-pattern test.</strong> <code>matches(x, p)</code> returns <code>bool</code> without a
   case list, for use in <code>if</code> conditions and <code>static_assert</code>.</li>
+<li><strong>User-defined patterns.</strong> A stable interface, perhaps <code>ptn::custom</code>,
+  for writing a pattern: how it matches, what it binds, how it
+  narrows the subject, and whether it counts as coverage. Today's base
+  classes are internal and change with the engine.</li>
+<li><strong>View patterns.</strong> <code>view(f, p)</code> matches <code>p</code> against <code>f(v)</code>, after
+  Haskell's view patterns (#160). It saves repeating a derived value
+  in a guard and its handler; a handler that binds the whole value and
+  computes it once already does that, so it waits for a concrete use
+  case.</li>
 <li><strong>Custom alternative types.</strong> A customization point that lets user
   types such as <code>Result&lt;T, E&gt;</code> work with <code>ptn::is&lt;T&gt;</code> and exhaustiveness
   checking, beyond <code>std::variant</code>.</li>

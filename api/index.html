@@ -3060,16 +3060,6 @@ callables are supported; for an owned match, a temporary or explicitly
 moved <code>on(...)</code> pack also permits an <code>operator() &amp;&amp;</code> handler or a
 move-only value on the right of <code>&gt;&gt;</code>. A stored lvalue case pack keeps
 its handlers as lvalues for reuse.</p>
-<p>Custom patterns retain their <code>bind(const Subject&amp;)</code> contract. Values
-materialized by a binding stay alive through the guard and handler,
-and can move into the selected handler. References returned by custom
-bindings retain their declared qualifiers; Patternia does not cast
-away constness to consume them.</p>
-<p>Compatibility note: this forwarding also applies to materialized
-custom bindings in borrowed matches. If <code>bind()</code> returns <code>tuple&lt;T&gt;</code>
-by value, a handler now receives <code>T&amp;&amp;</code>, rather than the previous
-<code>T&amp;</code>. Such handlers should accept <code>T</code>, <code>T&amp;&amp;</code>, or <code>const T&amp;</code>.
-Built-in borrowed bindings remain const references.</p>
 <p>Owning match results are materialized by value before the context is
 destroyed. A handler that deliberately returns a pointer, view, or
 reference wrapper must still ensure that the referenced storage
@@ -4220,10 +4210,11 @@ below:</p>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
 </ul>
 <p>Use the names above directly under <code>ptn</code>. The pattern implementations,
-matching engine and metaprogramming helpers live under <code>ptn::detail</code>.
-Custom patterns can still specialize <code>ptn::pat::base::binding_args</code> and
-<code>narrowed_subject</code>. The deprecated range mode tags remain available
-under <code>ptn::pat::mod</code> until v1.0.</p>
+matching engine and metaprogramming helpers live under <code>ptn::detail</code>,
+which is not part of the API and may change in any release. v1.0 has no
+interface for writing patterns of your own; see the roadmap's
+<a href="../roadmap/#exploring">Exploring</a> section. The deprecated range mode
+tags remain available under <code>ptn::pat::mod</code> until v1.0.</p>
 <p>Configuration switch, defined by the user before including Patternia:</p>
 <ul>
 <li><code>PTN_NO_DOLLAR</code>: leave out <code>$</code>; see <a href="#bnd"><code>ptn::bnd</code></a>.</li>
