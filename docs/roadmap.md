@@ -462,9 +462,11 @@ that would have closed the gap, the diagnostic suggests `ptn::eq<...>`.
 
 ### Exhaustiveness for nested and multi-subject matches
 
-**Implemented for multiple subjects and tuple-like subjects** (#195).
-See [Exhaustive matches](api.md#exhaustive-matches). Nested patterns
-under `ptn::is`, `ptn::alt` and `ptn::some` follow.
+**Implemented** for multiple subjects and tuple-like subjects (#195),
+and for subpatterns of `ptn::is`, `ptn::alt` and `ptn::some` (#198).
+See [Exhaustive matches](api.md#exhaustive-matches). Structural
+patterns, `ptn::has<...>(...)`, still need a subpattern that matches
+every value.
 
 Exhaustiveness checking extends to `ptn::tup(...)`, `ptn::some` / `ptn::none`,
 `ptn::has<...>(...)`, and nested variants using a pattern-matrix algorithm.
@@ -473,14 +475,14 @@ matches the check stops at a fixed limit and asks for `_` instead.
 
 ### Redundant cases
 
-**Implemented** for variant, `bool`, optional and pointer subjects.
+**Implemented** for every subject whose coverage is checked.
 
 A case that can never be selected because earlier cases already cover
 everything it matches is a compile-time error, for `ptn::is<T>`,
 `ptn::alt<I>`, `ptn::eq<true>` / `ptn::eq<false>`, `ptn::some` /
 `ptn::none`, combinators, and any case after a complete list. A
-trailing `_` or `$` stays allowed. Enumerations and nested patterns
-follow with their coverage.
+trailing `_` or `$` stays allowed. Enumerations, tuples and nested
+patterns are checked with their coverage.
 
 This is a breaking change: code that compiled with an unreachable case
 stops compiling. The v1.0 release notes list it, and the error names

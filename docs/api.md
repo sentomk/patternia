@@ -169,10 +169,10 @@ subject. Coverage is checked at compile time for:
 
 | Subject | Covered when the cases include |
 |---|---|
-| `std::variant<Ts...>` | every alternative: `ptn::is<T>` or `ptn::alt<I>`, with or without `$(...)`, or with a subpattern that matches every value |
+| `std::variant<Ts...>` | every alternative: `ptn::is<T>` or `ptn::alt<I>`, with or without `$(...)`, or with subpatterns that together cover its values |
 | `bool` | `ptn::eq<true>` and `ptn::eq<false>` |
 | an enumeration with a one-byte underlying type | `ptn::eq<E::x>` for every distinct enumerator value |
-| `std::optional<T>` or a supported pointer | `ptn::none` and either `ptn::some` or `ptn::some(p)` with a total subpattern |
+| `std::optional<T>` or a supported pointer | `ptn::none` and `ptn::some`, or `ptn::some(p)` cases that together cover the value |
 | a tuple-like subject, such as `ptn::match(a, b)` | every combination of its elements' values, with `ptn::tup(...)` cases |
 | any subject | a last case that matches every value, such as `_`, `$`, `ptn::has<...>(_, _)` or `ptn::tup(_, _)` |
 
@@ -188,13 +188,22 @@ double area(const Shape &s) {
 ```
 
 - `ptn::any(...)` and `||` cover the union of their operands.
+- Subpatterns split a value across cases when its type is itself checked
+  above, so `ptn::some(ptn::eq<true>)`, `ptn::some(ptn::eq<false>)` and
+  `ptn::none` cover `std::optional<bool>`, and `ptn::is<Light>(ptn::eq<Light::Red>)`
+  and `ptn::is<Light>(ptn::eq<Light::Amber> || ptn::eq<Light::Green>)` cover
+  the `Light` alternative. This nests through variants, optionals and
+  tuples, up to 64 values in all; past that, or for a value of another
+  type, the subpattern has to match every value.
 - A case with a guard never counts, and neither does a subpattern that
   can fail at run time, such as `ptn::eq<>(...)`, `_[cond]` or a plain value:
   `ptn::is<Point>(ptn::has<&Point::x>(0))` does not cover `Point`.
 - An incomplete list does not compile. The diagnostic names what is
   missing as the template arguments of `missing_case`, for example
   `missing_case<alternative<2, Triangle>>` (the alternative's index and
-  type) or `missing_case<value<false>>`. These types belong to the
+  type), `missing_case<value<false>>`, or, for part of a value,
+  `alternative<0, Light, value<Light::Red>>` and
+  `some<value<false>>`. These types belong to the
   implementation, in `ptn::detail`; code never names them.
 - A trailing `_` or `$` after a complete list stays allowed.
 - On the same subjects, a case that the cases before it already cover
@@ -243,10 +252,9 @@ int wait(Light l, std::optional<int> delay) {
 - A missing combination is named as `missing_case<tup<value<false>,
   value<Light::Red>>>`, with `any_value` for an unchecked element. Over
   64 combinations, nothing is checked and the match needs `_`.
-- One alternative split across cases, as in `ptn::is<P>(ptn::tup(ptn::eq<true>, _))`
-  and `ptn::is<P>(ptn::tup(ptn::eq<false>, _))`, does not cover `P`.
 - When no case matches at run time, the element at fault throws as it
-  would alone: `std::bad_variant_access` or `ptn::bad_domain`.
+  would alone: `std::bad_variant_access` or `ptn::bad_domain`. So does
+  a value inside an alternative or an optional.
 
 The enumerators of a one-byte enumeration are found at compile time: a
 template argument that is an enumerator prints as its name, so each of

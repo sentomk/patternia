@@ -41,8 +41,15 @@ namespace ptn::detail::exhaustiveness {
 
   // Names an uncovered alternative of a variant subject: its index
   // and type. The index tells apart alternatives of the same type.
-  template <std::size_t Index, typename T>
+  // When only some values of the alternative are uncovered, State
+  // names them.
+  template <std::size_t Index, typename T, typename... State>
   struct alternative {};
+
+  // Names uncovered present values of an optional or pointer
+  // subject.
+  template <typename State>
+  struct some {};
 
   // Names an uncovered value of a subject such as bool.
   template <auto Value>
@@ -164,7 +171,13 @@ namespace ptn::detail::core::common::detail::coverage {
   struct is_total<pat::detail::all_pattern<Ps...>, S>
       : std::bool_constant<(is_total_v<Ps, S> && ...)> {};
 
-  // --- Variant alternative I covered by a pattern.
+  // Defined below.
+  template <typename P, typename S, std::size_t I, typename = void>
+  struct covers;
+  template <typename S, typename = void>
+  struct nested_states;
+
+  // --- Variant alternative A, inner state K, covered by a pattern.
   // ------------------
 
   // T names exactly one alternative of V; otherwise is<T> reports
@@ -176,14 +189,21 @@ namespace ptn::detail::core::common::detail::coverage {
       : std::bool_constant<
             ((std::is_same_v<T, Ts> ? 1 : 0) + ... + 0) == 1> {};
 
-  // The subpattern of is<T> / alt<I>, if any, matches every value of
-  // alternative I.
-  template <typename Sub, typename V, std::size_t I>
-  struct subpattern_total
-      : std::bool_constant<
-            is_total_v<Sub, std::variant_alternative_t<I, V>>> {};
-  template <typename V, std::size_t I>
-  struct subpattern_total<pat::detail::no_subpattern, V, I>
+  // The subpattern of is<T> / alt<I> / some(...), if any, covers the
+  // value of S in state I (see nested_states): every value of its
+  // type when S's states are not split by the value's states.
+  template <typename Sub, typename S, std::size_t I>
+  struct subpattern_covers
+      : std::conditional_t<
+            nested_states<S>::split,
+            covers<Sub,
+                   typename nested_states<S>::template value_t<I>,
+                   nested_states<S>::template inner<I>>,
+            std::bool_constant<is_total_v<
+                Sub,
+                typename nested_states<S>::template value_t<I>>>> {};
+  template <typename S, std::size_t I>
+  struct subpattern_covers<pat::detail::no_subpattern, S, I>
       : std::true_type {};
 
   template <typename P, typename V, std::size_t I>
@@ -196,15 +216,18 @@ namespace ptn::detail::core::common::detail::coverage {
   template <typename T, typename Sub, typename V, std::size_t I>
   struct covers_alt<pat::detail::type_is_pattern<T, Sub>, V, I>
       : std::conjunction<
-            std::is_same<meta::remove_cvref_t<T>,
-                         std::variant_alternative_t<I, V>>,
+            std::is_same<
+                meta::remove_cvref_t<T>,
+                typename nested_states<V>::template value_t<I>>,
             names_one_alternative<meta::remove_cvref_t<T>, V>,
-            subpattern_total<Sub, V, I>> {};
+            subpattern_covers<Sub, V, I>> {};
 
   template <std::size_t J, typename Sub, typename V, std::size_t I>
   struct covers_alt<pat::detail::type_alt_pattern<J, Sub>, V, I>
-      : std::conjunction<std::bool_constant<J == I>,
-                         subpattern_total<Sub, V, I>> {};
+      : std::conjunction<
+            std::bool_constant<
+                J == nested_states<V>::template outer<I>>,
+            subpattern_covers<Sub, V, I>> {};
 
   template <typename Tag, typename Sub, typename V, std::size_t I>
   struct covers_alt<pat::detail::binding_as_pattern<Tag, Sub>, V, I>
@@ -218,7 +241,7 @@ namespace ptn::detail::core::common::detail::coverage {
   struct covers_alt<pat::detail::all_pattern<Ps...>, V, I>
       : std::bool_constant<(covers_alt_v<Ps, V, I> && ...)> {};
 
-  // --- Two-state subjects: bool values and nullable presence.
+  // --- bool values.
   // ---------------------------
 
   template <typename P, typename S, bool B, typename = void>
@@ -240,19 +263,6 @@ namespace ptn::detail::core::common::detail::coverage {
       bool,
       B> : std::conjunction<std::is_same<decltype(V), bool>,
                             bool_literal_is<V, B>> {};
-
-  template <typename S>
-  struct covers_state<pat::detail::none_pattern, S, false>
-      : pat::detail::is_nullable<S> {};
-
-  template <typename Sub, typename S>
-  struct covers_state<
-      pat::detail::some_pattern<Sub>,
-      S,
-      true,
-      std::enable_if_t<pat::detail::is_nullable<S>::value>>
-      : std::bool_constant<
-            is_total_v<Sub, decltype(*std::declval<S &>())>> {};
 
   template <typename Tag, typename Sub, typename S, bool B>
   struct covers_state<pat::detail::binding_as_pattern<Tag, Sub>,
@@ -385,7 +395,15 @@ namespace ptn::detail::core::common::detail::coverage {
   struct state_count : std::integral_constant<std::size_t, 2> {};
   template <typename... Ts>
   struct state_count<std::variant<Ts...>>
-      : std::integral_constant<std::size_t, sizeof...(Ts)> {};
+      : std::integral_constant<
+            std::size_t,
+            nested_states<std::variant<Ts...>>::count> {};
+  template <typename S>
+  struct state_count<
+      S,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : std::integral_constant<std::size_t,
+                               nested_states<S>::count> {};
   template <typename E>
   struct state_count<E, std::enable_if_t<enums::is_listed_v<E>>>
       : std::integral_constant<std::size_t, enums::count_v<E>> {};
@@ -396,20 +414,40 @@ namespace ptn::detail::core::common::detail::coverage {
   inline constexpr bool
       may_match_v = may_match<canonical_t<P>, S, I>::value;
 
+  // The subpattern of is<T> / alt<I> / some(...), if any, may match
+  // the value of S in state I.
+  template <typename Sub, typename S, std::size_t I>
+  struct subpattern_may_match
+      : std::disjunction<
+            std::bool_constant<!nested_states<S>::split>,
+            may_match<canonical_t<Sub>,
+                      typename nested_states<S>::template value_t<I>,
+                      nested_states<S>::template inner<I>>> {};
+  template <typename S, std::size_t I>
+  struct subpattern_may_match<pat::detail::no_subpattern, S, I>
+      : std::true_type {};
+
   template <typename T, typename Sub, typename... Ts, std::size_t I>
   struct may_match<pat::detail::type_is_pattern<T, Sub>,
                    std::variant<Ts...>,
                    I>
-      : std::is_same<
-            meta::remove_cvref_t<T>,
-            std::variant_alternative_t<I, std::variant<Ts...>>> {};
+      : std::conjunction<
+            std::is_same<meta::remove_cvref_t<T>,
+                         typename nested_states<std::variant<
+                             Ts...>>::template value_t<I>>,
+            subpattern_may_match<Sub, std::variant<Ts...>, I>> {};
   template <std::size_t J,
             typename Sub,
             typename... Ts,
             std::size_t I>
   struct may_match<pat::detail::type_alt_pattern<J, Sub>,
                    std::variant<Ts...>,
-                   I> : std::bool_constant<J == I> {};
+                   I>
+      : std::conjunction<
+            std::bool_constant<J
+                               == nested_states<std::variant<
+                                   Ts...>>::template outer<I>>,
+            subpattern_may_match<Sub, std::variant<Ts...>, I>> {};
   // A literal of another type than bool may compare with either
   // value.
   template <auto V, std::size_t I>
@@ -433,7 +471,8 @@ namespace ptn::detail::core::common::detail::coverage {
       S,
       I,
       std::enable_if_t<pat::detail::is_nullable<S>::value>>
-      : std::bool_constant<I == 1> {};
+      : std::conjunction<std::bool_constant<I != 0>,
+                         subpattern_may_match<Sub, S, I>> {};
   template <typename Tag, typename Sub, typename S, std::size_t I>
   struct may_match<pat::detail::binding_as_pattern<Tag, Sub>, S, I>
       : std::bool_constant<may_match_v<Sub, S, I>> {};
@@ -447,7 +486,7 @@ namespace ptn::detail::core::common::detail::coverage {
   struct may_match<pat::detail::all_pattern<Ps...>, S, I>
       : std::bool_constant<(may_match_v<Ps, S, I> && ...)> {};
 
-  template <typename P, typename S, std::size_t I, typename = void>
+  template <typename P, typename S, std::size_t I, typename>
   struct covers : std::bool_constant<covers_state_v<P, S, I == 1>> {
   };
   template <typename P, typename E, std::size_t I>
@@ -538,9 +577,8 @@ namespace ptn::detail::core::common::detail::coverage {
   };
   template <typename... Ts, std::size_t I>
   struct state_name<std::variant<Ts...>, I> {
-    using type = exhaustiveness::alternative<
-        I,
-        std::variant_alternative_t<I, std::variant<Ts...>>>;
+    using type = typename nested_states<
+        std::variant<Ts...>>::template name<I>;
   };
   template <std::size_t I>
   struct state_name<bool, I> {
@@ -555,9 +593,7 @@ namespace ptn::detail::core::common::detail::coverage {
       S,
       I,
       std::enable_if_t<pat::detail::is_nullable<S>::value>> {
-    using type = std::conditional_t<I == 1,
-                                    pat::detail::some_factory,
-                                    pat::detail::none_pattern>;
+    using type = typename nested_states<S>::template name<I>;
   };
 
   template <typename S, std::size_t I, typename... Ps>
@@ -711,9 +747,143 @@ namespace ptn::detail::core::common::detail::coverage {
                 std::enable_if_t<tuple_states<S>::checkable>>
       : tuple_covers<canonical_t<P>, S, I> {};
 
+  // --- Variants and nullable subjects whose values have states of
+  // their own: state I is the pair (outer, inner) of an alternative,
+  // or of empty (0) and present (1), and a state of that value, so
+  // that is<T>(p) or some(p) covers the states that p covers. When
+  // the values have one state each, or there would be more than
+  // max_states, the states stay one per alternative or presence and
+  // only a subpattern that matches every value covers one.
+
+  // Sum of Ns..., at most max_states + 1.
+  template <std::size_t... Ns>
+  inline constexpr std::size_t states_sum = ((Ns > max_states
+                                                  ? max_states + 1
+                                                  : Ns)
+                                             + ... + 0);
+
+  template <typename S, typename>
+  struct nested_states {
+    static constexpr bool split = false;
+  };
+
+  template <typename V, typename Seq>
+  struct variant_states_of;
+  template <typename V, std::size_t... A>
+  struct variant_states_of<V, std::index_sequence<A...>> {
+    template <std::size_t J>
+    using alt_t = std::variant_alternative_t<J, V>;
+    static constexpr std::size_t
+        nested                  = states_sum<states_of<alt_t<A>>...>;
+    static constexpr bool split = nested > sizeof...(A)
+                                  && nested <= max_states;
+    static constexpr std::size_t count = split ? nested
+                                               : sizeof...(A);
+
+    template <std::size_t J>
+    static constexpr std::size_t size = split ? states_of<alt_t<J>>
+                                              : 1;
+    // First state of alternative J.
+    template <std::size_t J>
+    static constexpr std::size_t first = (0 + ...
+                                          + (A < J ? size<A> : 0));
+    template <std::size_t I>
+    static constexpr std::size_t outer = (0 + ...
+                                          + (first<A + 1> <= I ? 1
+                                                               : 0));
+    template <std::size_t I>
+    static constexpr std::size_t inner = I - first<outer<I>>;
+    template <std::size_t I>
+    using value_t = alt_t<outer<I>>;
+
+    template <std::size_t I>
+    using name = std::conditional_t<
+        (size<outer<I>> > 1),
+        exhaustiveness::alternative<
+            outer<I>,
+            value_t<I>,
+            typename state_name<value_t<I>, inner<I>>::type>,
+        exhaustiveness::alternative<outer<I>, value_t<I>>>;
+  };
+  template <typename... Ts>
+  struct nested_states<std::variant<Ts...>>
+      : variant_states_of<std::variant<Ts...>,
+                          std::index_sequence_for<Ts...>> {};
+
+  template <typename S>
+  struct nested_states<
+      S,
+      std::enable_if_t<pat::detail::is_nullable<S>::value>> {
+    using pointee_t = meta::remove_cvref_t<
+        decltype(*std::declval<S &>())>;
+    static constexpr bool split = states_of<pointee_t> > 1
+                                  && states_of<pointee_t>
+                                         < max_states;
+    static constexpr std::size_t
+        count = split ? 1 + states_of<pointee_t> : 2;
+    template <std::size_t I>
+    using value_t = pointee_t;
+    template <std::size_t I>
+    static constexpr std::size_t inner = split && I > 0 ? I - 1 : 0;
+
+    template <std::size_t I>
+    using name = std::conditional_t<
+        I == 0,
+        pat::detail::none_pattern,
+        std::conditional_t<
+            split,
+            exhaustiveness::some<
+                typename state_name<pointee_t, inner<I>>::type>,
+            pat::detail::some_factory>>;
+  };
+
+  template <typename P, typename S, std::size_t I, typename = void>
+  struct covers_presence : std::bool_constant<is_total_v<P, S>> {};
+  template <typename S, std::size_t I>
+  struct covers_presence<pat::detail::none_pattern, S, I>
+      : std::bool_constant<I == 0> {};
+  template <typename Sub, typename S, std::size_t I>
+  struct covers_presence<pat::detail::some_pattern<Sub>, S, I>
+      : std::conjunction<std::bool_constant<I != 0>,
+                         subpattern_covers<Sub, S, I>> {};
+  template <typename Tag, typename Sub, typename S, std::size_t I>
+  struct covers_presence<pat::detail::binding_as_pattern<Tag, Sub>,
+                         S,
+                         I>
+      : covers_presence<canonical_t<Sub>, S, I> {};
+  template <typename... Ps, typename S, std::size_t I>
+  struct covers_presence<pat::detail::any_pattern<Ps...>, S, I>
+      : std::bool_constant<(
+            covers_presence<canonical_t<Ps>, S, I>::value || ...)> {
+  };
+  template <typename... Ps, typename S, std::size_t I>
+  struct covers_presence<pat::detail::all_pattern<Ps...>, S, I>
+      : std::bool_constant<(
+            covers_presence<canonical_t<Ps>, S, I>::value && ...)> {
+  };
+
+  template <typename P, typename S, std::size_t I>
+  struct covers<P,
+                S,
+                I,
+                std::enable_if_t<pat::detail::is_nullable<S>::value>>
+      : covers_presence<canonical_t<P>, S, I> {};
+
 } // namespace ptn::detail::core::common::detail::coverage
 
 namespace ptn::detail::core::common::detail {
+
+  // Not templates, so that each check is one piece of code.
+  inline void throw_if_valueless(bool valueless) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    if (valueless)
+      throw std::bad_variant_access{};
+#endif
+  }
+  inline void throw_unless_enumerator(bool enumerator) {
+    if (!enumerator)
+      domain_violation();
+  }
 
   template <typename S, std::size_t... J>
   void throw_unmatched_elements(const S &s,
@@ -724,20 +894,22 @@ namespace ptn::detail::core::common::detail {
   template <typename S>
   void throw_unmatched(const S &s) {
     if constexpr (coverage::is_variant<S>::value) {
-#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-      if (s.valueless_by_exception())
-        throw std::bad_variant_access{};
-#endif
+      throw_if_valueless(s.valueless_by_exception());
+      if constexpr (coverage::nested_states<S>::split)
+        std::visit([](const auto &v) { detail::throw_unmatched(v); },
+                   s);
     }
-    else if constexpr (enums::is_listed_v<S>) {
-      if (!enums::contains<S>(
-              s, std::make_index_sequence<enums::count_v<S>>{}))
-        domain_violation();
+    else if constexpr (pat::detail::is_nullable<S>::value) {
+      if constexpr (coverage::nested_states<S>::split)
+        if (s)
+          detail::throw_unmatched(*s);
     }
-    else if constexpr (coverage::tuple_states<S>::checkable) {
+    else if constexpr (enums::is_listed_v<S>)
+      throw_unless_enumerator(enums::contains<S>(
+          s, std::make_index_sequence<enums::count_v<S>>{}));
+    else if constexpr (coverage::tuple_states<S>::checkable)
       throw_unmatched_elements(
           s, std::make_index_sequence<std::tuple_size<S>::value>{});
-    }
   }
 
 } // namespace ptn::detail::core::common::detail
