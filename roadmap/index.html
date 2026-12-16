@@ -2536,12 +2536,13 @@ See <a href="../api/#some-none">optional and pointer matching</a>.</p>
 <span class="p">);</span>
 </code></pre></div>
 <h3 id="exhaustiveness-checking">Exhaustiveness checking<a class="headerlink" href="#exhaustiveness-checking" title="Permanent link">&para;</a></h3>
-<p><strong>Partly implemented:</strong> <code>std::variant</code>, <code>bool</code>, optional and pointer
+<p><strong>Implemented</strong> for <code>std::variant</code>, <code>bool</code>, optional and pointer
 subjects, enumerations with a one-byte underlying type and the <code>on&lt;E&gt;</code>
-domain, a last case that matches every value, and redundant cases on
-those subjects. See <a href="../api/#exhaustive-matches">Exhaustive matches</a>.
-Integer intervals, wider enumerations, and nested and multi-subject
-coverage follow.</p>
+domain, integers in <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code>, tuple-like and multiple
+subjects, nested patterns, a last case that matches every value, and
+redundant cases on those subjects. See
+<a href="../api/#exhaustive-matches">Exhaustive matches</a>. Wider enumerations
+follow with a metadata provider or C++26 reflection.</p>
 <p>The compiler checks that a match covers every case, and rejects cases
 that can never be selected. <code>on&lt;D&gt;</code> names a domain that cannot be
 inferred from the subject type: <code>on&lt;E&gt;</code> for the enumerator values of an
@@ -2652,6 +2653,8 @@ counts as complete discovery.</p>
 <p>Unconstrained integers, floating-point values and strings still need
 a total fallback such as <code>_</code> or <code>$</code> in this release.</p>
 <h3 id="checked-integer-intervals-withinl-h">Checked integer intervals: <code>ptn::within&lt;L, H&gt;</code><a class="headerlink" href="#checked-integer-intervals-withinl-h" title="Permanent link">&para;</a></h3>
+<p><strong>Implemented.</strong> See <a href="../api/#on-within"><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code></a> and
+<a href="../api/#range"><code>ptn::range&lt;L, H&gt;</code></a>.</p>
 <p><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code> restricts an integral subject to the half-open
 interval <code>[L, H)</code> and preserves its value type. Bounds are compile-time values;
 empty, reversed, or incompatible bounds are rejected.</p>

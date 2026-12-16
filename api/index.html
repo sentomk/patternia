@@ -981,6 +981,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-within" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        on&lt;ptn::within&lt;L, H&gt;&gt;(cases...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#match-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2374,6 +2385,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#on-within" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        on&lt;ptn::within&lt;L, H&gt;&gt;(cases...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#match-result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3128,6 +3150,10 @@ subject. Coverage is checked at compile time for:</p>
 <td><code>ptn::eq&lt;E::x&gt;</code> for every distinct enumerator value</td>
 </tr>
 <tr>
+<td>an integer in <a href="#on-within"><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code></a></td>
+<td><code>ptn::eq&lt;V&gt;</code> and <code>ptn::range&lt;A, B&gt;</code> cases that together cover <code>[L, H)</code></td>
+</tr>
+<tr>
 <td><code>std::optional&lt;T&gt;</code> or a supported pointer</td>
 <td><code>ptn::none</code> and <code>ptn::some</code>, or <code>ptn::some(p)</code> cases that together cover the value</td>
 </tr>
@@ -3192,8 +3218,8 @@ subject. Coverage is checked at compile time for:</p>
   <code>std::out_of_range</code>, or calls <code>std::abort</code> without exceptions. Match
   flag-style enumerations, whose combined values are no enumerators,
   with <code>_</code>.</p>
-<p>Other subjects, such as integers, wider enumerations and strings, still
-need a fallback.</p>
+<p>Other subjects, such as integers outside <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code>, wider
+enumerations and strings, still need a fallback.</p>
 <p>For a tuple-like subject, each element above contributes its values,
 and an element of another type, such as <code>int</code>, counts as one value
 that only a pattern matching everything covers. <code>ptn::tup(p, q)</code> covers
@@ -3246,9 +3272,36 @@ it as an <code>E</code>, so the list can be complete without <code>_</code>:</p>
 <li>A value outside the domain throws <code>ptn::bad_domain</code>, or calls
   <code>std::abort</code> without exceptions, before any case runs. This holds even
   when the list has <code>_</code>: <code>_</code> covers the domain, not values outside it.</li>
-<li><code>on&lt;D&gt;</code> with a type that is not an enumeration is a compile error.
-  For an explicit result type, write
-  <a href="#match-result"><code>ptn::match&lt;R&gt;(subject)</code></a>.</li>
+<li><code>on&lt;D&gt;</code> with a type that is neither an enumeration nor
+  <a href="#on-within"><code>ptn::within&lt;L, H&gt;</code></a> is a compile error. For an explicit
+  result type, write <a href="#match-result"><code>ptn::match&lt;R&gt;(subject)</code></a>.</li>
+</ul>
+<h3 id="on-within"><code>on&lt;ptn::within&lt;L, H&gt;&gt;(cases...)</code><a class="headerlink" href="#on-within" title="Permanent link">&para;</a></h3>
+<p>Matches an integer subject within the half-open interval <code>[L, H)</code>. The
+cases see the subject as it is, with its own type, and the list can be
+complete without <code>_</code> when its cases cover the interval:</p>
+<div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">grade</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;&gt;</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"pass"</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete: every score in [0, 101) is covered</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>L</code> and <code>H</code> are integers of one type, with <code>L &lt; H</code>. The subject is any
+  integer type and is compared by value, so <code>4294967295u</code> is not <code>-1</code>
+  and a <code>long long</code> does not wrap into the interval.</li>
+<li><a href="#eq"><code>ptn::eq&lt;V&gt;</code></a> covers <code>V</code>, <a href="#range"><code>ptn::range&lt;A, B&gt;</code></a> covers
+  <code>[A, B)</code>, and <code>ptn::any(...)</code> / <code>||</code> cover their union. Coverage works
+  on the intervals the cases name, never one value at a time, so wide
+  domains cost no more than narrow ones.</li>
+<li>An incomplete list names the integers no case covers:
+  <code>missing_case&lt;value&lt;60&gt;, range&lt;90, 101&gt;&gt;</code> for 60 and <code>[90, 101)</code>. A
+  case whose values the cases before it already cover is a
+  <code>redundant_case</code>, and so is one that matches no value of the domain.</li>
+<li>A value outside <code>[L, H)</code> throws <code>ptn::bad_domain</code>, or calls
+  <code>std::abort</code> without exceptions, before any case runs, as for
+  <a href="#on-domain"><code>on&lt;E&gt;</code></a>, even when the list has <code>_</code>.</li>
 </ul>
 <h3 id="match-result"><code>ptn::match&lt;R&gt;(subject)</code><a class="headerlink" href="#match-result" title="Permanent link">&para;</a></h3>
 <p><code>ptn::match&lt;R&gt;(subject)</code> fixes the result type of the match to <code>R</code>
@@ -3571,9 +3624,9 @@ type, is compared by value.</p>
 <span class="w">  </span><span class="n">_</span><span class="w">                       </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"dynamic"</span>
 <span class="p">);</span>
 </code></pre></div>
-<p>On a plain integer subject, ranges do not count as coverage, so the
-list still needs <code>_</code>. For a bound known only at run time, write a guard
-such as <code>$[_ &gt;= lo &amp;&amp; _ &lt; hi]</code>.</p>
+<p>Inside <a href="#on-within"><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code></a>, ranges count as coverage;
+on a plain integer subject, the list still needs <code>_</code>. For a bound known
+only at run time, write a guard such as <code>$[_ &gt;= lo &amp;&amp; _ &lt; hi]</code>.</p>
 <h3 id="lit-val"><code>ptn::lit(value)</code> and <code>ptn::val&lt;value&gt;</code> (removed)<a class="headerlink" href="#lit-val" title="Permanent link">&para;</a></h3>
 <p>Replaced by <a href="#eq"><code>ptn::eq</code></a> and removed before v1.0 (#167):</p>
 <table>
@@ -3748,8 +3801,9 @@ captureless lambda can use it.</p>
 <code>pat::mod::closed</code>, <code>open</code>, <code>open_closed</code> and <code>closed_open</code>. Using any of them
 warns at compile time.</p>
 <p><code>ptn::rng</code> was a range helper for single-bound-value guards. For constant
-bounds, write <a href="#range"><code>ptn::range&lt;L, H&gt;</code></a>, which is half-open. Otherwise
-write the comparison as a guard expression:</p>
+bounds, write <a href="#range"><code>ptn::range&lt;L, H&gt;</code></a>, which is half-open and counts
+as coverage in <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code>. Otherwise write the comparison
+as a guard expression:</p>
 <table>
 <thead>
 <tr>
@@ -4149,7 +4203,7 @@ below:</p>
 <ul>
 <li><code>ptn::match</code></li>
 <li><code>ptn::match&lt;R&gt;</code></li>
-<li><code>ptn::on</code>, <code>ptn::on&lt;E&gt;</code></li>
+<li><code>ptn::on</code>, <code>ptn::on&lt;E&gt;</code>, <code>ptn::on&lt;ptn::within&lt;L, H&gt;&gt;</code></li>
 <li><code>ptn::bad_domain</code></li>
 <li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
 <li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code>, <code>ptn::range&lt;L, H&gt;</code></li>
