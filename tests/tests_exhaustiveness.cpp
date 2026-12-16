@@ -265,6 +265,65 @@ TEST(Exhaustiveness, EnumerationNeedsNoFallback) {
   EXPECT_EQ(cents(Coin::Dime), 5);
 }
 
+TEST(Exhaustiveness, SubpatternsSplitAValueAcrossCases) {
+  using enum_tests::Coin;
+  // The present values of an optional, by their own states.
+  auto flag = [](std::optional<bool> o) {
+    return match(o)
+           | on(
+               some(eq<true>) >> 1, some(eq<false>) >> 2, none >> 3);
+  };
+  EXPECT_EQ(flag(false), 2);
+  EXPECT_EQ(flag(std::nullopt), 3);
+  // $(...) covers what its subpattern covers.
+  auto bound = [](std::optional<bool> o) {
+    return match(o)
+           | on($(some(eq<true>)) >> 1,
+                some(eq<false>) >> 2,
+                $(none) >> 3);
+  };
+  EXPECT_EQ(bound(true), 1);
+  auto whole = [](std::optional<int> o) {
+    return match(o) | on($(none) >> 0, some >> 1);
+  };
+  EXPECT_EQ(whole(std::nullopt), 0);
+
+  // The values of variant alternatives, nested and combined.
+  using Value = std::variant<Coin, std::optional<bool>, std::string>;
+  auto kind   = [](const Value &v) {
+    return match(v)
+           | on(is<Coin>(eq<Coin::Penny>) >> 1,
+                is<Coin>(eq<Coin::Nickel> || eq<Coin::Dime>) >> 2,
+                alt<1>(some(eq<true>)) >> 3,
+                alt<1>(some(eq<false>) || none) >> 4,
+                is<std::string> >> 5);
+  };
+  EXPECT_EQ(kind(Coin::Dime), 2);
+  EXPECT_EQ(kind(std::optional<bool>{}), 4);
+  EXPECT_EQ(kind(std::string("s")), 5);
+
+  // A value that is no enumerator matches no case, also inside.
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+  constexpr Coin not_a_coin = static_cast<Coin>(3);
+  EXPECT_THROW(kind(not_a_coin), bad_domain);
+  auto coin = [](std::optional<Coin> c) {
+    return match(c)
+           | on(some(eq<Coin::Penny>) >> 1,
+                some(eq<Coin::Nickel> || eq<Coin::Dime>) >> 2,
+                none >> 0);
+  };
+  EXPECT_EQ(coin(std::nullopt), 0);
+  EXPECT_THROW(coin(not_a_coin), bad_domain);
+  // An empty optional beside the value at fault is skipped.
+  auto two = [](std::optional<Coin> a, Coin b) {
+    return match(a, b)
+           | on(tup(_, eq<Coin::Penny> || eq<Coin::Nickel>) >> 1,
+                tup(_, eq<Coin::Dime>) >> 2);
+  };
+  EXPECT_EQ(two(std::nullopt, Coin::Dime), 2);
+  EXPECT_THROW(two(std::nullopt, not_a_coin), bad_domain);
+}
+
 #if (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)                  \
     || __cplusplus >= 202002L
 namespace exhaustiveness_tests {
