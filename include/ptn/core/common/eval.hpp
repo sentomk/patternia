@@ -316,7 +316,7 @@ namespace ptn::detail::core::common {
 
     // A value outside the enumerators of its enumeration, or outside
     // the interval of on<within<L, H>>.
-    [[noreturn]] inline void domain_violation() {
+    [[noreturn]] PTN_DETAIL_COLD void domain_violation() {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       throw bad_domain{};
 #else
@@ -342,7 +342,7 @@ namespace ptn::detail::core::common {
     // valueless_by_exception(), reported like std::visit does, or
     // for an enumeration value that is not an enumerator.
     template <typename Result, typename Subject>
-    [[noreturn]] inline Result
+    [[noreturn]] PTN_DETAIL_COLD Result
     no_case_matched(const Subject &subject) {
       detail::throw_unmatched(subject);
       std::abort();
@@ -1015,6 +1015,18 @@ namespace ptn::detail::core::common {
                           std::size_t,
                           static_cast<std::size_t>(
                               Plan::default_case_index)>{});
+        }
+        else if constexpr (std::is_same_v<
+                               traits::otherwise_result_t<Otherwise,
+                                                          Subject>,
+                               traits::detail::unreachable_t>
+                           && std::is_enum_v<
+                               std::remove_cv_t<Subject>>) {
+          // A complete list of the enumerators, without `_`: the
+          // value is no enumerator. Unlike no_case_matched(subject),
+          // this needs no address of the subject, which would keep
+          // it in memory on every call (#208).
+          domain_violation();
         }
         else {
           return invoke_otherwise_typed<Result>(

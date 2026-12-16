@@ -52,9 +52,10 @@ def kernel_code(compiler, opt, std, objdump):
     for line in dump.splitlines():
         head = re.match(r"^[0-9a-f]+ <([^>]+)>:", line)
         if head:
-            # Mach-O prefixes C names with `_`; GCC splits cold
-            # parts off as name.cold, which count with their kernel.
-            name = re.sub(r"\.cold(\.\d+)?$", "", head.group(1))
+            # Mach-O prefixes C names with `_`. GCC splits code it
+            # expects never to run off as name.cold: it is reported
+            # apart, since it does not run in the hot loop.
+            name = re.sub(r"\.cold(\.\d+)?$", ".cold", head.group(1))
             name = re.sub(r"^_(?=(ptn|hand)_)", "", name)
             code.setdefault(name, [])
         elif name is not None and line.strip():
@@ -99,16 +100,18 @@ def report_code(args):
             print(f"\n### {compiler} {opt} {args.std}\n")
             print("| scenario | ins ptn/hand | calls ptn/hand "
                   "(into ptn) | stack stores ptn/hand | "
-                  "jump tables ptn/hand |")
-            print("|---|---|---|---|---|")
+                  "jump tables ptn/hand | cold ins ptn/hand |")
+            print("|---|---|---|---|---|---|")
             for name, ptn, hand in scenarios():
                 p = metrics(code.get(ptn, []))
                 h = metrics(code.get(hand, []))
+                pc = metrics(code.get(ptn + ".cold", []))["ins"]
+                hc = metrics(code.get(hand + ".cold", []))["ins"]
                 ratio = p["ins"] / h["ins"] if h["ins"] else float("nan")
                 print(f"| {name} | {p['ins']}/{h['ins']} ({ratio:.2f}x) "
                       f"| {p['calls']}/{h['calls']} ({p['ptn_calls']}) "
                       f"| {p['stores']}/{h['stores']} "
-                      f"| {p['jtab']}/{h['jtab']} |")
+                      f"| {p['jtab']}/{h['jtab']} | {pc}/{hc} |")
 
 
 def report_time(args):

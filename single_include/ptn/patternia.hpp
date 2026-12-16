@@ -513,6 +513,17 @@ namespace ptn::detail::pat::traits {
 #else
 #define PTN_DETAIL_LAMBDA_ALWAYS_INLINE
 #endif
+
+// For a function that runs only when a match goes wrong, such as
+// throwing ptn::bad_domain: it stays out of line, so a hot loop does
+// not carry its code. It replaces the `inline` keyword.
+#if defined(_MSC_VER)
+#define PTN_DETAIL_COLD inline __declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+#define PTN_DETAIL_COLD inline __attribute__((cold, noinline))
+#else
+#define PTN_DETAIL_COLD inline
+#endif
 // ---- end ptn/core/common/inline.hpp ----
 
 // ---- begin ptn/core/dsl/detail/case_expr_impl.hpp ----
@@ -5583,7 +5594,7 @@ namespace ptn::detail::core::common {
 
     // A value outside the enumerators of its enumeration, or outside
     // the interval of on<within<L, H>>.
-    [[noreturn]] inline void domain_violation() {
+    [[noreturn]] PTN_DETAIL_COLD void domain_violation() {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
       throw bad_domain{};
 #else
@@ -5609,7 +5620,7 @@ namespace ptn::detail::core::common {
     // valueless_by_exception(), reported like std::visit does, or
     // for an enumeration value that is not an enumerator.
     template <typename Result, typename Subject>
-    [[noreturn]] inline Result
+    [[noreturn]] PTN_DETAIL_COLD Result
     no_case_matched(const Subject &subject) {
       detail::throw_unmatched(subject);
       std::abort();
@@ -6282,6 +6293,18 @@ namespace ptn::detail::core::common {
                           std::size_t,
                           static_cast<std::size_t>(
                               Plan::default_case_index)>{});
+        }
+        else if constexpr (std::is_same_v<
+                               traits::otherwise_result_t<Otherwise,
+                                                          Subject>,
+                               traits::detail::unreachable_t>
+                           && std::is_enum_v<
+                               std::remove_cv_t<Subject>>) {
+          // A complete list of the enumerators, without `_`: the
+          // value is no enumerator. Unlike no_case_matched(subject),
+          // this needs no address of the subject, which would keep
+          // it in memory on every call (#208).
+          domain_violation();
         }
         else {
           return invoke_otherwise_typed<Result>(
@@ -10229,17 +10252,18 @@ namespace ptn::detail::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
     else if constexpr (keyed) {
-      if constexpr (plan::has_default_case) {
-        return eval_cases_impl_static_literal_dispatch<
-            plan,
-            Result,
-            owned_literal_case_entry>(
-            subject, std::forward<Cases>(cases), [] {});
-      }
-      else {
-        return eval_owned_cases_in_order<Result>(
-            subject, std::forward<Cases>(cases));
-      }
+      // Without `_`, as in a complete enumeration match or on<E>, a
+      // value no case covers ends in no_case_matched, as it does in
+      // the borrowed dispatch and in source order (#208).
+      return eval_cases_impl_static_literal_dispatch<
+          plan,
+          Result,
+          owned_literal_case_entry>(
+          subject,
+          std::forward<Cases>(cases),
+          [](auto &&...) -> traits::detail::unreachable_t {
+            return {};
+          });
     }
     else if constexpr (plan::kind
                            == dispatch_plan_kind::variant_simple

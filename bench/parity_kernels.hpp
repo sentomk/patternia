@@ -1022,14 +1022,16 @@ PTN_PARITY_KERNEL parity::i64
 }
 
 // Each scenario: its name, the Patternia kernel and the hand-written
-// one it is compared with.
+// one it is compared with. A complete enumeration match without `_`
+// throws ptn::bad_domain for a value that is no enumerator, so it is
+// compared with a switch that checks the value too.
 #define PTN_PARITY_SCENARIOS(X)                                     \
   X(literal_values, ptn_literal_values, hand_literal_values)        \
   X(vm_byte, ptn_vm_byte, hand_vm_byte)                             \
   X(vm_byte_owned, ptn_vm_byte_owned, hand_vm_byte)                 \
-  X(vm_enum_exhaustive, ptn_vm_enum_exhaustive, hand_vm_byte)       \
+  X(vm_enum_exhaustive, ptn_vm_enum_exhaustive, hand_vm_on_domain)  \
   X(vm_on_domain, ptn_vm_on_domain, hand_vm_on_domain)              \
-  X(vm_hoisted, ptn_vm_hoisted, hand_vm_byte)                       \
+  X(vm_hoisted, ptn_vm_hoisted, hand_vm_on_domain)                  \
   X(vm_cold, ptn_vm_cold, hand_vm_cold)                             \
   X(within, ptn_within, hand_within)                                \
   X(ranges, ptn_ranges, hand_intervals)                             \
