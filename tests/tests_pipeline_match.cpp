@@ -3,7 +3,9 @@
 #include <ptn/patternia.hpp>
 
 #include <memory>
+#include <array>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <variant>
 
@@ -566,4 +568,49 @@ TEST(PipelineMatch, ConstCasePackMatchesBorrowedAndOwnedSubjects) {
   std::variant<int, std::string> v = std::string("four");
   EXPECT_EQ(match(v) | words, 4);
   EXPECT_EQ(match(std::variant<int, std::string>(3)) | words, -1);
+}
+
+TEST(PipelineMatch, HandlersKeepTheirStateAndReturnedReferences) {
+  // A handler that a copy can stand for is called on a copy (#209).
+  // One with state, or one returning a reference into itself, is
+  // called where it is.
+  auto counting = on(
+      eq<1> >> [count = 0]() mutable { return ++count; }, _ >> 0);
+  EXPECT_EQ(match(1) | counting, 1);
+  EXPECT_EQ(match(1) | counting, 2);
+
+  int  seen  = 0;
+  auto cases = on(eq<1> >> [&seen] { ++seen; }, _ >> [] {});
+  match(1) | cases;
+  match(1) | cases;
+  EXPECT_EQ(seen, 2);
+
+  auto own = on(
+      eq<1> >>
+          [text = std::string("kept")]() -> const std::string & {
+        return text;
+      },
+      _ >> []() -> const std::string & {
+        static const std::string none;
+        return none;
+      });
+  const std::string &ref = match(1) | own;
+  EXPECT_EQ(ref, "kept");
+
+  // Nor a pointer or view into it, valid while the cases are.
+  auto data = on(
+      eq<1> >>
+          [buf = std::array<char, 4>{'a', 'b', 'c', 0}] {
+            return buf.data();
+          },
+      _ >> static_cast<const char *>(nullptr));
+  const char *text = match(1) | data;
+  EXPECT_STREQ(text, "abc");
+  auto view = on(
+      eq<1> >>
+          [buf = std::array<char, 3>{'x', 'y', 'z'}] {
+            return std::string_view(buf.data(), buf.size());
+          },
+      _ >> std::string_view());
+  EXPECT_EQ(match(1) | view, "xyz");
 }

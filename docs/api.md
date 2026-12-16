@@ -409,6 +409,15 @@ _ >> [] { return Outcome{Ignored{}}; }
 
 See [Performance Tuning](guide/performance-tuning.md#value-handlers).
 
+As the standard algorithms may copy the function objects passed to
+them, Patternia may call a handler or guard on a copy. It does so for a
+small, trivially copyable callable whose call operator is `const` and
+that returns nothing, a number or an enumerator, such as a lambda that
+captures by reference: a call that is not inlined then does not keep
+the whole case pack in memory. Such a callable must not change its own
+state through a `mutable` member. A `mutable` lambda, whose call
+operator is not `const`, is always called in place and keeps its state.
+
 ### Expression handlers
 
 An expression on the right of `>>` is evaluated only when its case

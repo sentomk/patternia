@@ -801,7 +801,7 @@ namespace ptn::detail::core::common::detail {
 
   // The cases that can match a variant that is
   // valueless_by_exception(): it has no active alternative, so a
-  // pattern that only tests the alternative rejects it, guarded or
+  // pattern that tests the alternative first rejects it, guarded or
   // not, and is skipped.
   struct owned_cases_for_valueless {
     static constexpr bool        knows_alt = false;
@@ -809,9 +809,11 @@ namespace ptn::detail::core::common::detail {
 
     template <typename Pattern, typename S>
     static constexpr bool may_match() {
-      return !variant_alt_only_pattern<
-          variant_tested_pattern_t<std::decay_t<Pattern>>,
-          std::remove_cv_t<S>>::value;
+      using tested_t = variant_tested_pattern_t<
+          std::decay_t<Pattern>>;
+      return !variant_alt_only_pattern<tested_t,
+                                       std::remove_cv_t<S>>::value
+             && !tests_alternative_first<tested_t>::value;
     }
   };
 
