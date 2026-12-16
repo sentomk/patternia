@@ -11,7 +11,8 @@
 
 using namespace ptn;
 
-struct ProbePattern : ptn::pat::base::pattern_base<ProbePattern> {
+struct ProbePattern
+    : ptn::detail::pat::base::pattern_base<ProbePattern> {
   bool should_match;
   int *calls;
 
@@ -31,14 +32,14 @@ struct ProbePattern : ptn::pat::base::pattern_base<ProbePattern> {
   }
 };
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename Subject>
   struct binding_args<::ProbePattern, Subject> {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 TEST(CombinatorPattern, AnyShortCircuitsAfterFirstHit) {
   int c1 = 0;

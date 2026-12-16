@@ -554,6 +554,11 @@ warning first, replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
 
   An expression handler that combines several member names, such as
   `$(pt) >> x * 10 + y`, becomes a lambda handler.
+- `ptn::pat::base`: the base classes and traits Patternia's own patterns
+  are built on (`pattern_base`, `binding_pattern_base`, `binding_args`,
+  `narrowed_subject`). They move to `ptn::detail` without a deprecation
+  period, as the rest of the implementation did. A supported interface
+  for user-defined patterns is under [Exploring](#exploring).
 
 ---
 
@@ -627,6 +632,15 @@ concrete use case first.
 
 - **Single-pattern test.** `matches(x, p)` returns `bool` without a
   case list, for use in `if` conditions and `static_assert`.
+- **User-defined patterns.** A stable interface, perhaps `ptn::custom`,
+  for writing a pattern: how it matches, what it binds, how it
+  narrows the subject, and whether it counts as coverage. Today's base
+  classes are internal and change with the engine.
+- **View patterns.** `view(f, p)` matches `p` against `f(v)`, after
+  Haskell's view patterns (#160). It saves repeating a derived value
+  in a guard and its handler; a handler that binds the whole value and
+  computes it once already does that, so it waits for a concrete use
+  case.
 - **Custom alternative types.** A customization point that lets user
   types such as `Result<T, E>` work with `ptn::is<T>` and exhaustiveness
   checking, beyond `std::variant`.

@@ -22,7 +22,7 @@ namespace {
   // This pattern owns its bound string in a temporary tuple rather
   // than borrowing storage from the subject.
   struct materialized_string
-      : ptn::pat::base::pattern_base<materialized_string> {
+      : ptn::detail::pat::base::pattern_base<materialized_string> {
     bool match(int) const {
       return true;
     }
@@ -33,12 +33,12 @@ namespace {
   };
 } // namespace
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
   template <typename Subject>
   struct binding_args<materialized_string, Subject> {
     using type = std::tuple<std::string>;
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 TEST(ExpressionHandler, MaterializesResultBeforeBindingsExpire) {
   int  n             = 128;

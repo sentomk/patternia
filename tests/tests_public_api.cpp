@@ -53,7 +53,7 @@ namespace {
     int field;
   };
 
-  struct Field : ptn::pat::base::pattern_base<Field> {
+  struct Field : ptn::detail::pat::base::pattern_base<Field> {
     constexpr bool match(const Record &) const noexcept {
       return true;
     }
@@ -63,7 +63,7 @@ namespace {
   };
 } // namespace
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
   template <>
   struct narrowed_subject<Field, const Record &> {
     using type = const int &;
@@ -72,7 +72,7 @@ namespace ptn::pat::base {
       return record.field;
     }
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 TEST(PublicApi, SomeHonorsCustomNarrowingOfItsSubpattern) {
   std::optional<Record> record{Record{42}};
