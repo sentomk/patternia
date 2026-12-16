@@ -963,28 +963,28 @@ namespace {
     }
   }
 
-  // 15 literal values spanning [0, 98] → density ≈ 0.15
-  // (between 1/8 and 1/4), designed to exercise the
+  // 15 constant literal values spanning [0, 98] → density ≈ 0.15
+  // (between 1/8 and 1/4), so the planner picks the
   // literal_runtime_dense dispatch tier.
 
   static int patternia_pipe_literal_match_rdense_route(int x) {
     using namespace ptn;
     return match(x)
-           | on(ptn::eq<>(0) >> 0,
-                ptn::eq<>(7) >> 7,
-                ptn::eq<>(14) >> 14,
-                ptn::eq<>(21) >> 21,
-                ptn::eq<>(28) >> 28,
-                ptn::eq<>(35) >> 35,
-                ptn::eq<>(42) >> 42,
-                ptn::eq<>(49) >> 49,
-                ptn::eq<>(56) >> 56,
-                ptn::eq<>(63) >> 63,
-                ptn::eq<>(70) >> 70,
-                ptn::eq<>(77) >> 77,
-                ptn::eq<>(84) >> 84,
-                ptn::eq<>(91) >> 91,
-                ptn::eq<>(98) >> 98,
+           | on(ptn::eq<0> >> 0,
+                ptn::eq<7> >> 7,
+                ptn::eq<14> >> 14,
+                ptn::eq<21> >> 21,
+                ptn::eq<28> >> 28,
+                ptn::eq<35> >> 35,
+                ptn::eq<42> >> 42,
+                ptn::eq<49> >> 49,
+                ptn::eq<56> >> 56,
+                ptn::eq<63> >> 63,
+                ptn::eq<70> >> 70,
+                ptn::eq<77> >> 77,
+                ptn::eq<84> >> 84,
+                ptn::eq<91> >> 91,
+                ptn::eq<98> >> 98,
                 _ >> 0);
   }
 

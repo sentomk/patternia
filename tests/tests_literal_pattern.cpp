@@ -46,6 +46,53 @@ TEST(LiteralPattern, DenseDispatchCoversFullSpanAndGaps) {
   }
 }
 
+namespace {
+  // A span more than four but at most eight times the number of
+  // constant literals selects the runtime dense plan (#206).
+  auto runtime_dense_cases() {
+    return on(
+        eq<0> >> 0, eq<1> >> 1, eq<2> >> 2, eq<20> >> 3, _ >> -1);
+  }
+
+  int brainfuck(char c) {
+    return match(c)
+           | on(eq<'+'> >> 0,
+                eq<'-'> >> 1,
+                eq<'>'> >> 2,
+                eq<'<'> >> 3,
+                eq<'.'> >> 4,
+                eq<','> >> 5,
+                eq<'['> >> 6,
+                eq<']'> >> 7,
+                _ >> -1);
+  }
+} // namespace
+
+TEST(LiteralPattern, RuntimeDensePlanWithConstantLiterals) {
+  namespace detail = ptn::detail::core::common::detail;
+  auto cases       = runtime_dense_cases();
+  using plan       = detail::dispatch_plan<int,
+                                           decltype(cases)::tuple_type>;
+  static_assert(
+      plan::kind
+      == detail::dispatch_plan_kind::literal_runtime_dense);
+
+  for (int value = -3; value <= 24; ++value) {
+    const int expected = value >= 0 && value <= 2 ? value
+                         : value == 20            ? 3
+                                                  : -1;
+    EXPECT_EQ(match(value) | cases, expected) << value;
+    EXPECT_EQ(match(int{value}) | cases, expected) << value; // owned
+  }
+  EXPECT_EQ(match(std::numeric_limits<int>::min()) | cases, -1);
+
+  const std::string program = "+-><.,[]a";
+  for (std::size_t i = 0; i < program.size(); ++i) {
+    EXPECT_EQ(brainfuck(program[i]),
+              i < 8 ? static_cast<int>(i) : -1);
+  }
+}
+
 TEST(LiteralPattern, ExplicitLiteralSupportsBuiltinHandlers) {
   auto values    = on(eq<>(0) >> 1, _ >> (1 << 2));
   auto functions = on(eq<>(0) >> &literal_handler, _ >> 0);

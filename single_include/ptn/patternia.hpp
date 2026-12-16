@@ -6161,17 +6161,10 @@ namespace ptn::detail::core::common {
       return table;
     }
 
-    template <typename Plan,
-              typename Subject,
-              typename CasesTuple,
-              bool Enabled = Plan::metadata_t::use_dense_table>
-    struct static_literal_dispatch_cache;
-
+    // The case at each offset of a dense plan's span, for both the
+    // static_literal_dense and the literal_runtime_dense plan.
     template <typename Plan, typename Subject, typename CasesTuple>
-    struct static_literal_dispatch_cache<Plan,
-                                         Subject,
-                                         CasesTuple,
-                                         true> {
+    struct static_literal_dispatch_cache {
       using metadata_t = typename Plan::metadata_t;
 
       static constexpr auto
@@ -6253,10 +6246,13 @@ namespace ptn::detail::core::common {
         Subject     &subject,
         CasesTuple &&cases,
         Otherwise  &&otherwise_handler) {
-      static_assert(Plan::range_size
-                        <= k_static_literal_dense_dispatch_max_span,
-                    "static literal dense dispatch span exceeds "
-                    "configured limit");
+      static_assert(
+          Plan::range_size
+              <= (Plan::kind
+                          == dispatch_plan_kind::static_literal_dense
+                      ? k_static_literal_dense_dispatch_max_span
+                      : k_runtime_literal_dense_dispatch_max_span),
+          "literal dense dispatch span exceeds configured limit");
       static_assert(Plan::range_size <= k_index_switch_max_arms);
 
       using key_t    = typename Plan::key_t;
