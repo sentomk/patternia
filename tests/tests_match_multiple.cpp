@@ -195,6 +195,37 @@ TEST(MatchMultiple, CasesCoverEveryCombination) {
                ptn::bad_domain);
 }
 
+namespace {
+  // Each failing case runs the rest of the chain once: the code for
+  // an owned subject used to double with every tup(...) case (#200).
+  int row(int a, int b) {
+    return ptn::match(a, b)
+           | on(ptn::tup(0, _) >> 0,
+                ptn::tup(1, _) >> 1,
+                ptn::tup(2, _) >> 2,
+                ptn::tup(3, _) >> 3,
+                ptn::tup(4, _) >> 4,
+                ptn::tup(5, _) >> 5,
+                ptn::tup(6, _) >> 6,
+                ptn::tup(7, _) >> 7,
+                ptn::tup(8, _) >> 8,
+                ptn::tup(9, _) >> 9,
+                ptn::tup(10, _) >> 10,
+                ptn::tup(11, _) >> 11,
+                ptn::tup(12, _) >> 12,
+                ptn::tup(13, _) >> 13,
+                ptn::tup(14, _) >> 14,
+                ptn::tup(15, _) >> 15,
+                _ >> -1);
+  }
+} // namespace
+
+TEST(MatchMultiple, ManyTupleCasesOnAnOwnedSubject) {
+  EXPECT_EQ(row(0, 9), 0);
+  EXPECT_EQ(row(15, 9), 15);
+  EXPECT_EQ(row(16, 9), -1);
+}
+
 TEST(MatchMultiple, OneSubjectIsNotUnpacked) {
   // A single tuple subject stays one subject.
   auto r = ptn::match(std::pair<int, int>{1, 2})

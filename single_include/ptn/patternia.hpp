@@ -10013,8 +10013,11 @@ namespace ptn::detail::core::common::detail {
             std::make_index_sequence<std::tuple_size_v<
                 std::remove_reference_t<decltype(bound)>>>{}));
       };
-      auto on_miss = [&]()
-                         PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
+      // Not forced inline: a pattern with several subpatterns, such
+      // as tup(p, q), calls it wherever one of them can fail, and
+      // forcing the rest of the chain into each call doubled the
+      // code with every case.
+      auto on_miss = [&]() -> Result {
         return eval_owned_cases_in_order<Result, I + 1, Filter>(
             subject, std::forward<Cases>(cases));
       };
