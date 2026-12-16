@@ -633,6 +633,24 @@ combinators (`!ptn::eq<0>`, `ptn::eq<1> || ptn::eq<2>`) and as a
 subpattern (`ptn::is<int>(ptn::eq<0>)`).
 
 
+### `ptn::range<L, H>` {#range}
+
+Matches an integer in the half-open interval `[L, H)`. `L` and `H` are
+integers of one type with `L < H`, and the subject, of any integer
+type, is compared by value.
+
+```cpp
+ptn::match(port) | on(
+  ptn::range<0, 1024>     >> "system",
+  ptn::range<1024, 49152> >> "registered",
+  _                       >> "dynamic"
+);
+```
+
+On a plain integer subject, ranges do not count as coverage, so the
+list still needs `_`. For a bound known only at run time, write a guard
+such as `$[_ >= lo && _ < hi]`.
+
 ### `ptn::lit(value)` and `ptn::val<value>` (removed) {#lit-val}
 
 Replaced by [`ptn::eq`](#eq) and removed before v1.0 (#167):
@@ -844,8 +862,9 @@ Deprecated, removed in v1.0, together with its mode tags
 `pat::mod::closed`, `open`, `open_closed` and `closed_open`. Using any of them
 warns at compile time.
 
-`ptn::rng` was a range helper for single-bound-value guards. Write the comparison
-as a guard expression instead:
+`ptn::rng` was a range helper for single-bound-value guards. For constant
+bounds, write [`ptn::range<L, H>`](#range), which is half-open. Otherwise
+write the comparison as a guard expression:
 
 | Before | After |
 |---|---|
@@ -1297,7 +1316,7 @@ below:
 - `ptn::on`, `ptn::on<E>`
 - `ptn::bad_domain`
 - `ptn::to<T>`, `case | f`
-- `ptn::eq<V>`, `ptn::eq<>(x)`
+- `ptn::eq<V>`, `ptn::eq<>(x)`, `ptn::range<L, H>`
 - `ptn::lit_ci` (deprecated)
 - `ptn::$`, `ptn::bnd`
 - `ptn::_`, `ptn::rng` (deprecated)

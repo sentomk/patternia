@@ -625,3 +625,26 @@ TEST(LiteralPattern, ScopedEnumRejectsForeignLiteralsInDensePlan) {
                 ScopedKey,
                 true>::value);
 }
+
+TEST(Range, MatchesAHalfOpenIntervalOfAnyIntegerType) {
+  auto in = [](auto v) {
+    return ptn::match(v) | on(ptn::range<-5, 5> >> true, _ >> false);
+  };
+  EXPECT_TRUE(in(-5));
+  EXPECT_FALSE(in(5));
+  EXPECT_FALSE(in(4294967295U)); // not -1 after conversion
+  EXPECT_TRUE(in(std::uint8_t{4}));
+  EXPECT_FALSE(in(std::numeric_limits<long long>::min()));
+  static_assert(ptn::range<0, 10>.match(9));
+
+  // As a subpattern, with a binding, and on an owned subject.
+  auto first = [](int a, int b) {
+    return ptn::match(a, b)
+           | on(
+               ptn::tup($(ptn::range<0, 10>), _) >>
+                   [](int x) { return x; },
+               _ >> -1);
+  };
+  EXPECT_EQ(first(3, 0), 3);
+  EXPECT_EQ(first(10, 0), -1);
+}

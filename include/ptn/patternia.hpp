@@ -41,6 +41,7 @@
 #include "ptn/pattern/negation.hpp"        // neg
 #include "ptn/pattern/wildcard_guard.hpp"  // _[cond]
 #include "ptn/pattern/eq.hpp"              // eq<V>(p), eq<>(p)
+#include "ptn/pattern/range.hpp"           // range<L, H>
 
 namespace ptn {
   // Imports DSL operators.
@@ -51,6 +52,7 @@ namespace ptn {
 
   using ptn::detail::pat::eq;
   using ptn::detail::pat::lit_ci;
+  using ptn::detail::pat::range;
 
   using ptn::detail::pat::bnd;
 #ifndef PTN_NO_DOLLAR
