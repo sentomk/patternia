@@ -3095,7 +3095,7 @@ subject. Coverage is checked at compile time for:</p>
 <tbody>
 <tr>
 <td><code>std::variant&lt;Ts...&gt;</code></td>
-<td>every alternative: <code>ptn::is&lt;T&gt;</code> or <code>ptn::alt&lt;I&gt;</code>, with or without <code>$(...)</code>, or with a subpattern that matches every value</td>
+<td>every alternative: <code>ptn::is&lt;T&gt;</code> or <code>ptn::alt&lt;I&gt;</code>, with or without <code>$(...)</code>, or with subpatterns that together cover its values</td>
 </tr>
 <tr>
 <td><code>bool</code></td>
@@ -3107,7 +3107,7 @@ subject. Coverage is checked at compile time for:</p>
 </tr>
 <tr>
 <td><code>std::optional&lt;T&gt;</code> or a supported pointer</td>
-<td><code>ptn::none</code> and either <code>ptn::some</code> or <code>ptn::some(p)</code> with a total subpattern</td>
+<td><code>ptn::none</code> and <code>ptn::some</code>, or <code>ptn::some(p)</code> cases that together cover the value</td>
 </tr>
 <tr>
 <td>a tuple-like subject, such as <code>ptn::match(a, b)</code></td>
@@ -3130,13 +3130,22 @@ subject. Coverage is checked at compile time for:</p>
 </code></pre></div>
 <ul>
 <li><code>ptn::any(...)</code> and <code>||</code> cover the union of their operands.</li>
+<li>Subpatterns split a value across cases when its type is itself checked
+  above, so <code>ptn::some(ptn::eq&lt;true&gt;)</code>, <code>ptn::some(ptn::eq&lt;false&gt;)</code> and
+  <code>ptn::none</code> cover <code>std::optional&lt;bool&gt;</code>, and <code>ptn::is&lt;Light&gt;(ptn::eq&lt;Light::Red&gt;)</code>
+  and <code>ptn::is&lt;Light&gt;(ptn::eq&lt;Light::Amber&gt; || ptn::eq&lt;Light::Green&gt;)</code> cover
+  the <code>Light</code> alternative. This nests through variants, optionals and
+  tuples, up to 64 values in all; past that, or for a value of another
+  type, the subpattern has to match every value.</li>
 <li>A case with a guard never counts, and neither does a subpattern that
   can fail at run time, such as <code>ptn::eq&lt;&gt;(...)</code>, <code>_[cond]</code> or a plain value:
   <code>ptn::is&lt;Point&gt;(ptn::has&lt;&amp;Point::x&gt;(0))</code> does not cover <code>Point</code>.</li>
 <li>An incomplete list does not compile. The diagnostic names what is
   missing as the template arguments of <code>missing_case</code>, for example
   <code>missing_case&lt;alternative&lt;2, Triangle&gt;&gt;</code> (the alternative's index and
-  type) or <code>missing_case&lt;value&lt;false&gt;&gt;</code>. These types belong to the
+  type), <code>missing_case&lt;value&lt;false&gt;&gt;</code>, or, for part of a value,
+  <code>alternative&lt;0, Light, value&lt;Light::Red&gt;&gt;</code> and
+  <code>some&lt;value&lt;false&gt;&gt;</code>. These types belong to the
   implementation, in <code>ptn::detail</code>; code never names them.</li>
 <li>A trailing <code>_</code> or <code>$</code> after a complete list stays allowed.</li>
 <li>On the same subjects, a case that the cases before it already cover
@@ -3179,10 +3188,9 @@ a combination when <code>p</code> and <code>q</code> cover their parts:</p>
 <li>A missing combination is named as <code>missing_case&lt;tup&lt;value&lt;false&gt;,
   value&lt;Light::Red&gt;&gt;&gt;</code>, with <code>any_value</code> for an unchecked element. Over
   64 combinations, nothing is checked and the match needs <code>_</code>.</li>
-<li>One alternative split across cases, as in <code>ptn::is&lt;P&gt;(ptn::tup(ptn::eq&lt;true&gt;, _))</code>
-  and <code>ptn::is&lt;P&gt;(ptn::tup(ptn::eq&lt;false&gt;, _))</code>, does not cover <code>P</code>.</li>
 <li>When no case matches at run time, the element at fault throws as it
-  would alone: <code>std::bad_variant_access</code> or <code>ptn::bad_domain</code>.</li>
+  would alone: <code>std::bad_variant_access</code> or <code>ptn::bad_domain</code>. So does
+  a value inside an alternative or an optional.</li>
 </ul>
 <p>The enumerators of a one-byte enumeration are found at compile time: a
 template argument that is an enumerator prints as its name, so each of
