@@ -12404,10 +12404,14 @@ namespace ptn {
   //   fallback); })
   //
   // The factory must be stateless so caching does not silently
-  // freeze runtime captures on the first call.
+  // freeze runtime captures on the first call. It is taken by value,
+  // which costs nothing for an empty type: GCC 13's
+  // -Wdangling-reference warns on `auto &c = static_on([] {...});`
+  // when a temporary binds to a reference parameter of a function
+  // that returns a reference, although the cache is static.
   template <typename Factory>
-  inline decltype(auto) static_on(Factory &&factory) {
-    using factory_t = std::decay_t<Factory>;
+  inline decltype(auto) static_on(Factory factory) {
+    using factory_t = Factory;
     static_assert(
         std::is_empty_v<factory_t>,
         "[Patternia.static_on]: factory must be stateless. "

@@ -38,11 +38,20 @@ TEST(Unqualified, ImportsTheCaseSyntax) {
   EXPECT_EQ(widened, 3L);
 }
 
+namespace {
+  // `&a == &b` on two names of one object warns as a
+  // self-comparison.
+  template <typename T>
+  constexpr bool same_object(const T &a, const T &b) {
+    return &a == &b;
+  }
+} // namespace
+
 TEST(Unqualified, NamesTheSameEntities) {
-  static_assert(&ptn::unqualified::_ == &ptn::_);
-  static_assert(&ptn::unqualified::bnd == &ptn::bnd);
+  static_assert(same_object(ptn::unqualified::_, ptn::_));
+  static_assert(same_object(ptn::unqualified::bnd, ptn::bnd));
 #ifndef PTN_NO_DOLLAR
-  static_assert(&ptn::unqualified::$ == &ptn::$);
+  static_assert(same_object(ptn::unqualified::$, ptn::$));
 #endif
 }
 
