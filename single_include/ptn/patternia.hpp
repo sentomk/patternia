@@ -5301,6 +5301,11 @@ namespace ptn::detail::core::common {
 } // namespace ptn::detail::core::common
 // ---- end ptn/core/common/optimize.hpp ----
 
+namespace ptn::detail::core::dsl::detail {
+  template <typename Handler, typename Pipe>
+  struct piped_handler;
+} // namespace ptn::detail::core::dsl::detail
+
 namespace ptn::detail::core::common {
 
   // Thrown for a value that is no enumerator of on<E>, or of the
@@ -5396,15 +5401,75 @@ namespace ptn::detail::core::common {
       return std::get<I>(std::forward<Tuple>(tuple));
     }
 
+    // A handler or guard that a copy can stand for: small, trivially
+    // copyable, callable as const, and returning a value that cannot
+    // point into it. Lambdas that capture by reference and return
+    // nothing, a number or a bool are.
+    // The library's own handlers that hold values, `>> value` and
+    // `case | f`, are not copied: Clang stops folding their
+    // constants into a table once they are.
+    template <typename F, typename... Args>
+    struct calls_on_copy
+        : std::bool_constant<std::is_trivially_copyable_v<F>
+                             && sizeof(F) <= 64> {};
+    template <typename T, typename... Args>
+    struct calls_on_copy<core::dsl::detail::value_handler<T>,
+                         Args...> : std::false_type {};
+    template <typename Handler, typename Pipe, typename... Args>
+    struct calls_on_copy<
+        core::dsl::detail::piped_handler<Handler, Pipe>,
+        Args...> : std::false_type {};
+    // Instantiated only once F is known callable as const. The
+    // result must not be able to point into the copy, which is gone
+    // once the call returns: a reference, a pointer or a view such
+    // as std::string_view could, so only void, arithmetic and
+    // enumeration results qualify. The call as non-const must give
+    // the same result: a wrapper such as `case | f` declares a const
+    // call it cannot make when `f` is mutable.
+    template <typename R>
+    inline constexpr bool
+        holds_no_address_v = std::is_void_v<R>
+                             || std::is_arithmetic_v<R>
+                             || std::is_enum_v<R>;
+    template <typename F, typename... Args>
+    struct returns_no_address
+        : std::conjunction<
+              std::bool_constant<holds_no_address_v<
+                  std::invoke_result_t<const F &, Args...>>>,
+              std::is_invocable<F &, Args...>,
+              std::is_same<std::invoke_result_t<const F &, Args...>,
+                           std::invoke_result_t<F &, Args...>>> {};
+    template <typename F, typename... Args>
+    constexpr bool calls_on_copy_v = std::conjunction_v<
+        calls_on_copy<F, Args...>,
+        std::is_invocable<const F &, Args...>,
+        returns_no_address<F, Args...>>;
+
     // Calls `f(args...)`, using std::invoke only for pointers to
     // members so plain callables stay usable in C++17 constant
     // evaluation.
+    //
+    // Handlers live in the case pack. If a call stays out of line,
+    // the address it receives escapes, and when that is the pack's,
+    // the compiler stores every other handler's captures on each
+    // call. A callable a copy can stand for is called on a local
+    // copy, so only the copy's address escapes (#209). A handler
+    // whose result could point into it is called where it is, so the
+    // result stays valid as long as the case pack does. As for the
+    // standard algorithms, a const-callable handler must not change
+    // its own state through a `mutable` member: that cannot be told
+    // from its type, and docs/api.md says so.
     template <typename F, typename... Args>
     PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
     invoke_callable(F &&f, Args &&...args) {
-      if constexpr (std::is_member_pointer_v<std::decay_t<F>>) {
+      using f_t = std::decay_t<F>;
+      if constexpr (std::is_member_pointer_v<f_t>) {
         return std::invoke(std::forward<F>(f),
                            std::forward<Args>(args)...);
+      }
+      else if constexpr (calls_on_copy_v<f_t, Args &&...>) {
+        const f_t copy = f;
+        return copy(std::forward<Args>(args)...);
       }
       else {
         return std::forward<F>(f)(std::forward<Args>(args)...);
@@ -5749,7 +5814,8 @@ namespace ptn::detail::core::common {
               typename Case,
               typename Subject,
               typename OnMiss>
-    constexpr Result eval_typed_case_or_else_variant_direct_ref_bind(
+    PTN_DETAIL_ALWAYS_INLINE constexpr Result
+    eval_typed_case_or_else_variant_direct_ref_bind(
         Case &current_case, Subject &subject, OnMiss &&on_miss) {
       using case_t    = std::remove_reference_t<Case>;
       using pattern_t = traits::case_pattern_t<case_t>;
@@ -5816,7 +5882,8 @@ namespace ptn::detail::core::common {
                                         handler_t>;
 
       if constexpr (zero_bind_noarg_handler) {
-        return static_cast<Result>(current_case.handler());
+        return static_cast<Result>(
+            invoke_callable(current_case.handler));
       }
       else {
         return static_cast<Result>(
@@ -5847,7 +5914,8 @@ namespace ptn::detail::core::common {
           return static_cast<Result>(current_case.handler.value);
         }
         else {
-          return static_cast<Result>(current_case.handler());
+          return static_cast<Result>(
+              invoke_callable(current_case.handler));
         }
       }
       else {
@@ -5859,9 +5927,10 @@ namespace ptn::detail::core::common {
               typename Case,
               typename Subject,
               typename OnMiss>
-    constexpr Result eval_typed_case_or_else(Case    &current_case,
-                                             Subject &subject,
-                                             OnMiss &&on_miss) {
+    PTN_DETAIL_ALWAYS_INLINE constexpr Result
+    eval_typed_case_or_else(Case    &current_case,
+                            Subject &subject,
+                            OnMiss &&on_miss) {
       using case_t    = std::remove_reference_t<Case>;
       using pattern_t = traits::case_pattern_t<case_t>;
 
@@ -6007,6 +6076,21 @@ namespace ptn::detail::core::common {
     using variant_tested_pattern_t = typename variant_tested_pattern<
         std::decay_t<Pattern>>::type;
 
+    // A pattern that tests the active alternative first, `is<T>(p)`
+    // or `alt<I>(p)` with any subpattern, guarded or under `$(...)`,
+    // rejects a variant that is valueless_by_exception() without
+    // looking further.
+    template <typename Pattern,
+              bool = is_binding_as_pattern_v<Pattern>>
+    struct tests_alternative_first
+        : std::bool_constant<
+              is_variant_type_is_pattern_v<Pattern>
+              || is_variant_type_alt_pattern_v<Pattern>> {};
+    template <typename Pattern>
+    struct tests_alternative_first<Pattern, true>
+        : tests_alternative_first<typename binding_as_sub_pattern<
+              std::decay_t<Pattern>>::type> {};
+
     // Reference to alternative `ActiveIndex`, which the caller knows
     // is active. Unlike `std::get`, this has no `bad_variant_access`
     // path, and stating that the pointer is not null lets the
@@ -6088,7 +6172,8 @@ namespace ptn::detail::core::common {
         }
         else if constexpr (std::is_invocable_v<
                                traits::case_handler_t<case_t>>) {
-          return static_cast<Result>(current_case.handler());
+          return static_cast<Result>(
+              invoke_callable(current_case.handler));
         }
         else {
           return static_cast<Result>(detail::invoke_callable(
@@ -6213,7 +6298,8 @@ namespace ptn::detail::core::common {
                 return static_cast<Result>(current.handler.value);
               }
               else {
-                return static_cast<Result>(current.handler());
+                return static_cast<Result>(
+                    invoke_callable(current.handler));
               }
             };
       }
@@ -6411,9 +6497,9 @@ namespace ptn::detail::core::common {
         // The selected case binds nothing.
         auto hit = [&](auto i)
                        PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
-          return static_cast<Result>(
+          return static_cast<Result>(invoke_callable(
               core::dsl::detail::case_get<decltype(i)::value>(cases)
-                  .handler());
+                  .handler));
         };
         auto miss = [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
           return invoke_otherwise_typed<Result>(
@@ -6445,7 +6531,7 @@ namespace ptn::detail::core::common {
               typename Otherwise,
               std::size_t N = std::tuple_size_v<
                   std::remove_reference_t<CasesTuple>>>
-    constexpr Result
+    PTN_DETAIL_ALWAYS_INLINE constexpr Result
     eval_cases_impl_typed_valueless(Subject    &subject,
                                     CasesTuple &cases,
                                     Otherwise &&otherwise_handler) {
@@ -6459,9 +6545,14 @@ namespace ptn::detail::core::common {
                std::remove_reference_t<decltype(current_case)>>>;
         using subject_t    = std::remove_cv_t<Subject>;
 
+        // Skipped at compile time, so the valueless path does not
+        // need the case pack (#209).
         if constexpr (variant_alt_only_pattern<
                           variant_tested_pattern_t<pattern_t>,
-                          subject_t>::value) {
+                          subject_t>::value
+                      || tests_alternative_first<
+                          variant_tested_pattern_t<pattern_t>>::
+                          value) {
           return eval_cases_impl_typed_valueless<I + 1, Result>(
               subject,
               cases,
@@ -9988,7 +10079,7 @@ namespace ptn::detail::core::common::detail {
 
   // The cases that can match a variant that is
   // valueless_by_exception(): it has no active alternative, so a
-  // pattern that only tests the alternative rejects it, guarded or
+  // pattern that tests the alternative first rejects it, guarded or
   // not, and is skipped.
   struct owned_cases_for_valueless {
     static constexpr bool        knows_alt = false;
@@ -9996,9 +10087,11 @@ namespace ptn::detail::core::common::detail {
 
     template <typename Pattern, typename S>
     static constexpr bool may_match() {
-      return !variant_alt_only_pattern<
-          variant_tested_pattern_t<std::decay_t<Pattern>>,
-          std::remove_cv_t<S>>::value;
+      using tested_t = variant_tested_pattern_t<
+          std::decay_t<Pattern>>;
+      return !variant_alt_only_pattern<tested_t,
+                                       std::remove_cv_t<S>>::value
+             && !tests_alternative_first<tested_t>::value;
     }
   };
 

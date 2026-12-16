@@ -25,8 +25,11 @@
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #define PTN_PARITY_KERNEL extern "C" __declspec(noinline)
+#define PTN_PARITY_NOINLINE_LAMBDA
 #else
-#define PTN_PARITY_KERNEL extern "C" __attribute__((noinline))
+#define PTN_PARITY_KERNEL          extern "C" __attribute__((noinline))
+// After a lambda's parameter list: keeps the lambda out of line.
+#define PTN_PARITY_NOINLINE_LAMBDA __attribute__((noinline))
 #endif
 
 namespace parity {
@@ -489,7 +492,67 @@ PTN_PARITY_KERNEL parity::i64
   return acc + tape[dp] + static_cast<i64>(tape.size());
 }
 
-// --- 8-10. Intervals and guards
+// 8. One handler stays out of line. The call receives its handler's
+// address; if that were the handler in the case pack, the pack would
+// escape and every other handler's captures be stored on each call.
+PTN_PARITY_KERNEL parity::i64
+                  ptn_vm_outlined(const parity::Workload &w) {
+  using namespace parity;
+  i64 a = 0, b = 0, c = 0, n = 0;
+  for (const Ins &ins : w.program) {
+    Op op = static_cast<Op>(ins.op);
+    ptn::match(op)
+        | on(
+            ptn::eq<Op::Inc> >> [&] { a += ins.arg; },
+            ptn::eq<Op::Dec> >> [&] { b += ins.arg; },
+            ptn::eq<Op::Left> >> [&] { c += ins.arg; },
+            ptn::eq<Op::Right> >> [&] { a -= b; },
+            ptn::eq<Op::Zero> >> [&] { b ^= c; },
+            ptn::eq<Op::Mul> >> [&] { c *= 3; },
+            ptn::eq<Op::Jz> >>
+                [&]() PTN_PARITY_NOINLINE_LAMBDA { n += a; },
+            _ >> [&] { ++n; });
+  }
+  return a + b + c + n;
+}
+
+PTN_PARITY_KERNEL parity::i64
+                  hand_vm_outlined(const parity::Workload &w) {
+  using namespace parity;
+  i64  a = 0, b = 0, c = 0, n = 0;
+  auto outlined = [&]() PTN_PARITY_NOINLINE_LAMBDA { n += a; };
+  for (const Ins &ins : w.program) {
+    switch (static_cast<Op>(ins.op)) {
+    case Op::Inc:
+      a += ins.arg;
+      break;
+    case Op::Dec:
+      b += ins.arg;
+      break;
+    case Op::Left:
+      c += ins.arg;
+      break;
+    case Op::Right:
+      a -= b;
+      break;
+    case Op::Zero:
+      b ^= c;
+      break;
+    case Op::Mul:
+      c *= 3;
+      break;
+    case Op::Jz:
+      outlined();
+      break;
+    default:
+      ++n;
+      break;
+    }
+  }
+  return a + b + c + n;
+}
+
+// --- 9-11. Intervals and guards
 // ---------------------------------------
 
 #define PTN_PARITY_GRADE_HANDLERS                                   \
@@ -1033,6 +1096,7 @@ PTN_PARITY_KERNEL parity::i64
   X(vm_on_domain, ptn_vm_on_domain, hand_vm_on_domain)              \
   X(vm_hoisted, ptn_vm_hoisted, hand_vm_on_domain)                  \
   X(vm_cold, ptn_vm_cold, hand_vm_cold)                             \
+  X(vm_outlined, ptn_vm_outlined, hand_vm_outlined)                 \
   X(within, ptn_within, hand_within)                                \
   X(ranges, ptn_ranges, hand_intervals)                             \
   X(guards, ptn_guards, hand_intervals)                             \

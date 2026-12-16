@@ -207,6 +207,29 @@ TEST(Exhaustiveness, ValuelessVariantStillReachesAFallback) {
             3);
 }
 
+TEST(Exhaustiveness, ValuelessVariantSkipsCasesWithSubpatterns) {
+  // is<T>(p) and alt<I>(p) test the alternative first, so they
+  // reject a valueless variant whatever their subpattern, guard or
+  // binding.
+  auto v = valueless();
+  EXPECT_EQ(match(v)
+                | on(
+                    is<int>($[_ > 0]) >> [](int) { return 1; },
+                    $(alt<1>(_)) >> 2,
+                    _ >> 3),
+            3);
+  EXPECT_EQ(match(std::move(v))
+                | on(is<int>(0) >> 1, is<Thrower>($) >> 2, _ >> 3),
+            3);
+  auto w = valueless();
+  EXPECT_THROW(
+      static_cast<void>(match(w)
+                        | on(
+                            is<int>($) >> [](int x) { return x; },
+                            is<Thrower> >> 2)),
+      std::bad_variant_access);
+}
+
 TEST(Exhaustiveness, OverlappingCasesThatStayReachableCompile) {
   using Value = std::variant<int, std::string>;
   auto r      = [](const Value &v) {
