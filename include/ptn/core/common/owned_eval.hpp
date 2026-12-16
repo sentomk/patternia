@@ -1065,17 +1065,18 @@ namespace ptn::detail::core::common::detail {
           subject, std::forward<Cases>(cases));
     }
     else if constexpr (keyed) {
-      if constexpr (plan::has_default_case) {
-        return eval_cases_impl_static_literal_dispatch<
-            plan,
-            Result,
-            owned_literal_case_entry>(
-            subject, std::forward<Cases>(cases), [] {});
-      }
-      else {
-        return eval_owned_cases_in_order<Result>(
-            subject, std::forward<Cases>(cases));
-      }
+      // Without `_`, as in a complete enumeration match or on<E>, a
+      // value no case covers ends in no_case_matched, as it does in
+      // the borrowed dispatch and in source order (#208).
+      return eval_cases_impl_static_literal_dispatch<
+          plan,
+          Result,
+          owned_literal_case_entry>(
+          subject,
+          std::forward<Cases>(cases),
+          [](auto &&...) -> traits::detail::unreachable_t {
+            return {};
+          });
     }
     else if constexpr (plan::kind
                            == dispatch_plan_kind::variant_simple

@@ -40,3 +40,14 @@
 #else
 #define PTN_DETAIL_LAMBDA_ALWAYS_INLINE
 #endif
+
+// For a function that runs only when a match goes wrong, such as
+// throwing ptn::bad_domain: it stays out of line, so a hot loop does
+// not carry its code. It replaces the `inline` keyword.
+#if defined(_MSC_VER)
+#define PTN_DETAIL_COLD inline __declspec(noinline)
+#elif defined(__GNUC__) || defined(__clang__)
+#define PTN_DETAIL_COLD inline __attribute__((cold, noinline))
+#else
+#define PTN_DETAIL_COLD inline
+#endif
