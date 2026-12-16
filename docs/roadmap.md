@@ -256,12 +256,13 @@ ptn::match(v) | ptn::on(
 
 ### Exhaustiveness checking
 
-**Partly implemented:** `std::variant`, `bool`, optional and pointer
+**Implemented** for `std::variant`, `bool`, optional and pointer
 subjects, enumerations with a one-byte underlying type and the `on<E>`
-domain, a last case that matches every value, and redundant cases on
-those subjects. See [Exhaustive matches](api.md#exhaustive-matches).
-Integer intervals, wider enumerations, and nested and multi-subject
-coverage follow.
+domain, integers in `on<ptn::within<L, H>>`, tuple-like and multiple
+subjects, nested patterns, a last case that matches every value, and
+redundant cases on those subjects. See
+[Exhaustive matches](api.md#exhaustive-matches). Wider enumerations
+follow with a metadata provider or C++26 reflection.
 
 The compiler checks that a match covers every case, and rejects cases
 that can never be selected. `on<D>` names a domain that cannot be
@@ -362,6 +363,9 @@ Unconstrained integers, floating-point values and strings still need
 a total fallback such as `_` or `$` in this release.
 
 ### Checked integer intervals: `ptn::within<L, H>` {#checked-integer-intervals-withinl-h}
+
+**Implemented.** See [`on<ptn::within<L, H>>`](api.md#on-within) and
+[`ptn::range<L, H>`](api.md#range).
 
 `on<ptn::within<L, H>>` restricts an integral subject to the half-open
 interval `[L, H)` and preserves its value type. Bounds are compile-time values;

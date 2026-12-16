@@ -14,21 +14,26 @@ namespace ptn::detail::pat::detail {
                                        && !std::is_same_v<T, bool>;
 
   // a < b for integers of any two types, by value: neither is
-  // converted to the other's signedness first.
+  // converted to the other's signedness first. Both sides of `|` and
+  // `&` are evaluated: with constant bounds, a short circuit would
+  // leave a branch that never runs.
   template <typename A, typename B>
   constexpr bool int_less(A a, B b) noexcept {
     if constexpr (std::is_signed_v<A> == std::is_signed_v<B>)
       return a < b;
     else if constexpr (std::is_signed_v<A>)
-      return a < 0 || static_cast<std::make_unsigned_t<A>>(a) < b;
+      return static_cast<bool>(
+          (a < 0) | (static_cast<std::make_unsigned_t<A>>(a) < b));
     else
-      return b >= 0 && a < static_cast<std::make_unsigned_t<B>>(b);
+      return static_cast<bool>(
+          (b >= 0) & (a < static_cast<std::make_unsigned_t<B>>(b)));
   }
 
   // x is in [L, H).
   template <auto L, auto H, typename X>
   constexpr bool in_interval(const X &x) noexcept {
-    return !detail::int_less(x, L) && detail::int_less(x, H);
+    return static_cast<bool>(!detail::int_less(x, L)
+                             & detail::int_less(x, H));
   }
 
   // L and H are integers of one type, and L < H. Instantiating it
@@ -47,13 +52,13 @@ namespace ptn::detail::pat::detail {
     static_assert(
         integers,
         "[Patternia.range]: the bounds L and H of range<L, H> "
-        "are integers of the same type.");
+        "and within<L, H> are integers of the same type.");
     static constexpr bool
         valid = interval_ordered<L, H, integers>::value;
     static_assert(
         !integers || valid,
-        "[Patternia.range]: range<L, H> is half-open, [L, H): "
-        "L must be less than H.");
+        "[Patternia.range]: range<L, H> and within<L, H> are "
+        "half-open, [L, H): L must be less than H.");
   };
 
   // interval_check, a base, reports invalid bounds.

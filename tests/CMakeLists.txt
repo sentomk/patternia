@@ -276,6 +276,11 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/redundant_nested_value.cpp
   compile_fail/range_reversed_bounds.cpp
   compile_fail/range_non_integer_subject.cpp
+  compile_fail/within_missing_interval.cpp
+  compile_fail/within_redundant_case.cpp
+  compile_fail/within_reversed_bounds.cpp
+  compile_fail/within_non_integer_subject.cpp
+  compile_fail/within_wide_missing_interval.cpp
   compile_fail/redundant_enum_alias.cpp
   compile_fail/is_foreign_type_not_redundant.cpp
   compile_fail/some_missing_none.cpp

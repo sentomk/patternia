@@ -49,6 +49,7 @@ namespace ptn {
   using ptn::detail::core::common::bad_domain;
   using ptn::detail::core::dsl::to;
   using ptn::detail::core::dsl::detail::on;
+  using ptn::detail::core::dsl::detail::within;
 
   using ptn::detail::pat::eq;
   using ptn::detail::pat::lit_ci;
