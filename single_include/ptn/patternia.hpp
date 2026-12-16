@@ -70,19 +70,13 @@ namespace ptn::detail::pat::base {
 
 } // namespace ptn::detail::pat::base
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
-  using ptn::detail::pat::base::binding_pattern_base;
-  using ptn::detail::pat::base::pattern_base;
-  using ptn::detail::pat::base::pattern_kind;
-  using ptn::detail::pat::base::pattern_tag;
-
-  // Keep the customization points in their original namespace.
-  // Built-in patterns specialize the defaults under ptn::detail.
+  // The bindings and the narrowed subject of a pattern. Each pattern
+  // specializes the defaults; a probe pattern in a test may
+  // specialize these directly.
   template <typename Pattern, typename Subject>
-  struct binding_args
-      : ptn::detail::pat::base::default_binding_args<Pattern,
-                                                     Subject> {};
+  struct binding_args : default_binding_args<Pattern, Subject> {};
 
   template <typename Pattern, typename Subject>
   using binding_args_t = typename binding_args<Pattern,
@@ -90,22 +84,12 @@ namespace ptn::pat::base {
 
   template <typename Pattern, typename Subject>
   struct narrowed_subject
-      : ptn::detail::pat::base::default_narrowed_subject<Pattern,
-                                                         Subject> {};
+      : default_narrowed_subject<Pattern, Subject> {};
 
   template <typename Pattern, typename Subject>
   using narrowed_subject_t = typename narrowed_subject<
       std::decay_t<Pattern>,
       Subject>::type;
-
-} // namespace ptn::pat::base
-
-namespace ptn::detail::pat::base {
-
-  using ptn::pat::base::binding_args;
-  using ptn::pat::base::binding_args_t;
-  using ptn::pat::base::narrowed_subject;
-  using ptn::pat::base::narrowed_subject_t;
 
 } // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/base/fwd.h ----

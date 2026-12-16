@@ -84,18 +84,6 @@ moved `on(...)` pack also permits an `operator() &&` handler or a
 move-only value on the right of `>>`. A stored lvalue case pack keeps
 its handlers as lvalues for reuse.
 
-Custom patterns retain their `bind(const Subject&)` contract. Values
-materialized by a binding stay alive through the guard and handler,
-and can move into the selected handler. References returned by custom
-bindings retain their declared qualifiers; Patternia does not cast
-away constness to consume them.
-
-Compatibility note: this forwarding also applies to materialized
-custom bindings in borrowed matches. If `bind()` returns `tuple<T>`
-by value, a handler now receives `T&&`, rather than the previous
-`T&`. Such handlers should accept `T`, `T&&`, or `const T&`.
-Built-in borrowed bindings remain const references.
-
 Owning match results are materialized by value before the context is
 destroyed. A handler that deliberately returns a pointer, view, or
 reference wrapper must still ensure that the referenced storage
@@ -1362,10 +1350,11 @@ below:
 - `PTN_BIND` (deprecated compatibility macro)
 
 Use the names above directly under `ptn`. The pattern implementations,
-matching engine and metaprogramming helpers live under `ptn::detail`.
-Custom patterns can still specialize `ptn::pat::base::binding_args` and
-`narrowed_subject`. The deprecated range mode tags remain available
-under `ptn::pat::mod` until v1.0.
+matching engine and metaprogramming helpers live under `ptn::detail`,
+which is not part of the API and may change in any release. v1.0 has no
+interface for writing patterns of your own; see the roadmap's
+[Exploring](roadmap.md#exploring) section. The deprecated range mode
+tags remain available under `ptn::pat::mod` until v1.0.
 
 Configuration switch, defined by the user before including Patternia:
 

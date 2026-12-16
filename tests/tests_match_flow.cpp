@@ -8,8 +8,9 @@
 using namespace ptn;
 
 struct ForwardingProbePattern
-    : ptn::pat::base::pattern_base<ForwardingProbePattern>,
-      ptn::pat::base::binding_pattern_base<ForwardingProbePattern> {
+    : ptn::detail::pat::base::pattern_base<ForwardingProbePattern>,
+      ptn::detail::pat::base::binding_pattern_base<
+          ForwardingProbePattern> {
   static int lvalue_bind_calls;
   static int rvalue_bind_calls;
 
@@ -33,8 +34,9 @@ int ForwardingProbePattern::lvalue_bind_calls = 0;
 int ForwardingProbePattern::rvalue_bind_calls = 0;
 
 struct ZeroBindProbePattern
-    : ptn::pat::base::pattern_base<ZeroBindProbePattern>,
-      ptn::pat::base::binding_pattern_base<ZeroBindProbePattern> {
+    : ptn::detail::pat::base::pattern_base<ZeroBindProbePattern>,
+      ptn::detail::pat::base::binding_pattern_base<
+          ZeroBindProbePattern> {
   // Counts bind() invocations for zero-bind cases.
   static int bind_calls;
 
@@ -52,8 +54,9 @@ struct ZeroBindProbePattern
 int ZeroBindProbePattern::bind_calls = 0;
 
 struct ConditionalProbePattern
-    : ptn::pat::base::pattern_base<ConditionalProbePattern>,
-      ptn::pat::base::binding_pattern_base<ConditionalProbePattern> {
+    : ptn::detail::pat::base::pattern_base<ConditionalProbePattern>,
+      ptn::detail::pat::base::binding_pattern_base<
+          ConditionalProbePattern> {
   // Test-controlled match gate and bind counter for matrix
   // scenarios.
   static bool should_match;
@@ -73,7 +76,7 @@ struct ConditionalProbePattern
 bool ConditionalProbePattern::should_match = false;
 int  ConditionalProbePattern::bind_calls   = 0;
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename Subject>
   struct binding_args<::ForwardingProbePattern, Subject> {
@@ -90,7 +93,7 @@ namespace ptn::pat::base {
     using type = std::tuple<>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 TEST(MatchFlow, FallbackCaseCanBindSubject) {
   int x      = 7;

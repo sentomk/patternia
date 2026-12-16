@@ -61,8 +61,8 @@ namespace {
   // Materializes a move-only binding. Guards and handlers must see
   // the same object, even through a nested variant type pattern.
   struct Materialize
-      : ptn::pat::base::pattern_base<Materialize>,
-        ptn::pat::base::binding_pattern_base<Materialize> {
+      : ptn::detail::pat::base::pattern_base<Materialize>,
+        ptn::detail::pat::base::binding_pattern_base<Materialize> {
     int *binds;
     explicit Materialize(int &count) : binds(&count) {
     }
@@ -76,12 +76,12 @@ namespace {
   };
 } // namespace
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
   template <typename S>
   struct binding_args<::Materialize, S> {
     using type = std::tuple<std::unique_ptr<int>>;
   };
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 TEST(MoveMatching, BorrowedSubjectKeepsConstBindingsAndDoesNotCopy) {
   Counts     counts;

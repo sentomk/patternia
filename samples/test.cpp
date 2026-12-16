@@ -9,8 +9,9 @@ using namespace ptn;
 namespace {
 
   struct forwarding_probe_pattern
-      : ptn::pat::base::pattern_base<forwarding_probe_pattern>,
-        ptn::pat::base::binding_pattern_base<
+      : ptn::detail::pat::base::pattern_base<
+            forwarding_probe_pattern>,
+        ptn::detail::pat::base::binding_pattern_base<
             forwarding_probe_pattern> {
     static int lvalue_bind_calls;
     static int rvalue_bind_calls;
@@ -36,14 +37,14 @@ namespace {
 
 } // namespace
 
-namespace ptn::pat::base {
+namespace ptn::detail::pat::base {
 
   template <typename Subject>
   struct binding_args<::forwarding_probe_pattern, Subject> {
     using type = std::tuple<int>;
   };
 
-} // namespace ptn::pat::base
+} // namespace ptn::detail::pat::base
 
 namespace {
 
