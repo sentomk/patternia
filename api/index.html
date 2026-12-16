@@ -3373,6 +3373,14 @@ the case is selected, or use a lambda:</p>
 <span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">Outcome</span><span class="p">{</span><span class="n">Ignored</span><span class="p">{}};</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>See <a href="../guide/performance-tuning/#value-handlers">Performance Tuning</a>.</p>
+<p>As the standard algorithms may copy the function objects passed to
+them, Patternia may call a handler or guard on a copy. It does so for a
+small, trivially copyable callable whose call operator is <code>const</code> and
+that returns nothing, a number or an enumerator, such as a lambda that
+captures by reference: a call that is not inlined then does not keep
+the whole case pack in memory. Such a callable must not change its own
+state through a <code>mutable</code> member. A <code>mutable</code> lambda, whose call
+operator is not <code>const</code>, is always called in place and keeps its state.</p>
 <h3 id="expression-handlers">Expression handlers<a class="headerlink" href="#expression-handlers" title="Permanent link">&para;</a></h3>
 <p>An expression on the right of <code>&gt;&gt;</code> is evaluated only when its case
 matches and its guard passes. It uses the same bound values as a
