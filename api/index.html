@@ -1135,17 +1135,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#lit_civalue-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::lit_ci(value) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -1257,17 +1246,6 @@
     <span class="md-ellipsis">
       
         PTN_BIND(Type, names...) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rnglo-hi-mode-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::rng(lo, hi, mode) (deprecated)
       
     </span>
   </a>
@@ -1408,34 +1386,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#predicate-pattern" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Predicate Pattern
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Predicate Pattern">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#pred" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::pred(f) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#pattern-combinators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1532,6 +1482,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed in v1.0
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2539,17 +2500,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#lit_civalue-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::lit_ci(value) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -2661,17 +2611,6 @@
     <span class="md-ellipsis">
       
         PTN_BIND(Type, names...) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rnglo-hi-mode-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::rng(lo, hi, mode) (deprecated)
       
     </span>
   </a>
@@ -2812,34 +2751,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#predicate-pattern" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Predicate Pattern
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Predicate Pattern">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#pred" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ptn::pred(f) (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#pattern-combinators" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2936,6 +2847,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed in v1.0
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3651,31 +3573,6 @@ only at run time, write a guard such as <code>$[_ &gt;= lo &amp;&amp; _ &lt; hi]
 </table>
 <p>Each pair is the same pattern, so the change does not affect what a
 match does or how it compiles.</p>
-<h3 id="lit_civalue-deprecated"><code>ptn::lit_ci(value)</code> (deprecated)<a class="headerlink" href="#lit_civalue-deprecated" title="Permanent link">&para;</a></h3>
-<p>Deprecated, removed in v1.0. Using it warns at compile time.</p>
-<p>Runtime ASCII case-insensitive string match. It folds only <code>A</code>-<code>Z</code>, which
-is rarely the comparison a program needs for text, so the comparison is left
-to the caller. Use a guard with your own comparison instead:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">// Before</span>
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">lit_ci</span><span class="p">(</span><span class="s">"hello"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="p">);</span>
-
-<span class="c1">// After</span>
-<span class="kt">bool</span><span class="w"> </span><span class="nf">iequals</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">size</span><span class="p">()</span>
-<span class="w">      </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">equal</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="p">[](</span><span class="kt">char</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">           </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">tolower</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
-<span class="w">               </span><span class="o">==</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">tolower</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="o">&gt;</span><span class="p">(</span><span class="n">y</span><span class="p">));</span>
-<span class="w">         </span><span class="p">});</span>
-<span class="p">}</span>
-
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">_</span><span class="p">[([](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">iequals</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="s">"hello"</span><span class="p">);</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="p">);</span>
-</code></pre></div>
 <hr />
 <h2 id="binding-patterns">Binding Patterns<a class="headerlink" href="#binding-patterns" title="Permanent link">&para;</a></h2>
 <h3 id="and"><code>$</code> and <code>$(...)</code><a class="headerlink" href="#and" title="Permanent link">&para;</a></h3>
@@ -3794,47 +3691,6 @@ or handler receives the <code>$</code> bindings from left to right.</p>
 <p>Member subpatterns work inside <code>PTN_ON</code> in C++17. Write the pattern
 inline or give a function-local pattern static storage so the macro's
 captureless lambda can use it.</p>
-<h3 id="rnglo-hi-mode-deprecated"><code>ptn::rng(lo, hi, mode)</code> (deprecated)<a class="headerlink" href="#rnglo-hi-mode-deprecated" title="Permanent link">&para;</a></h3>
-<p>Deprecated, removed in v1.0, together with its mode tags
-<code>pat::mod::closed</code>, <code>open</code>, <code>open_closed</code> and <code>closed_open</code>. Using any of them
-warns at compile time.</p>
-<p><code>ptn::rng</code> was a range helper for single-bound-value guards. For constant
-bounds, write <a href="#range"><code>ptn::range&lt;L, H&gt;</code></a>, which is half-open and counts
-as coverage in <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code>. Otherwise write the comparison
-as a guard expression:</p>
-<table>
-<thead>
-<tr>
-<th>Before</th>
-<th>After</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>$[ptn::rng(0, 10)]</code></td>
-<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code></td>
-</tr>
-<tr>
-<td><code>$[ptn::rng(0, 10, pat::mod::open)]</code></td>
-<td><code>$[_ &gt; 0 &amp;&amp; _ &lt; 10]</code></td>
-</tr>
-<tr>
-<td><code>$[ptn::rng(0, 10, pat::mod::open_closed)]</code></td>
-<td><code>$[_ &gt; 0 &amp;&amp; _ &lt;= 10]</code></td>
-</tr>
-<tr>
-<td><code>$[ptn::rng(0, 10, pat::mod::closed_open)]</code></td>
-<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt; 10]</code></td>
-</tr>
-<tr>
-<td><code>$ &gt;&gt; ptn::rng(0, 10)</code></td>
-<td><code>$ &gt;&gt; (_ &gt;= 0 &amp;&amp; _ &lt;= 10)</code></td>
-</tr>
-</tbody>
-</table>
-<p>A guard does not count as coverage for exhaustiveness checking. For a static
-interval that does, the roadmap plans <code>range&lt;L, H&gt;</code>.</p>
-<p>Use a callable for domain logic involving several bound values.</p>
 <h3 id="migration-from-positional-guard-apis">Migration from positional guard APIs<a class="headerlink" href="#migration-from-positional-guard-apis" title="Permanent link">&para;</a></h3>
 <p>Use <code>_</code> for one bound value and a lambda for comparisons across members. The former <code>__</code>, <code>_0</code>, <code>arg&lt;N&gt;</code>,
 <code>PTN_LET</code>, and <code>PTN_WHERE</code> spellings have been removed rather than retained as aliases.</p>
@@ -3896,7 +3752,7 @@ combines several bindings is a lambda:</p>
 <p>A lambda guard needs the extra parentheses: C++ reads <code>[[</code> as the start of
 an attribute.</p>
 <p>Subpatterns nest to any depth and may be any pattern, including <code>ptn::is&lt;T&gt;</code>,
-<code>ptn::any</code>, <code>ptn::neg</code> and <code>ptn::pred</code>:</p>
+<code>ptn::any</code>, <code>ptn::neg</code> and a guard <code>_[f]</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">sku</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">qty</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Order</span><span class="o">::</span><span class="n">unit</span><span class="o">&gt;</span><span class="p">;</span>
 
 <span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
@@ -4027,68 +3883,6 @@ bindings left to right; a guard on one element attaches at its slot:</p>
 <p>This form is experimental until v1.0. To match several subjects at once,
 see <a href="#match-multiple"><code>ptn::match(a, b, ...)</code></a>.</p>
 <hr />
-<h2 id="predicate-pattern">Predicate Pattern<a class="headerlink" href="#predicate-pattern" title="Permanent link">&para;</a></h2>
-<h3 id="pred"><code>ptn::pred(f)</code> (deprecated)<a class="headerlink" href="#pred" title="Permanent link">&para;</a></h3>
-<p>Deprecated, removed in v1.0. Using it warns at compile time.
-<a href="#wildcard-guard"><code>_[f]</code></a> matches the same values and also binds nothing:</p>
-<table>
-<thead>
-<tr>
-<th>Before</th>
-<th>After</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>ptn::pred(is_even)</code></td>
-<td><code>_[is_even]</code></td>
-</tr>
-<tr>
-<td><code>ptn::pred([](int v) { return v &gt; 0; })</code></td>
-<td><code>_[_ &gt; 0]</code> or <code>_[([](int v) { return v &gt; 0; })]</code></td>
-</tr>
-<tr>
-<td><code>pt(ptn::pred(is_prime), 0)</code></td>
-<td><code>pt(_[is_prime], 0)</code></td>
-</tr>
-<tr>
-<td><code>ptn::any(ptn::pred(f), 0)</code>, <code>!ptn::pred(f)</code></td>
-<td><code>ptn::any(_[f], 0)</code>, <code>!_[f]</code></td>
-</tr>
-<tr>
-<td><code>$(ptn::pred(f))</code></td>
-<td><code>$[f]</code></td>
-</tr>
-</tbody>
-</table>
-<p>A lambda inside <code>_[...]</code> needs its own parentheses, since C++ reads <code>[[</code> as
-the start of an attribute.</p>
-<p>Matches when <code>f(subject)</code> returns a value that converts to <code>true</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">even</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">pred</span><span class="p">([](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
-
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">even</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"even"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"odd"</span>
-<span class="p">);</span>
-</code></pre></div>
-<p>Properties:</p>
-<ul>
-<li>Non-binding. A handler that takes no arguments is called with none; a
-  handler that takes the value receives it, as for any non-binding pattern:
-  <code>even &gt;&gt; [](int v) { return v / 2; }</code>. Use <code>$(ptn::pred(f))</code> to bind the value
-  explicitly.</li>
-<li><code>f</code> is called during matching, with the value at the pattern's position:
-  the subject, or the alternative or member when <code>ptn::pred</code> is nested, as in
-  <code>ptn::is&lt;Circle&gt;(ptn::pred([](const Circle &amp;c) { return c.r &gt; 0; }))</code>.</li>
-<li><code>f</code> receives the value as a <code>const</code> lvalue, so it takes it by <code>const</code>
-  reference or by copy. This also holds for an owned subject
-  (<code>ptn::match(std::move(x))</code>): <code>ptn::pred</code> never moves from it, and a failed match
-  leaves it available for later cases.</li>
-<li><code>ptn::pred(f)</code> matches the same values as <a href="#wildcard-guard"><code>_[f]</code></a>, which also
-  binds nothing. Guards work inside <code>ptn::any</code>, <code>ptn::all</code> and <code>ptn::neg</code> and at nested
-  positions too: <code>ptn::any($[_ &gt; 0], 0)</code>, <code>!_[is_prime]</code>.</li>
-</ul>
-<hr />
 <h2 id="pattern-combinators">Pattern Combinators<a class="headerlink" href="#pattern-combinators" title="Permanent link">&para;</a></h2>
 <h3 id="anyps"><code>ptn::any(ps...)</code><a class="headerlink" href="#anyps" title="Permanent link">&para;</a></h3>
 <p>Matches when at least one sub-pattern matches (OR semantics). Short-circuits
@@ -4195,6 +3989,93 @@ matches:</p>
 <p>Handlers of a <code>const</code> case pack are called through a <code>const</code>
 reference.</p>
 <hr />
+<h2 id="removed">Removed in v1.0<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h2>
+<p>These were deprecated in v0.9 and are gone in v1.0. Each has a
+replacement that matches the same values.</p>
+<p><code>ptn::rng(lo, hi, mode)</code> and its mode tags <code>pat::mod::closed</code>, <code>open</code>,
+<code>open_closed</code> and <code>closed_open</code>. For constant bounds, write
+<a href="#range"><code>ptn::range&lt;L, H&gt;</code></a>, which is half-open and counts as coverage
+in <a href="#on-within"><code>on&lt;ptn::within&lt;L, H&gt;&gt;</code></a>. Otherwise write a guard
+expression:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$[ptn::rng(0, 10)]</code></td>
+<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt;= 10]</code></td>
+</tr>
+<tr>
+<td><code>$[ptn::rng(0, 10, pat::mod::open)]</code></td>
+<td><code>$[_ &gt; 0 &amp;&amp; _ &lt; 10]</code></td>
+</tr>
+<tr>
+<td><code>$[ptn::rng(0, 10, pat::mod::open_closed)]</code></td>
+<td><code>$[_ &gt; 0 &amp;&amp; _ &lt;= 10]</code></td>
+</tr>
+<tr>
+<td><code>$[ptn::rng(0, 10, pat::mod::closed_open)]</code></td>
+<td><code>$[_ &gt;= 0 &amp;&amp; _ &lt; 10]</code></td>
+</tr>
+<tr>
+<td><code>$ &gt;&gt; ptn::rng(0, 10)</code></td>
+<td><code>$ &gt;&gt; (_ &gt;= 0 &amp;&amp; _ &lt;= 10)</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>ptn::lit_ci(value)</code>, an ASCII-only case-insensitive comparison. Write
+the comparison a program needs in a guard:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Before</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">lit_ci</span><span class="p">(</span><span class="s">"hello"</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="c1">// After</span>
+<span class="kt">bool</span><span class="w"> </span><span class="nf">is_hello</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">5</span>
+<span class="w">      </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">equal</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="n">begin</span><span class="p">(),</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">end</span><span class="p">(),</span><span class="w"> </span><span class="s">"hello"</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="kt">char</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">           </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">tolower</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">         </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">_</span><span class="p">[</span><span class="n">is_hello</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</code></pre></div>
+<p><code>ptn::pred(f)</code>. <a href="#wildcard-guard"><code>_[f]</code></a> matches the same values and
+also binds nothing:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ptn::pred(is_even)</code></td>
+<td><code>_[is_even]</code></td>
+</tr>
+<tr>
+<td><code>ptn::pred([](int v) { return v &gt; 0; })</code></td>
+<td><code>_[_ &gt; 0]</code> or <code>_[([](int v) { return v &gt; 0; })]</code></td>
+</tr>
+<tr>
+<td><code>pt(ptn::pred(is_prime), 0)</code></td>
+<td><code>pt(_[is_prime], 0)</code></td>
+</tr>
+<tr>
+<td><code>ptn::any(ptn::pred(f), 0)</code>, <code>!ptn::pred(f)</code></td>
+<td><code>ptn::any(_[f], 0)</code>, <code>!_[f]</code></td>
+</tr>
+<tr>
+<td><code>$(ptn::pred(f))</code></td>
+<td><code>$[f]</code></td>
+</tr>
+</tbody>
+</table>
+<p>A lambda inside <code>_[...]</code> needs its own parentheses, since C++ reads
+<code>[[</code> as the start of an attribute.</p>
+<hr />
 <h2 id="namespace-summary">Namespace Summary<a class="headerlink" href="#namespace-summary" title="Permanent link">&para;</a></h2>
 <p>The public surface is available through <code>namespace ptn</code>, plus the macros listed
 below:</p>
@@ -4205,14 +4086,12 @@ below:</p>
 <li><code>ptn::bad_domain</code></li>
 <li><code>ptn::to&lt;T&gt;</code>, <code>case | f</code></li>
 <li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code>, <code>ptn::range&lt;L, H&gt;</code></li>
-<li><code>ptn::lit_ci</code> (deprecated)</li>
 <li><code>ptn::$</code>, <code>ptn::bnd</code></li>
-<li><code>ptn::_</code>, <code>ptn::rng</code> (deprecated)</li>
+<li><code>ptn::_</code></li>
 <li><code>ptn::has</code> (structured-binding member names deprecated)</li>
 <li><code>ptn::is</code>, <code>ptn::alt</code></li>
 <li><code>ptn::some</code>, <code>ptn::none</code></li>
 <li><code>ptn::tup</code> (experimental)</li>
-<li><code>ptn::pred</code> (deprecated)</li>
 <li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
 <li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
@@ -4221,8 +4100,7 @@ below:</p>
 matching engine and metaprogramming helpers live under <code>ptn::detail</code>,
 which is not part of the API and may change in any release. v1.0 has no
 interface for writing patterns of your own; see the roadmap's
-<a href="../roadmap/#exploring">Exploring</a> section. The deprecated range mode
-tags remain available under <code>ptn::pat::mod</code> until v1.0.</p>
+<a href="../roadmap/#exploring">Exploring</a> section.</p>
 <p>Configuration switch, defined by the user before including Patternia:</p>
 <ul>
 <li><code>PTN_NO_DOLLAR</code>: leave out <code>$</code>; see <a href="#bnd"><code>ptn::bnd</code></a>.</li>
