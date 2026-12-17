@@ -1167,6 +1167,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../changelog/v1.0.0-rc.1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.0.0-rc.1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../changelog/v0.9.7/" class="md-nav__link">
         
   
@@ -2373,7 +2401,7 @@ coverage comes before the nested pattern-matrix analysis. These are
 delivery dependencies, not claims that the planned APIs exist today.</p>
 <hr />
 <h2 id="v10-stable-api-result-types-nested-patterns-and-exhaustiveness">v1.0 — Stable API: result types, nested patterns, and exhaustiveness<a class="headerlink" href="#v10-stable-api-result-types-nested-patterns-and-exhaustiveness" title="Permanent link">&para;</a></h2>
-<p><strong>Status:</strong> In progress</p>
+<p><strong>Status:</strong> Release candidate (<a href="../changelog/v1.0.0-rc.1/">v1.0.0-rc.1</a>)</p>
 <p>This release combines the handler sugar already on <code>main</code> with a
 smaller, more uniform binding surface, nested and multi-subject
 patterns, and compile-time exhaustiveness checking with explicit value
@@ -2458,7 +2486,7 @@ changing what the handler receives: <code>pt(_[is_prime], 0)</code>. It replaces
 <code>ptn::pred(f)</code>, which was removed in v1.0 (#163; see
 <a href="../api/#removed">Removed in v1.0</a>).</p>
 <h3 id="subpatterns-on-members">Subpatterns on members<a class="headerlink" href="#subpatterns-on-members" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented (experimental).</strong> See
+<p><strong>Implemented.</strong> See
 <a href="../api/#has-subpatterns"><code>ptn::has&lt;...&gt;(p...)</code></a>.</p>
 <p><code>ptn::has&lt;...&gt;</code> takes one subpattern per listed member, including single
 members, so no separate projection pattern is needed:</p>
@@ -2470,11 +2498,9 @@ members, so no separate projection pattern is needed:</p>
 <span class="p">);</span>
 </code></pre></div>
 <p>Patterns nest to any depth, and the bindings of the subpatterns are
-concatenated in the order they are written. The new nested and
-multi-subject patterns ship as an experimental API for one minor
-version before their syntax is frozen.</p>
+concatenated in the order they are written.</p>
 <h3 id="subpattern-bindings-and-inline-guards">Subpattern bindings and inline guards<a class="headerlink" href="#subpattern-bindings-and-inline-guards" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented (experimental)</strong> for member subpatterns. See
+<p><strong>Implemented</strong> for member subpatterns. See
 <a href="../api/#has-subpatterns"><code>ptn::has&lt;...&gt;(p...)</code></a>.</p>
 <p><code>$</code> (or <code>ptn::bnd</code>) can appear at any subpattern position. Each <code>$</code> binds
 the value at its position, and handlers receive bindings from left to
@@ -2505,9 +2531,8 @@ lambda:</p>
 <p>Single-binding cases continue to work with <code>_</code> in guards and expression
 handlers, such as <code>ptn::some(ptn::is&lt;Circle&gt;(ptn::has&lt;&amp;Circle::r&gt;(ptn::bnd)))[ptn::_ &gt; 0.0]</code>.</p>
 <h3 id="tuple-patterns-and-multiple-subjects">Tuple patterns and multiple subjects<a class="headerlink" href="#tuple-patterns-and-multiple-subjects" title="Permanent link">&para;</a></h3>
-<p><strong>Implemented (experimental).</strong> See <a href="../api/#tup"><code>ptn::tup</code></a> and
-<a href="../api/#match-multiple"><code>ptn::match(a, b, ...)</code></a>. Coverage across
-positions follows.</p>
+<p><strong>Implemented.</strong> See <a href="../api/#tup"><code>ptn::tup</code></a> and
+<a href="../api/#match-multiple"><code>ptn::match(a, b, ...)</code></a>.</p>
 <p><code>ptn::tup(...)</code> matches a tuple-like subject element by element, and
 <code>ptn::match(a, b, ...)</code> matches several subjects together:</p>
 <div class="highlight"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>

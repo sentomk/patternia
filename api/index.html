@@ -940,7 +940,7 @@
   <a href="#match-multiple" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::match(a, b, ...) (experimental)
+        ptn::match(a, b, ...)
       
     </span>
   </a>
@@ -1284,7 +1284,7 @@
   <a href="#has-subpatterns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::has&lt;&amp;T::member...&gt;(p...) (experimental)
+        ptn::has&lt;&amp;T::member...&gt;(p...)
       
     </span>
   </a>
@@ -1362,7 +1362,7 @@
   <a href="#tup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::tup(p...) (experimental)
+        ptn::tup(p...)
       
     </span>
   </a>
@@ -1854,6 +1854,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../changelog/v1.0.0-rc.1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.0.0-rc.1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../changelog/v0.9.7/" class="md-nav__link">
         
   
@@ -2294,7 +2322,7 @@
   <a href="#match-multiple" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::match(a, b, ...) (experimental)
+        ptn::match(a, b, ...)
       
     </span>
   </a>
@@ -2638,7 +2666,7 @@
   <a href="#has-subpatterns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::has&lt;&amp;T::member...&gt;(p...) (experimental)
+        ptn::has&lt;&amp;T::member...&gt;(p...)
       
     </span>
   </a>
@@ -2716,7 +2744,7 @@
   <a href="#tup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ptn::tup(p...) (experimental)
+        ptn::tup(p...)
       
     </span>
   </a>
@@ -2970,7 +2998,7 @@ switch selection, and variants with five or more alternatives through
 a <code>switch</code> on <code>index()</code>. Other case lists, and variants with up to
 four alternatives, are evaluated in source order. See
 <a href="../guide/performance-tuning/">Performance Tuning</a>.</p>
-<h3 id="match-multiple"><code>ptn::match(a, b, ...)</code> (experimental)<a class="headerlink" href="#match-multiple" title="Permanent link">&para;</a></h3>
+<h3 id="match-multiple"><code>ptn::match(a, b, ...)</code><a class="headerlink" href="#match-multiple" title="Permanent link">&para;</a></h3>
 <p>Matches several subjects together. Each case gives one subpattern per
 subject with <a href="#tup"><code>ptn::tup(...)</code></a>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">fizzbuzz</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -3670,7 +3698,7 @@ Wrap it with <code>$(...)</code> to extract values.</p>
 <li>Unlisted members are ignored.</li>
 <li>Validation happens at compile time.</li>
 </ul>
-<h3 id="has-subpatterns"><code>ptn::has&lt;&amp;T::member...&gt;(p...)</code> (experimental)<a class="headerlink" href="#has-subpatterns" title="Permanent link">&para;</a></h3>
+<h3 id="has-subpatterns"><code>ptn::has&lt;&amp;T::member...&gt;(p...)</code><a class="headerlink" href="#has-subpatterns" title="Permanent link">&para;</a></h3>
 <p>Calling a <code>ptn::has&lt;...&gt;</code> pattern with one subpattern per listed member matches
 each member against its subpattern, in the order listed. A plain value is
 treated as <code>ptn::eq&lt;&gt;(value)</code>, and <code>_</code> accepts any value:</p>
@@ -3725,8 +3753,6 @@ an attribute.</p>
 <li>For an owned subject (<code>ptn::match(std::move(x))</code>), <code>$</code> passes each member as an
   rvalue, so a handler can take a move-only member by value. A subpattern or
   guard that fails consumes nothing, and later cases see the subject intact.</li>
-<li>This form is experimental: its syntax may still change before v1.0
-  freezes it.</li>
 </ul>
 <hr />
 <h2 id="variant-matching">Variant Matching<a class="headerlink" href="#variant-matching" title="Permanent link">&para;</a></h2>
@@ -3788,7 +3814,7 @@ optional lets the selected handler move its value, including through
 reference, including when the pointer itself is passed as an rvalue.</p>
 <hr />
 <h2 id="tuple-matching">Tuple matching<a class="headerlink" href="#tuple-matching" title="Permanent link">&para;</a></h2>
-<h3 id="tup"><code>ptn::tup(p...)</code> (experimental)<a class="headerlink" href="#tup" title="Permanent link">&para;</a></h3>
+<h3 id="tup"><code>ptn::tup(p...)</code><a class="headerlink" href="#tup" title="Permanent link">&para;</a></h3>
 <p><code>ptn::tup(p...)</code> matches a tuple-like subject element by element: each
 element against the subpattern at its position. A plain value is a literal,
 and <code>ptn::_</code> accepts any value.</p>
@@ -3821,13 +3847,14 @@ bindings left to right; a guard on one element attaches at its slot:</p>
 <li>For an owned subject (<code>ptn::match(std::move(t))</code>), <code>ptn::bnd</code> passes each
   element as an rvalue, so a handler can take a move-only element by value.
   A subpattern or guard that fails consumes nothing.</li>
-<li><code>ptn::tup</code> matches every value, and so completes a match as its last case,
-  when each of its subpatterns does, such as <code>ptn::tup(ptn::_, ptn::bnd)</code>.
-  Coverage across several cases, such as <code>ptn::tup(0, _)</code> with <code>ptn::tup(_, 0)</code>, is
-  not analysed yet.</li>
+<li><code>ptn::tup</code> participates in compile-time exhaustiveness and redundancy
+  checking across element positions when elements have finite domains
+  (such as <code>bool</code>, <code>std::variant</code>, <code>std::optional</code>, pointers, and
+  one-byte enumerations), or when a trailing case matches every value
+  such as <code>ptn::tup(ptn::_, ptn::bnd)</code>. See
+  <a href="#exhaustive-matches">Exhaustive matches</a>.</li>
 </ul>
-<p>This form is experimental until v1.0. To match several subjects at once,
-see <a href="#match-multiple"><code>ptn::match(a, b, ...)</code></a>.</p>
+<p>To match several subjects at once, see <a href="#match-multiple"><code>ptn::match(a, b, ...)</code></a>.</p>
 <hr />
 <h2 id="pattern-combinators">Pattern Combinators<a class="headerlink" href="#pattern-combinators" title="Permanent link">&para;</a></h2>
 <h3 id="anyps"><code>ptn::any(ps...)</code><a class="headerlink" href="#anyps" title="Permanent link">&para;</a></h3>
@@ -4085,7 +4112,7 @@ below:</p>
 <li><code>ptn::has</code></li>
 <li><code>ptn::is</code>, <code>ptn::alt</code></li>
 <li><code>ptn::some</code>, <code>ptn::none</code></li>
-<li><code>ptn::tup</code> (experimental)</li>
+<li><code>ptn::tup</code></li>
 <li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
 </ul>
