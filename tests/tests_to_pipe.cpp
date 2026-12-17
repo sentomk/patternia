@@ -191,10 +191,10 @@ TEST(ToPipe, OwnedSubjectMovesIntoPipe) {
 // After a bare placeholder, `| f` receives the bound value itself,
 // not a copy of it (#130).
 TEST(ToPipe, PlaceholderPassesBoundValueWithoutCopy) {
-  Counted                      subject{5};
-  std::variant<Counted, Point> alternative{Counted{6}};
-  Holder                       holder{Counted{7}, 1};
-  constexpr ptn::detail::pat::mod::member_t<&Holder::item> item{};
+  Counted                                   subject{5};
+  std::variant<Counted, Point>              alternative{Counted{6}};
+  Holder                                    holder{Counted{7}, 1};
+  constexpr ptn::detail::pat::mod::arg_t<0> item{};
 
   Counted::copies = 0;
   EXPECT_EQ(match(subject) | on($ >> _ | address_of), &subject);

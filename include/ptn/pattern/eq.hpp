@@ -92,10 +92,6 @@ namespace ptn::detail::pat::base {
       pat::detail::eq_sub_pattern<L, Sub>,
       S> : narrowed_subject<Sub, S> {};
 
-  template <typename L, typename Sub>
-  struct guard_resolver<pat::detail::eq_sub_pattern<L, Sub>>
-      : guard_resolver<Sub> {};
-
 } // namespace ptn::detail::pat::base
 
 namespace ptn::detail::core::common::detail {

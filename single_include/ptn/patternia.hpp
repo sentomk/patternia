@@ -237,14 +237,6 @@ namespace ptn::detail::pat::mod {
   template <typename Op, typename X>
   struct un_expr;
 
-  // Forward declare member-anchored placeholder
-  template <auto M>
-  struct member_t;
-
-  // Forward declare member pointer list
-  template <auto... Ms>
-  struct member_list;
-
   // Forward declare max argument index traits
   template <typename E>
   struct max_arg_index;
@@ -252,14 +244,6 @@ namespace ptn::detail::pat::mod {
   // Forward declare max tuple guard index traits
   template <typename T>
   struct max_tuple_guard_index;
-
-  // Forward declare the check for member names that no pattern
-  // resolved, and the guard that replaces such a predicate
-  template <typename T>
-  struct contains_member;
-
-  template <typename T>
-  struct unbound_member_guard;
 
   // Forward declare binary predicate
   template <typename Op, typename RHS>
@@ -377,9 +361,6 @@ namespace ptn::detail::pat::traits {
 
   template <std::size_t I>
   struct is_arg_expr<mod::arg_t<I>> : std::true_type {};
-
-  template <auto M>
-  struct is_arg_expr<mod::member_t<M>> : std::true_type {};
 
   template <typename T>
   struct is_arg_expr<mod::val_t<T>> : std::true_type {};
@@ -1998,19 +1979,6 @@ namespace std {
 
 namespace ptn::detail::pat::base {
 
-  // Hook that lets a binding pattern rewrite its guard predicate
-  // before the guarded pattern is built. The default is the
-  // identity; structural binding patterns specialize this to
-  // resolve PTN_BIND member placeholders against their member
-  // list.
-  template <typename Derived>
-  struct guard_resolver {
-    template <typename P>
-    static constexpr decltype(auto) apply(P &&pred) {
-      return std::forward<P>(pred);
-    }
-  };
-
   // CRTP mixin that provides guard operator (`[]`) for binding
   // patterns.
   //
@@ -2035,31 +2003,9 @@ namespace ptn::detail::pat::base {
     // predicate.
     template <typename Pred>
     constexpr auto operator[](Pred &&pred) const {
-      using D       = std::decay_t<Derived>;
-      auto resolved = guard_resolver<D>::apply(
-          std::forward<Pred>(pred));
-      using R = std::decay_t<decltype(resolved)>;
-      // Member names that the pattern did not resolve. The usual
-      // cause is $ around is<T>(...) or alt<I>(...), which binds the
-      // whole alternative rather than the members of a has<...>
-      // inside it.
-      static_assert(
-          !mod::contains_member<R>::value,
-          "[Patternia.guard]: A member name in this guard is not "
-          "bound by the pattern the guard is attached to. Member "
-          "names are bound only by $(has<...>); $(is<T>(has<...>)) "
-          "binds the whole alternative, not its members. Tip: write "
-          "is<T>($(has<...>)) or alt<I>($(has<...>)) to bind the "
-          "members.");
-      if constexpr (mod::contains_member<R>::value) {
-        auto poisoned = mod::unbound_member_guard<R>::make();
-        return mod::guarded_pattern<D, decltype(poisoned)>{
-            static_cast<const D &>(*this), std::move(poisoned)};
-      }
-      else {
-        return mod::guarded_pattern<D, R>{
-            static_cast<const D &>(*this), std::move(resolved)};
-      }
+      using D = std::decay_t<Derived>;
+      return mod::guarded_pattern<D, std::decay_t<Pred>>{
+          static_cast<const D &>(*this), std::forward<Pred>(pred)};
     }
   };
 
@@ -2092,25 +2038,6 @@ namespace ptn::detail::pat::mod {
   struct arg_t {
     static constexpr std::size_t index = I;
   };
-
-  // Member-anchored placeholder for structural guards.
-  //
-  // Names come from `auto [x, y] = has<&Type::x, &Type::y>;`
-  // (each is a member_t<&Type::member>) or from the deprecated
-  // PTN_BIND macro. Inside a guard attached to has<...>, the
-  // structural pattern resolves the member pointer to the
-  // position of that member in its member list at compile time,
-  // so guard names follow members, not the order of pointers in
-  // has<...>.
-  template <auto M>
-  struct member_t {
-    static constexpr auto member = M;
-  };
-
-  // Type-level list of member pointers (including _ign slots)
-  // describing the member order of a structural pattern.
-  template <auto... Ms>
-  struct member_list {};
 
   // Dependent false for static_assert inside templates.
   template <typename>
@@ -2206,18 +2133,6 @@ namespace ptn::detail::pat::mod {
     return Op{}(eval(e.x, std::forward<Tuple>(t)));
   }
 
-  // Trap: member placeholders must be resolved to positional
-  // placeholders by the $(has<...>) that binds them. Guards and
-  // expression handlers report unresolved names when they are
-  // built (see contains_member), so this is only a backstop.
-  template <auto M, typename Tuple>
-  constexpr decltype(auto) eval(const member_t<M> &, Tuple &&) {
-    static_assert(dependent_false<Tuple>::value,
-                  "[Patternia.guard]: A member name is not bound by "
-                  "this case's pattern. Member names are bound only "
-                  "by $(has<...>).");
-  }
-
   // Makes expression callable as predicate on bound tuples.
   template <typename Expr>
   struct tuple_predicate : traits::guard_predicate_tag {
@@ -2259,17 +2174,6 @@ namespace ptn::detail::pat::mod {
   struct max_arg_index<un_expr<Op, X>>
       : std::integral_constant<std::size_t,
                                max_arg_index<X>::value> {};
-
-  // Backstop for a member placeholder that reaches the positional
-  // bounds check unresolved; see the eval trap above.
-  template <auto M>
-  struct max_arg_index<member_t<M>> {
-    static_assert(dependent_false<member_t<M>>::value,
-                  "[Patternia.guard]: A member name is not bound by "
-                  "this case's pattern. Member names are bound only "
-                  "by $(has<...>).");
-    static constexpr std::size_t value = 0;
-  };
 
   template <typename T>
   inline constexpr std::size_t
@@ -2613,174 +2517,6 @@ namespace ptn::detail::pat::mod {
         std::forward<L>(l), std::forward<R>(r)};
   }
 
-  // --- Member placeholder resolution (structural guards) ---
-
-  namespace detail {
-
-    // Type-safe member pointer equality: comparing member pointers
-    // of different types is ill-formed, so guard the comparison.
-    template <auto M, auto N, bool SameType>
-    struct member_eq_impl : std::false_type {};
-
-    template <auto M, auto N>
-    struct member_eq_impl<M, N, true> : std::bool_constant<M == N> {
-    };
-
-    template <auto M, auto N>
-    struct member_eq
-        : member_eq_impl<
-              M,
-              N,
-              (std::is_same_v<decltype(M), decltype(N)>)> {};
-
-  } // namespace detail
-
-  // Position of member M among the non-_ign members of Ms....
-  // _ign (nullptr) slots do not occupy binding positions.
-  template <auto M, auto... Ms>
-  struct member_position;
-
-  template <auto M>
-  struct member_position<M> {
-    static constexpr bool        found = false;
-    static constexpr std::size_t value = 0;
-  };
-
-  template <auto M, auto First, auto... Rest>
-  struct member_position<M, First, Rest...> {
-  private:
-    static constexpr bool
-        is_ign = std::is_null_pointer_v<decltype(First)>;
-    static constexpr bool
-        hit    = !is_ign && detail::member_eq<M, First>::value;
-    using next = member_position<M, Rest...>;
-
-  public:
-    static constexpr bool        found = hit || next::found;
-    static constexpr std::size_t value = hit ? 0
-                                             : (is_ign ? next::value
-                                                       : next::value
-                                                             + 1);
-  };
-
-  // Rewrites a guard expression tree, replacing every member_t<M>
-  // leaf with arg_t<position of M in Ms...>. All other nodes are
-  // preserved. Evaluation machinery is untouched.
-  //
-  // Fallback: non-expression nodes pass through unchanged (by
-  // value, so stored types stay decayed).
-  template <auto... Ms, typename E>
-  constexpr auto resolve_expr(member_list<Ms...>, E &&e) {
-    return std::forward<E>(e);
-  }
-
-  template <auto... Ms, auto M>
-  constexpr auto resolve_expr(member_list<Ms...>, member_t<M>) {
-    using pos = member_position<M, Ms...>;
-    static_assert(
-        pos::found,
-        "[Patternia.guard]: A member placeholder does not match any "
-        "member listed in this has<...>. Check that the placeholder "
-        "names a member of the pattern the guard is attached to.");
-    // A missing member resolves to position 0 so that the failure
-    // above is the only diagnostic, not the start of a cascade.
-    constexpr std::size_t position = pos::found ? pos::value : 0;
-    return arg_t<position>{};
-  }
-
-  template <auto... Ms, typename Op, typename L, typename R>
-  constexpr auto resolve_expr(member_list<Ms...> ml,
-                              bin_expr<Op, L, R> e) {
-    auto l = resolve_expr(ml, e.l);
-    auto r = resolve_expr(ml, e.r);
-    return bin_expr<Op, decltype(l), decltype(r)>{std::move(l),
-                                                  std::move(r)};
-  }
-
-  template <auto... Ms, typename Op, typename X>
-  constexpr auto resolve_expr(member_list<Ms...> ml,
-                              un_expr<Op, X>     e) {
-    auto x = resolve_expr(ml, e.x);
-    return un_expr<Op, decltype(x)>{std::move(x)};
-  }
-
-  // Rewrites a full guard predicate. Expression predicates
-  // (tuple_predicate) and logical compositions (pred_and/pred_or)
-  // are rewritten; callables and other predicates pass through.
-  template <auto... Ms, typename P>
-  constexpr auto resolve_pred(member_list<Ms...>, P &&p) {
-    return std::forward<P>(p);
-  }
-
-  template <auto... Ms, typename E>
-  constexpr auto resolve_pred(member_list<Ms...> ml,
-                              tuple_predicate<E> p) {
-    auto e = resolve_expr(ml, std::move(p.expr));
-    return tuple_predicate<decltype(e)>{std::move(e)};
-  }
-
-  template <auto... Ms, typename L, typename R>
-  constexpr auto resolve_pred(member_list<Ms...> ml,
-                              pred_and<L, R>     p) {
-    auto l = resolve_pred(ml, std::move(p.lhs));
-    auto r = resolve_pred(ml, std::move(p.rhs));
-    return pred_and<decltype(l), decltype(r)>{std::move(l),
-                                              std::move(r)};
-  }
-
-  template <auto... Ms, typename L, typename R>
-  constexpr auto resolve_pred(member_list<Ms...> ml,
-                              pred_or<L, R>      p) {
-    auto l = resolve_pred(ml, std::move(p.lhs));
-    auto r = resolve_pred(ml, std::move(p.rhs));
-    return pred_or<decltype(l), decltype(r)>{std::move(l),
-                                             std::move(r)};
-  }
-
-  // True when a guard predicate or expression still holds a
-  // member_t leaf after resolution: no $(has<...>) in the case's
-  // pattern bound that member. Callables and other predicates hold
-  // no member names.
-  template <typename T>
-  struct contains_member : std::false_type {};
-
-  template <auto M>
-  struct contains_member<member_t<M>> : std::true_type {};
-
-  template <typename Op, typename L, typename R>
-  struct contains_member<bin_expr<Op, L, R>>
-      : std::bool_constant<contains_member<L>::value
-                           || contains_member<R>::value> {};
-
-  template <typename Op, typename X>
-  struct contains_member<un_expr<Op, X>> : contains_member<X> {};
-
-  template <typename E>
-  struct contains_member<tuple_predicate<E>> : contains_member<E> {};
-
-  template <typename L, typename R>
-  struct contains_member<pred_and<L, R>>
-      : std::bool_constant<contains_member<L>::value
-                           || contains_member<R>::value> {};
-
-  template <typename L, typename R>
-  struct contains_member<pred_or<L, R>>
-      : std::bool_constant<contains_member<L>::value
-                           || contains_member<R>::value> {};
-
-  template <typename T>
-  inline constexpr bool
-      contains_member_v = contains_member<std::decay_t<T>>::value;
-
-  // Replaces a guard whose member names are unbound, once that has
-  // been reported, so the evaluator does not add more errors.
-  template <typename T>
-  struct unbound_member_guard {
-    static constexpr auto make() {
-      return tuple_predicate<val_t<bool>>{val_t<bool>{false}};
-    }
-  };
-
   // Pattern wrapper that applies a predicate guard to an inner
   // pattern.
   template <typename Inner, typename Pred>
@@ -2839,16 +2575,6 @@ namespace ptn::detail::pat::mod {
 } // namespace ptn::detail::pat::mod
 
 namespace ptn::detail::pat::base {
-
-  // Guards on already-guarded patterns delegate member-placeholder
-  // resolution to the inner pattern (chained guard support).
-  template <typename Inner, typename Pred>
-  struct guard_resolver<mod::guarded_pattern<Inner, Pred>> {
-    template <typename P>
-    static constexpr auto apply(P &&pred) {
-      return guard_resolver<Inner>::apply(std::forward<P>(pred));
-    }
-  };
 
   // Binding contract specialization for guarded_pattern.
   template <typename Inner, typename Pred, typename Subject>
@@ -2914,8 +2640,8 @@ namespace ptn::detail::core::dsl::detail {
     // The result for `case | f`. `operator()` returns by value
     // because its result can outlive the bindings; here the result
     // goes straight to `f` within the same call, while the bindings
-    // are alive. A bare placeholder such as `_` or a member name
-    // therefore stays a reference to the bound value, so
+    // are alive. A bare placeholder such as `_` therefore stays a
+    // reference to the bound value, so
     // `$(is<T>) >> _ | f` does not copy the alternative before
     // calling `f`. Other expressions produce a value either way.
     template <typename... Args,
@@ -2948,59 +2674,19 @@ namespace ptn::detail::core::dsl::detail {
   inline constexpr bool is_expression_handler_v<
       expression_handler<Predicate, ValueExpression>> = true;
 
-  // Stands in for an expression handler whose member names are
-  // unbound, once that has been reported. It accepts any bindings,
-  // so the handler-signature check does not add a second error.
-  struct unbound_member_handler {
-    template <typename... Args>
-    constexpr int operator()(Args &&...) const {
-      return 0;
-    }
-  };
-
-  // Resolves member names in an expression or predicate against
-  // the case's pattern. A function rather than a lambda: MSVC
-  // instantiates both `if constexpr` branches of a lambda whose
-  // return type is deduced.
-  template <typename Pattern,
-            bool ValueExpression,
-            typename Expression>
-  constexpr auto resolve_expression(Expression &&expression) {
-    if constexpr (ValueExpression) {
-      return pat::base::guard_resolver<Pattern>::apply(
-          pat::mod::make_pred(std::forward<Expression>(expression)));
-    }
-    else {
-      return pat::base::guard_resolver<Pattern>::apply(
-          std::forward<Expression>(expression));
-    }
-  }
-
   template <typename Pattern, typename Expression>
   constexpr auto make_expression_handler(Expression &&expression) {
     constexpr bool
-         value_expression = pat::traits::is_arg_expr_v<Expression>;
-    auto resolved = resolve_expression<Pattern, value_expression>(
-        std::forward<Expression>(expression));
-    using R = std::decay_t<decltype(resolved)>;
-    // Member names that the pattern did not resolve. The usual
-    // cause is $ around is<T>(...) or alt<I>(...), which binds the
-    // whole alternative rather than the members of a has<...>
-    // inside it.
-    static_assert(
-        !pat::mod::contains_member_v<R>,
-        "[Patternia.handler]: A member name in this handler is not "
-        "bound by the case's pattern. Member names are bound only "
-        "by $(has<...>); $(is<T>(has<...>)) binds the whole "
-        "alternative, not its members. Tip: write "
-        "is<T>($(has<...>)) or alt<I>($(has<...>)) to bind the "
-        "members.");
-    if constexpr (pat::mod::contains_member_v<R>) {
-      return unbound_member_handler{};
+        value_expression = pat::traits::is_arg_expr_v<Expression>;
+    if constexpr (value_expression) {
+      auto pred = pat::mod::make_pred(
+          std::forward<Expression>(expression));
+      return expression_handler<decltype(pred), true>{
+          std::move(pred)};
     }
     else {
-      return expression_handler<R, value_expression>{
-          std::move(resolved)};
+      return expression_handler<std::decay_t<Expression>, false>{
+          std::forward<Expression>(expression)};
     }
   }
 
@@ -7426,17 +7112,13 @@ namespace ptn::detail::pat {
     }
 
     // Deferred definition of has_pattern::operator[].
-    // PTN_BIND member placeholders in the guard are resolved
-    // against this pattern's member list.
     template <auto... Ms>
     template <typename Pred>
     constexpr auto
     has_pattern<Ms...>::operator[](Pred &&pred) const {
-      auto resolved = pat::mod::resolve_pred(
-          pat::mod::member_list<Ms...>{}, std::forward<Pred>(pred));
       return has_guarded_pattern<has_pattern<Ms...>,
-                                 decltype(resolved)>{
-          std::move(resolved)};
+                                 std::decay_t<Pred>>{
+          std::forward<Pred>(pred)};
     }
 
     // Empty base for a member-subpattern pattern whose subpatterns
@@ -7549,14 +7231,6 @@ namespace ptn::detail::pat {
       }
     }
 
-    // Number of members of Ms... that are not `_ign` slots.
-    template <auto... Ms>
-    inline constexpr std::size_t
-        bound_member_count_v = ((std::is_null_pointer_v<decltype(Ms)>
-                                     ? std::size_t{0}
-                                     : std::size_t{1})
-                                + ... + std::size_t{0});
-
     template <auto M>
     struct member_constant {
       static constexpr auto value = M;
@@ -7566,9 +7240,8 @@ namespace ptn::detail::pat {
     template <std::size_t I, auto... Ms>
     struct nth_bound_member;
 
-    // Keep invalid indices well-formed here so the public tuple
-    // protocol reports only its own bounds diagnostic. This also
-    // handles patterns with no non-ignored members.
+    // Out-of-range indices yield nullptr, which also covers
+    // patterns with no non-ignored members.
     template <std::size_t I>
     struct nth_bound_member<I> : member_constant<nullptr> {};
 
@@ -7581,22 +7254,6 @@ namespace ptn::detail::pat {
                                  member_constant<M>,
                                  nth_bound_member<I - 1, Rest...>>> {
     };
-
-    // Makes `has<...>` tuple-like, so that
-    //   auto [x, y] = has<&P::x, &P::y>;
-    // declares one member-anchored placeholder per non-ignored
-    // member, in the order the members are listed. `get` is found
-    // through argument-dependent lookup.
-    template <std::size_t I, auto... Ms>
-    [[deprecated("[Patternia.has.get]: deprecated, "
-                 "removed in v1.0. Use member subpatterns instead, "
-                 "e.g. has<&Point::x, &Point::y>($, $).")]]
-    constexpr auto get(const has_pattern<Ms...> &) noexcept {
-      static_assert(
-          I < bound_member_count_v<Ms...>,
-          "[Patternia.has]: member index is out of range.");
-      return pat::mod::member_t<nth_bound_member<I, Ms...>::value>{};
-    }
 
   } // namespace detail
 
@@ -7633,31 +7290,6 @@ namespace ptn::detail::pat::base {
                                   std::declval<const Subject &>()));
   };
 } // namespace ptn::detail::pat::base
-
-// `has<...>` is tuple-like: one element per non-ignored member.
-// (`struct`, as in the standard library, to avoid
-// -Wmismatched-tags.)
-namespace std {
-
-  template <auto... Ms>
-  struct tuple_size<ptn::detail::pat::detail::has_pattern<Ms...>>
-      : integral_constant<
-            size_t,
-            ptn::detail::pat::detail::bound_member_count_v<Ms...>> {
-  };
-
-  template <size_t I, auto... Ms>
-  struct tuple_element<
-      I,
-      ptn::detail::pat::detail::has_pattern<Ms...>> {
-    static_assert(
-        I < ptn::detail::pat::detail::bound_member_count_v<Ms...>,
-        "[Patternia.has]: member index is out of range.");
-    using type = ptn::detail::pat::mod::member_t<
-        ptn::detail::pat::detail::nth_bound_member<I, Ms...>::value>;
-  };
-
-} // namespace std
 // ---- end ptn/pattern/structural.hpp ----
 
 #include <tuple>
@@ -7955,29 +7587,6 @@ namespace ptn::detail::pat::base {
   public:
     using type = typename select<is_type_pattern
                                  && has_no_subpattern>::type;
-  };
-
-  // Guards on as-binding patterns delegate member-placeholder
-  // resolution to the wrapped subpattern.
-  template <typename Tag, typename Sub>
-  struct guard_resolver<pat::detail::binding_as_pattern<Tag, Sub>> {
-    template <typename P>
-    static constexpr auto apply(P &&pred) {
-      return guard_resolver<Sub>::apply(std::forward<P>(pred));
-    }
-  };
-
-  // Guard resolver for structural binding patterns: PTN_BIND
-  // member placeholders in the guard are anchored to their
-  // member's position in the has<...> member list.
-  template <auto... Ms>
-  struct guard_resolver<pat::detail::structural_bind_pattern<
-      pat::detail::has_pattern<Ms...>>> {
-    template <typename P>
-    static constexpr auto apply(P &&pred) {
-      return pat::mod::resolve_pred(pat::mod::member_list<Ms...>{},
-                                    std::forward<P>(pred));
-    }
   };
 
   // Structural-binding pattern binds.
@@ -8413,29 +8022,6 @@ namespace ptn::detail::pat::base {
                          Subject> {};
 
 } // namespace ptn::detail::pat::base
-
-namespace ptn::detail::pat::base {
-
-  // Guards on type patterns delegate member-placeholder
-  // resolution to the wrapped subpattern, so PTN_BIND names work
-  // through is<T>(...) / alt<I>(...) wrappers.
-  template <typename T, typename Sub>
-  struct guard_resolver<pat::detail::type_is_pattern<T, Sub>> {
-    template <typename P>
-    static constexpr auto apply(P &&pred) {
-      return guard_resolver<Sub>::apply(std::forward<P>(pred));
-    }
-  };
-
-  template <std::size_t I, typename Sub>
-  struct guard_resolver<pat::detail::type_alt_pattern<I, Sub>> {
-    template <typename P>
-    static constexpr auto apply(P &&pred) {
-      return guard_resolver<Sub>::apply(std::forward<P>(pred));
-    }
-  };
-
-} // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/type.hpp ----
 
 // ---- begin ptn/pattern/nullable.hpp ----
@@ -8660,10 +8246,6 @@ namespace ptn::detail::pat::base {
       : narrowed_subject<
             canonical_pattern_t<pat::detail::some_factory>,
             S> {};
-
-  template <typename Sub>
-  struct guard_resolver<pat::detail::some_pattern<Sub>>
-      : guard_resolver<Sub> {};
 } // namespace ptn::detail::pat::base
 // ---- end ptn/pattern/nullable.hpp ----
 
@@ -13023,10 +12605,6 @@ namespace ptn::detail::pat::base {
       pat::detail::eq_sub_pattern<L, Sub>,
       S> : narrowed_subject<Sub, S> {};
 
-  template <typename L, typename Sub>
-  struct guard_resolver<pat::detail::eq_sub_pattern<L, Sub>>
-      : guard_resolver<Sub> {};
-
 } // namespace ptn::detail::pat::base
 
 namespace ptn::detail::core::common::detail {
@@ -13154,112 +12732,6 @@ namespace ptn::unqualified {
         _ptn_cases = _ptn_make();                                   \
     return _ptn_cases;                                              \
   }())
-#endif
-
-// PTN_BIND(Type, member0, member1, ...)
-//
-// Deprecated, removed in v1.0. Use member subpatterns
-// such as has<&Point::x, &Point::y>(0, 0), or bind members with
-// ($, $) and pass a lambda guard or handler.
-//
-// Declares member-anchored named placeholders for use in guard
-// expressions attached to has<...>. Each name must designate a
-// non-static data member of Type: the macro expands name to
-// constexpr member_t<&Type::name>. Declarations are valid at
-// namespace or block scope.
-//
-// Inside a guard, names resolve to the position of their member
-// in the has<...> member list at compile time. They follow
-// members, not positions, so the order of member pointers in
-// has<...> does not matter.
-//
-// A misspelled member name fails at the PTN_BIND line, and a name
-// used with a has<...> that does not list its member fails a
-// static_assert.
-//
-// Supports 1 to 10 member names.
-//
-// Implementation notes:
-// - PTN_BIND_DECL declares a single named placeholder.
-// - PTN_BIND_N is defined by chaining: it expands to
-//   PTN_BIND_{N-1} plus one more declaration, so adding a new
-//   arity only costs one short macro instead of a full rewrite.
-// The static storage duration lets block-scope declarations appear
-// inside PTN_ON's captureless caching lambda: only automatic
-// variables require captures; statics do not.
-#define PTN_BIND_DECL(Type, name)                                   \
-  static constexpr ::ptn::detail::pat::mod::member_t<&Type::name>   \
-      name [[deprecated(                                            \
-          "[Patternia.PTN_BIND]: deprecated, "                      \
-          "removed in v1.0. Use member subpatterns instead, "       \
-          "e.g. has<&Point::x, &Point::y>($, $).")]]{};
-
-#define PTN_BIND_1(Type, m0) PTN_BIND_DECL(Type, m0)
-
-#define PTN_BIND_2(Type, m0, m1)                                    \
-  PTN_BIND_EXPAND(PTN_BIND_1(Type, m0))                             \
-  PTN_BIND_DECL(Type, m1)
-
-#define PTN_BIND_3(Type, m0, m1, m2)                                \
-  PTN_BIND_EXPAND(PTN_BIND_2(Type, m0, m1))                         \
-  PTN_BIND_DECL(Type, m2)
-
-#define PTN_BIND_4(Type, m0, m1, m2, m3)                            \
-  PTN_BIND_EXPAND(PTN_BIND_3(Type, m0, m1, m2))                     \
-  PTN_BIND_DECL(Type, m3)
-
-#define PTN_BIND_5(Type, m0, m1, m2, m3, m4)                        \
-  PTN_BIND_EXPAND(PTN_BIND_4(Type, m0, m1, m2, m3))                 \
-  PTN_BIND_DECL(Type, m4)
-
-#define PTN_BIND_6(Type, m0, m1, m2, m3, m4, m5)                    \
-  PTN_BIND_EXPAND(PTN_BIND_5(Type, m0, m1, m2, m3, m4))             \
-  PTN_BIND_DECL(Type, m5)
-
-#define PTN_BIND_7(Type, m0, m1, m2, m3, m4, m5, m6)                \
-  PTN_BIND_EXPAND(PTN_BIND_6(Type, m0, m1, m2, m3, m4, m5))         \
-  PTN_BIND_DECL(Type, m6)
-
-#define PTN_BIND_8(Type, m0, m1, m2, m3, m4, m5, m6, m7)            \
-  PTN_BIND_EXPAND(PTN_BIND_7(Type, m0, m1, m2, m3, m4, m5, m6))     \
-  PTN_BIND_DECL(Type, m7)
-
-#define PTN_BIND_9(Type, m0, m1, m2, m3, m4, m5, m6, m7, m8)        \
-  PTN_BIND_EXPAND(PTN_BIND_8(Type, m0, m1, m2, m3, m4, m5, m6, m7)) \
-  PTN_BIND_DECL(Type, m8)
-
-#define PTN_BIND_10(Type, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9)   \
-  PTN_BIND_EXPAND(                                                  \
-      PTN_BIND_9(Type, m0, m1, m2, m3, m4, m5, m6, m7, m8))         \
-  PTN_BIND_DECL(Type, m9)
-
-#define PTN_BIND_PICK(                                              \
-    _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, NAME, ...)             \
-  NAME
-
-// Extra indirection layers for MSVC traditional preprocessor
-// compatibility. Without these, MSVC treats __VA_ARGS__ as a single
-// token when forwarding between macros, breaking the count dispatch
-// and the final macro invocation.
-#define PTN_BIND_EXPAND(...) __VA_ARGS__
-#define PTN_BIND_DISPATCH(Macro, Type, ...)                         \
-  PTN_BIND_EXPAND(Macro(Type, __VA_ARGS__))
-
-#ifndef PTN_BIND
-#define PTN_BIND(Type, ...)                                         \
-  PTN_BIND_DISPATCH(PTN_BIND_EXPAND(PTN_BIND_PICK(__VA_ARGS__,      \
-                                                  PTN_BIND_10,      \
-                                                  PTN_BIND_9,       \
-                                                  PTN_BIND_8,       \
-                                                  PTN_BIND_7,       \
-                                                  PTN_BIND_6,       \
-                                                  PTN_BIND_5,       \
-                                                  PTN_BIND_4,       \
-                                                  PTN_BIND_3,       \
-                                                  PTN_BIND_2,       \
-                                                  PTN_BIND_1)),     \
-                    Type,                                           \
-                    __VA_ARGS__)
 #endif
 
 // ---- end ptn/patternia.hpp ----

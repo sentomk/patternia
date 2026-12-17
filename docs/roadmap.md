@@ -539,18 +539,18 @@ replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
   expresses it and any other folding rule.
 - **Removed.** `ptn::pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
   guard syntax (#163).
-- Member names through a tuple-like `ptn::has<...>` (`auto [x, y] = pt`)
-  and `PTN_BIND`. A structured binding picks its member by position.
-  Writing `auto [y, x] = pt` or reordering the members of `pt`
-  silently swaps the names. `$` and `$[...]` in subpattern positions bind the slot
-  they are written in and need no block-scope declaration, so they
-  also work in `PTN_ON`:
+- **Removed.** Member names through a tuple-like `ptn::has<...>`
+  (`auto [x, y] = pt`) and `PTN_BIND`. A structured binding picks its
+  member by position. Writing `auto [y, x] = pt` or reordering the
+  members of `pt` silently swaps the names. `$` and `$[...]` in
+  subpattern positions bind the slot they are written in and need no
+  block-scope declaration, so they also work in `PTN_ON`:
 
   ```cpp
-  pt[x == 0 && y == 0]   // deprecated
+  pt[x == 0 && y == 0]   // removed
   pt(0, 0)               // subpattern literals
 
-  $(pt)[x == y]                                  // deprecated
+  $(pt)[x == y]                                  // removed
   pt($, $)[([](int x, int y) { return x == y; })]  // lambda guard
   ```
 
@@ -757,4 +757,5 @@ they are not re-proposed without new motivation.
   without adding another binding system.
 - **`PTN_BIND` `Type` validation**: resolved without reflection —
   names now expand to `member_t<&Type::name>`, so member checking
-  happens at declaration time (shipped in v0.9.4).
+  happens at declaration time (shipped in v0.9.4). `PTN_BIND`
+  itself is removed in v1.0.

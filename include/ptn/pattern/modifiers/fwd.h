@@ -37,14 +37,6 @@ namespace ptn::detail::pat::mod {
   template <typename Op, typename X>
   struct un_expr;
 
-  // Forward declare member-anchored placeholder
-  template <auto M>
-  struct member_t;
-
-  // Forward declare member pointer list
-  template <auto... Ms>
-  struct member_list;
-
   // Forward declare max argument index traits
   template <typename E>
   struct max_arg_index;
@@ -52,14 +44,6 @@ namespace ptn::detail::pat::mod {
   // Forward declare max tuple guard index traits
   template <typename T>
   struct max_tuple_guard_index;
-
-  // Forward declare the check for member names that no pattern
-  // resolved, and the guard that replaces such a predicate
-  template <typename T>
-  struct contains_member;
-
-  template <typename T>
-  struct unbound_member_guard;
 
   // Forward declare binary predicate
   template <typename Op, typename RHS>

@@ -144,17 +144,13 @@ namespace ptn::detail::pat {
     }
 
     // Deferred definition of has_pattern::operator[].
-    // PTN_BIND member placeholders in the guard are resolved
-    // against this pattern's member list.
     template <auto... Ms>
     template <typename Pred>
     constexpr auto
     has_pattern<Ms...>::operator[](Pred &&pred) const {
-      auto resolved = pat::mod::resolve_pred(
-          pat::mod::member_list<Ms...>{}, std::forward<Pred>(pred));
       return has_guarded_pattern<has_pattern<Ms...>,
-                                 decltype(resolved)>{
-          std::move(resolved)};
+                                 std::decay_t<Pred>>{
+          std::forward<Pred>(pred)};
     }
 
     // Empty base for a member-subpattern pattern whose subpatterns
@@ -267,14 +263,6 @@ namespace ptn::detail::pat {
       }
     }
 
-    // Number of members of Ms... that are not `_ign` slots.
-    template <auto... Ms>
-    inline constexpr std::size_t
-        bound_member_count_v = ((std::is_null_pointer_v<decltype(Ms)>
-                                     ? std::size_t{0}
-                                     : std::size_t{1})
-                                + ... + std::size_t{0});
-
     template <auto M>
     struct member_constant {
       static constexpr auto value = M;
@@ -284,9 +272,8 @@ namespace ptn::detail::pat {
     template <std::size_t I, auto... Ms>
     struct nth_bound_member;
 
-    // Keep invalid indices well-formed here so the public tuple
-    // protocol reports only its own bounds diagnostic. This also
-    // handles patterns with no non-ignored members.
+    // Out-of-range indices yield nullptr, which also covers
+    // patterns with no non-ignored members.
     template <std::size_t I>
     struct nth_bound_member<I> : member_constant<nullptr> {};
 
@@ -299,22 +286,6 @@ namespace ptn::detail::pat {
                                  member_constant<M>,
                                  nth_bound_member<I - 1, Rest...>>> {
     };
-
-    // Makes `has<...>` tuple-like, so that
-    //   auto [x, y] = has<&P::x, &P::y>;
-    // declares one member-anchored placeholder per non-ignored
-    // member, in the order the members are listed. `get` is found
-    // through argument-dependent lookup.
-    template <std::size_t I, auto... Ms>
-    [[deprecated("[Patternia.has.get]: deprecated, "
-                 "removed in v1.0. Use member subpatterns instead, "
-                 "e.g. has<&Point::x, &Point::y>($, $).")]]
-    constexpr auto get(const has_pattern<Ms...> &) noexcept {
-      static_assert(
-          I < bound_member_count_v<Ms...>,
-          "[Patternia.has]: member index is out of range.");
-      return pat::mod::member_t<nth_bound_member<I, Ms...>::value>{};
-    }
 
   } // namespace detail
 
@@ -351,28 +322,3 @@ namespace ptn::detail::pat::base {
                                   std::declval<const Subject &>()));
   };
 } // namespace ptn::detail::pat::base
-
-// `has<...>` is tuple-like: one element per non-ignored member.
-// (`struct`, as in the standard library, to avoid
-// -Wmismatched-tags.)
-namespace std {
-
-  template <auto... Ms>
-  struct tuple_size<ptn::detail::pat::detail::has_pattern<Ms...>>
-      : integral_constant<
-            size_t,
-            ptn::detail::pat::detail::bound_member_count_v<Ms...>> {
-  };
-
-  template <size_t I, auto... Ms>
-  struct tuple_element<
-      I,
-      ptn::detail::pat::detail::has_pattern<Ms...>> {
-    static_assert(
-        I < ptn::detail::pat::detail::bound_member_count_v<Ms...>,
-        "[Patternia.has]: member index is out of range.");
-    using type = ptn::detail::pat::mod::member_t<
-        ptn::detail::pat::detail::nth_bound_member<I, Ms...>::value>;
-  };
-
-} // namespace std
