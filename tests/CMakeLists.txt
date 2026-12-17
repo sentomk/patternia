@@ -345,8 +345,11 @@ set(PTN_CODEGEN_PROBES
   literal_dense_enum_class_16:max-branches=4:reference=ptn_codegen_reference
   literal_runtime_8:max-instructions=60
   literal_runtime_8_owned:max-instructions=60
-  literal_runtime_dense_8:max-branches=4:reference=ptn_codegen_reference
-  literal_runtime_dense_8_owned:max-branches=4:max-instructions=40
+  # Apple Clang 21 on arm64 lowers an 8-case switch over span 64 as a
+  # binary decision tree (11 branches, 39 instructions, 0 stack)
+  # rather than a 64-entry jump table, matching the hand-written switch.
+  literal_runtime_dense_8:reference=ptn_codegen_reference
+  literal_runtime_dense_8_owned:max-instructions=40
   enum_exhaustive_8:max-branches=4:max-stack-stores=0:allow-call=_ZN3ptn6detail4core6common6detail16domain_violationEv
   on_domain_8:max-branches=4:max-stack-stores=0:allow-call=_ZN3ptn6detail4core6common6detail16domain_violationEv
   text_literal_16:std=c++20:allow-call=memcmp:max-stack-stores=20

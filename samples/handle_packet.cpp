@@ -1,6 +1,7 @@
 #include "ptn/patternia.hpp"
-#include <iostream>
 #include <cstdint>
+#include <iostream>
+#include <vector>
 
 using namespace ptn;
 

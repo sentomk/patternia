@@ -1370,9 +1370,9 @@ namespace ptn::detail::core::common::detail {
       using switch_t = owned_element_switch<
           std::remove_cv_t<S>,
           std::remove_reference_t<Cases>>;
-      constexpr std::size_t K = switch_t::K;
-      const auto &element     = pat::detail::tuple_get<K>(subject);
-      auto        hit         = [&](auto alt)
+      const auto &element = pat::detail::tuple_get<switch_t::K>(
+          subject);
+      auto hit = [&](auto alt)
                      PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
         constexpr std::size_t A = decltype(alt)::value;
         // As in owned_variant_alt_arm: the cases below need not test
@@ -1383,14 +1383,14 @@ namespace ptn::detail::core::common::detail {
         return eval_owned_cases_in_order<
             Result,
             0,
-            owned_cases_for_element_alt<K, A>>(
+            owned_cases_for_element_alt<switch_t::K, A>>(
             subject, std::forward<Cases>(cases));
       };
       auto miss = [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
         return eval_owned_cases_in_order<
             Result,
             0,
-            owned_cases_for_valueless_element<K>>(
+            owned_cases_for_valueless_element<switch_t::K>>(
             subject, std::forward<Cases>(cases));
       };
       return index_visit<switch_t::alt_count, Result>(
