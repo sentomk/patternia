@@ -456,6 +456,41 @@ namespace ptn::detail::core::engine::detail {
       static constexpr auto hi = H;
     };
 
+    // Helper for `on<E>(...)`: taking `Enum` as a template parameter
+    // avoids an MSVC C++17 bug where a function-local dependent type
+    // alias `E` fails to resolve inside `static_cast<E>(subject_)`.
+    template <typename Enum,
+              typename... Cases,
+              typename CasesStorage>
+    PTN_DETAIL_ALWAYS_INLINE constexpr decltype(auto)
+    eval_enum_domain(CasesStorage &&cases) && {
+      namespace en      = core::common::detail::enums;
+      using S           = meta::remove_cvref_t<subject_type>;
+      constexpr bool by = std::is_same_v<S, Enum>
+                          || std::is_integral_v<S>;
+      static_assert(
+          en::is_listed_v<Enum>,
+          "[Patternia.on]: on<E> needs the enumerators of E: "
+          "an enumeration with a one-byte underlying type.");
+      static_assert(
+          by,
+          "[Patternia.on]: on<E> takes a subject of type E "
+          "or of an integer type.");
+      if constexpr (en::is_listed_v<Enum> && by) {
+        core::common::detail::require_domain(en::contains<Enum>(
+            std::as_const(subject_),
+            std::make_index_sequence<en::count_v<Enum>>{}));
+        auto narrowed = static_cast<Enum>(subject_);
+        return pipeline_match_context<Enum, MatchResult>::create(
+                   std::move(narrowed))
+            .template eval_on_cases<MatchResult, void, Cases...>(
+                std::forward<CasesStorage>(cases));
+      }
+      else {
+        return traits::detail::unreachable_t{};
+      }
+    }
+
     // `on<E>(...)`: the subject must be an enumerator of E, then the
     // cases match it as an owned E. `on<within<L, H>>(...)`: the
     // subject must be an integer in [L, H), then the cases match it.
@@ -495,30 +530,10 @@ namespace ptn::detail::core::engine::detail {
                 std::forward<CasesStorage>(cases));
       }
       else {
-        namespace en      = core::common::detail::enums;
-        using S           = meta::remove_cvref_t<subject_type>;
-        constexpr bool by = std::is_same_v<S, E>
-                            || std::is_integral_v<S>;
-        static_assert(
-            en::is_listed_v<E>,
-            "[Patternia.on]: on<E> needs the enumerators of E: "
-            "an enumeration with a one-byte underlying type.");
-        static_assert(
-            by,
-            "[Patternia.on]: on<E> takes a subject of type E "
-            "or of an integer type.");
-        if constexpr (en::is_listed_v<E> && by) {
-          core::common::detail::require_domain(en::contains<E>(
-              std::as_const(subject_),
-              std::make_index_sequence<en::count_v<E>>{}));
-          return pipeline_match_context<E, MatchResult>::create(
-                     static_cast<E>(subject_))
-              .template eval_on_cases<MatchResult, void, Cases...>(
-                  std::forward<CasesStorage>(cases));
-        }
-        else {
-          return traits::detail::unreachable_t{};
-        }
+        return std::move(*this)
+            .template eval_enum_domain<
+                typename enum_domain_of<Spec>::type,
+                Cases...>(std::forward<CasesStorage>(cases));
       }
     }
 
