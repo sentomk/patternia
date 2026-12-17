@@ -226,6 +226,44 @@ TEST(MatchMultiple, ManyTupleCasesOnAnOwnedSubject) {
   EXPECT_EQ(row(16, 9), -1);
 }
 
+namespace {
+  // Five alternatives or more: match(a, b) switches on a's (#210).
+  using Five = std::variant<int, double, std::string, char, long>;
+
+  int pair_rule(const Five &a, const Five &b) {
+    return ptn::match(a, b)
+           | on(
+               ptn::tup(ptn::is<int>($[_ > 0]), ptn::is<int>($)) >>
+                   [](int x, int y) { return x + y; },
+               ptn::tup(ptn::is<int>, ptn::is<std::string>) >> 10,
+               ptn::tup(ptn::is<std::string>($), _) >>
+                   [](const std::string &s) {
+                     return static_cast<int>(s.size());
+                   },
+               ptn::tup(ptn::alt<3>, ptn::is<char>) >> 30,
+               ptn::tup(_, ptn::is<long>) >> 40,
+               _ >> -1);
+  }
+} // namespace
+
+TEST(MatchMultiple, SwitchOnAVariantSubject) {
+  EXPECT_EQ(pair_rule(2, 3), 5);
+  EXPECT_EQ(pair_rule(-2, 3), -1); // the guard fails, no later rule
+  EXPECT_EQ(pair_rule(1, std::string("s")), 10);
+  EXPECT_EQ(pair_rule(std::string("abc"), 1.5), 3);
+  EXPECT_EQ(pair_rule('x', 'y'), 30);
+  EXPECT_EQ(pair_rule('x', 1), -1);
+  EXPECT_EQ(pair_rule(2.5, 7L), 40);
+  EXPECT_EQ(pair_rule(2, 7L), 40);
+  // Owned subjects move only into the selected handler.
+  auto moved = ptn::match(Five(std::string("owned")), Five(1))
+               | on(
+                   ptn::tup(ptn::is<std::string>($), _) >>
+                       [](std::string s) { return s; },
+                   _ >> std::string());
+  EXPECT_EQ(moved, "owned");
+}
+
 TEST(MatchMultiple, OneSubjectIsNotUnpacked) {
   // A single tuple subject stays one subject.
   auto r = ptn::match(std::pair<int, int>{1, 2})

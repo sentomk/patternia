@@ -3393,6 +3393,7 @@ namespace ptn::detail::core::dsl::detail {
 
 // ---- begin ptn/core/common/owned_eval.hpp ----
 
+#include <algorithm>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -9957,6 +9958,82 @@ namespace ptn::detail::core::common::detail {
                                        I>(std::declval<Cases>())),
                               S>...>;
 
+  [[noreturn]] PTN_DETAIL_ALWAYS_INLINE void
+  variant_alt_unreachable() {
+#if defined(__GNUC__) || defined(__clang__)
+    __builtin_unreachable();
+#elif defined(_MSC_VER)
+    __assume(0);
+#endif
+  }
+
+  // A pattern whose test has no side effects, and the number of
+  // places where its visit can call `miss`. A pattern with more than
+  // one such place is tested first and bound after, so that the rest
+  // of the case list is reached from one place and can be inlined:
+  // inlining it at each place doubled the code with every case
+  // (#200). Guards, predicates, combinators and patterns not listed
+  // here are not pure.
+  template <typename P, typename = void>
+  struct pure_pattern {
+    static constexpr bool        value = false;
+    static constexpr std::size_t sites = 0;
+  };
+  template <typename P>
+  using pure_pattern_of = pure_pattern<
+      pat::base::canonical_pattern_t<std::decay_t<P>>>;
+
+  template <std::size_t Sites, typename... Subs>
+  struct pure_parts {
+    static constexpr bool value = (pure_pattern_of<Subs>::value
+                                   && ...);
+    static constexpr std::size_t
+        sites = (Sites + ... + pure_pattern_of<Subs>::sites);
+  };
+  // Every visited pattern counts one place, even `_` and `$`, which
+  // never miss: the code of a generic visit still names `miss`, and
+  // without optimization each name is a copy. Only a missing
+  // subpattern is not visited.
+  template <>
+  struct pure_pattern<pat::detail::wildcard_t> : pure_parts<1> {};
+  template <>
+  struct pure_pattern<pat::bind_factory> : pure_parts<1> {};
+  template <>
+  struct pure_pattern<pat::detail::binding_pattern> : pure_parts<1> {
+  };
+  template <>
+  struct pure_pattern<pat::detail::no_subpattern> : pure_parts<0> {};
+  template <auto... Ms>
+  struct pure_pattern<pat::detail::has_pattern<Ms...>>
+      : pure_parts<1> {};
+  template <>
+  struct pure_pattern<pat::detail::none_pattern> : pure_parts<1> {};
+  template <auto V, typename Cmp>
+  struct pure_pattern<pat::detail::static_literal_pattern<V, Cmp>>
+      : pure_parts<1> {};
+  template <typename V, typename Cmp>
+  struct pure_pattern<pat::detail::literal_pattern<V, Cmp>>
+      : pure_parts<1> {};
+  template <typename T, typename Sub>
+  struct pure_pattern<pat::detail::type_is_pattern<T, Sub>>
+      : pure_parts<1, Sub> {};
+  template <std::size_t I, typename Sub>
+  struct pure_pattern<pat::detail::type_alt_pattern<I, Sub>>
+      : pure_parts<1, Sub> {};
+  template <typename Sub>
+  struct pure_pattern<pat::detail::some_pattern<Sub>>
+      : pure_parts<1, Sub> {};
+  template <typename... Ps>
+  struct pure_pattern<pat::detail::tuple_pattern<Ps...>>
+      : pure_parts<0, Ps...> {};
+  template <typename... Ps, auto... Ms>
+  struct pure_pattern<
+      pat::detail::has_sub_pattern<std::tuple<Ps...>, Ms...>>
+      : pure_parts<0, Ps...> {};
+  template <typename Tag, typename Sub>
+  struct pure_pattern<pat::detail::binding_as_pattern<Tag, Sub>>
+      : pure_parts<0, Sub> {};
+
   // Case filters for eval_owned_cases_in_order. A filter only skips
   // cases that cannot match, so the first matching case is the same
   // with or without it.
@@ -9983,6 +10060,171 @@ namespace ptn::detail::core::common::detail {
                                                      S,
                                                      AltIndex>();
     }
+  };
+
+  // A tuple-like subject whose element K is a std::variant, the
+  // first such element: the subject of match(a, b) when a is a
+  // variant (#210). Whether to switch on it: owned_element_switch.
+  template <typename S, bool = pat::detail::is_tuple_like<S>::value>
+  struct tuple_size_or_zero
+      : std::integral_constant<std::size_t, 0> {};
+  template <typename S>
+  struct tuple_size_or_zero<S, true>
+      : std::integral_constant<std::size_t,
+                               std::tuple_size<S>::value> {};
+
+  template <typename S,
+            typename Seq = std::make_index_sequence<
+                tuple_size_or_zero<S>::value>>
+  struct variant_element;
+  template <typename S, std::size_t... J>
+  struct variant_element<S, std::index_sequence<J...>> {
+    template <std::size_t J2>
+    using element_t = meta::remove_cvref_t<
+        std::tuple_element_t<J2, S>>;
+    static constexpr std::size_t count = sizeof...(J);
+    static constexpr std::size_t index = (std::min)(
+        {count,
+         (is_std_variant<element_t<J>>::value ? J : count)...});
+    static constexpr bool found = index < count;
+  };
+  template <typename S>
+  struct variant_element<S, std::index_sequence<>> {
+    static constexpr std::size_t index = 0;
+    static constexpr bool        found = false;
+  };
+
+  // The pattern of a tup(...) case at element K, or void.
+  template <typename Pattern,
+            std::size_t K,
+            typename S,
+            typename = void>
+  struct tuple_element_pattern {
+    using type = void;
+  };
+  template <typename... Ps, std::size_t K, typename S>
+  struct tuple_element_pattern<
+      pat::detail::tuple_pattern<Ps...>,
+      K,
+      S,
+      std::enable_if_t<
+          pat::detail::has_tuple_size<S, sizeof...(Ps)>::value>> {
+    using type = std::tuple_element_t<K, std::tuple<Ps...>>;
+  };
+  template <typename Tag, typename Sub, std::size_t K, typename S>
+  struct tuple_element_pattern<
+      pat::detail::binding_as_pattern<Tag, Sub>,
+      K,
+      S> : tuple_element_pattern<Sub, K, S> {};
+  template <typename Inner, typename Pred, std::size_t K, typename S>
+  struct tuple_element_pattern<
+      pat::mod::guarded_pattern<Inner, Pred>,
+      K,
+      S> : tuple_element_pattern<Inner, K, S> {};
+  template <typename Pattern, std::size_t K, typename S>
+  using tuple_element_pattern_t = typename tuple_element_pattern<
+      std::decay_t<Pattern>,
+      K,
+      S>::type;
+
+  // The cases that can match while element K of a tuple subject
+  // holds alternative AltIndex: a tup(...) case whose element K
+  // names another alternative is skipped.
+  template <std::size_t K, std::size_t AltIndex>
+  struct owned_cases_for_element_alt {
+    static constexpr bool        knows_alt = false;
+    static constexpr std::size_t known_alt = 0;
+
+    template <typename Pattern, typename S>
+    static constexpr bool may_match() {
+      using subject_t         = std::remove_cv_t<S>;
+      using element_pattern_t = tuple_element_pattern_t<Pattern,
+                                                        K,
+                                                        subject_t>;
+      if constexpr (std::is_void_v<element_pattern_t>) {
+        return true;
+      }
+      else {
+        return variant_pattern_maybe_matches_alt_index<
+            element_pattern_t,
+            typename variant_element<subject_t>::template element_t<
+                K>,
+            AltIndex>();
+      }
+    }
+  };
+
+  // The cases that can match while element K is
+  // valueless_by_exception(): a tup(...) case whose element K tests
+  // the alternative first is skipped.
+  template <std::size_t K>
+  struct owned_cases_for_valueless_element {
+    static constexpr bool        knows_alt = false;
+    static constexpr std::size_t known_alt = 0;
+
+    template <typename Pattern, typename S>
+    static constexpr bool may_match() {
+      using element_pattern_t = tuple_element_pattern_t<
+          Pattern,
+          K,
+          std::remove_cv_t<S>>;
+      if constexpr (std::is_void_v<element_pattern_t>) {
+        return true;
+      }
+      else {
+        return !tests_alternative_first<
+            variant_tested_pattern_t<element_pattern_t>>::value;
+      }
+    }
+  };
+
+  // Smallest number of alternatives for which an owned variant
+  // match, or a tuple's variant element, switches on the active
+  // alternative; see eval_owned_cases.
+  constexpr std::size_t k_owned_variant_switch_min_alts = 5;
+
+  // Whether to switch on element K's alternative: two cases or more
+  // test it, and it has as many alternatives as a variant subject
+  // needs for a switch. With fewer, the compilers lower the tests in
+  // source order to selects that a switch would not beat.
+  template <typename P>
+  struct element_tests_alternative
+      : tests_alternative_first<variant_tested_pattern_t<P>> {};
+  template <>
+  struct element_tests_alternative<void> : std::false_type {};
+
+  template <typename S,
+            typename Cases,
+            typename Seq = std::make_index_sequence<
+                std::tuple_size_v<Cases>>,
+            bool = variant_element<S>::found>
+  struct owned_element_switch {
+    static constexpr bool enabled = false;
+  };
+  template <typename S, typename Cases, std::size_t... I>
+  struct owned_element_switch<S,
+                              Cases,
+                              std::index_sequence<I...>,
+                              true> {
+    static constexpr std::size_t K = variant_element<S>::index;
+    using element_t                = typename variant_element<
+                       S>::template element_t<K>;
+    static constexpr std::size_t
+        alt_count = std::variant_size_v<element_t>;
+    static constexpr std::size_t
+        tests = (0 + ...
+                 + (element_tests_alternative<
+                        tuple_element_pattern_t<
+                            traits::case_pattern_t<
+                                std::tuple_element_t<I, Cases>>,
+                            K,
+                            S>>::value
+                        ? 1
+                        : 0));
+    static constexpr bool
+        enabled = tests >= 2
+                  && alt_count >= k_owned_variant_switch_min_alts
+                  && alt_count <= k_index_switch_max_arms;
   };
 
   // Owned bindings of a pattern that only tests the alternative,
@@ -10130,14 +10372,19 @@ namespace ptn::detail::core::common::detail {
             std::make_index_sequence<std::tuple_size_v<
                 std::remove_reference_t<decltype(bound)>>>{}));
       };
-      // Not forced inline: a pattern with several subpatterns, such
-      // as tup(p, q), calls it wherever one of them can fail, and
-      // forcing the rest of the chain into each call doubled the
-      // code with every case.
+      // The rest of the case list. Forced inline where it is called
+      // from one place; otherwise each place would copy it, doubling
+      // the code with every case (#200), so it stays a call.
+      auto on_miss_inline =
+          [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
+        return eval_owned_cases_in_order<Result, I + 1, Filter>(
+            subject, std::forward<Cases>(cases));
+      };
       auto on_miss = [&]() -> Result {
         return eval_owned_cases_in_order<Result, I + 1, Filter>(
             subject, std::forward<Cases>(cases));
       };
+      using pure_t = pure_pattern_of<pattern>;
       if constexpr (owned_case_takes_known_alt<Filter, pattern, S>::
                         value) {
         using alt_only_t = variant_alt_only_pattern<
@@ -10166,24 +10413,25 @@ namespace ptn::detail::core::common::detail {
               current.pattern, subject, on_hit, on_miss);
         }
       }
+      else if constexpr (pure_t::value && pure_t::sites <= 1) {
+        return owned_pattern<pattern>::visit(
+            current.pattern, subject, on_hit, on_miss_inline);
+      }
+      else if constexpr (pure_t::value) {
+        // Tested, then bound: the second visit cannot miss.
+        if (!owned_matches(current.pattern, subject)) {
+          return on_miss_inline();
+        }
+        return owned_pattern<pattern>::visit(
+            current.pattern, subject, on_hit, []() -> Result {
+              variant_alt_unreachable();
+            });
+      }
       else {
         return owned_pattern<pattern>::visit(
             current.pattern, subject, on_hit, on_miss);
       }
     }
-  }
-
-  // Smallest number of alternatives for which an owned variant match
-  // switches on the active alternative; see eval_owned_cases.
-  constexpr std::size_t k_owned_variant_switch_min_alts = 5;
-
-  [[noreturn]] PTN_DETAIL_ALWAYS_INLINE void
-  variant_alt_unreachable() {
-#if defined(__GNUC__) || defined(__clang__)
-    __builtin_unreachable();
-#elif defined(_MSC_VER)
-    __assume(0);
-#endif
   }
 
   // Arm of the index switch over the active alternative of an owned
@@ -10390,6 +10638,41 @@ namespace ptn::detail::core::common::detail {
         return eval_owned_cases_in_order<Result>(
             subject, std::forward<Cases>(cases));
       }
+    }
+    else if constexpr (owned_element_switch<std::remove_cv_t<S>,
+                                            std::remove_reference_t<
+                                                Cases>>::enabled) {
+      // A tuple subject with a variant element, as match(a, b)
+      // makes: switch on the element's alternative, and evaluate in
+      // each arm only the cases that can match it (#210).
+      using switch_t = owned_element_switch<
+          std::remove_cv_t<S>,
+          std::remove_reference_t<Cases>>;
+      constexpr std::size_t K = switch_t::K;
+      const auto &element     = pat::detail::tuple_get<K>(subject);
+      auto        hit         = [&](auto alt)
+                     PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
+        constexpr std::size_t A = decltype(alt)::value;
+        // As in owned_variant_alt_arm: the cases below need not test
+        // the element's index again.
+        if (element.index() != A) {
+          variant_alt_unreachable();
+        }
+        return eval_owned_cases_in_order<
+            Result,
+            0,
+            owned_cases_for_element_alt<K, A>>(
+            subject, std::forward<Cases>(cases));
+      };
+      auto miss = [&]() PTN_DETAIL_LAMBDA_ALWAYS_INLINE -> Result {
+        return eval_owned_cases_in_order<
+            Result,
+            0,
+            owned_cases_for_valueless_element<K>>(
+            subject, std::forward<Cases>(cases));
+      };
+      return index_visit<switch_t::alt_count, Result>(
+          element.index(), hit, miss);
     }
     else {
       return eval_owned_cases_in_order<Result>(
