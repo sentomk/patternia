@@ -62,7 +62,7 @@ namespace ptn::detail::pat::base {
   template <
       typename P,
       std::enable_if_t<
-          std::is_base_of_v<pattern_tag, std::decay_t<P>>
+          has_pattern_tag_v<P>
               && !pat::traits::is_guard_predicate_v<std::decay_t<P>>,
           int> = 0>
   constexpr auto operator!(P &&p) {

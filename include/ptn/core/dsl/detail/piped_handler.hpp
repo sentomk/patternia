@@ -206,8 +206,7 @@ namespace ptn::detail::core::dsl::detail {
 
   template <typename F>
   inline constexpr bool
-      is_pipe_operand_v = !std::is_base_of_v<pat::base::pattern_tag,
-                                             std::decay_t<F>>
+      is_pipe_operand_v = !pat::base::has_pattern_tag_v<F>
                           && traits::detail::is_handler_like_v<F>;
 
   // `case | f`.
@@ -215,12 +214,12 @@ namespace ptn::detail::core::dsl::detail {
   constexpr auto operator|(case_expr<Pattern, Handler> current,
                            F                         &&f) {
     static_assert(
-        !std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>,
+        !pat::base::has_pattern_tag_v<F>,
         "[Patternia.pipe]: the right side of | is a pattern. "
         "`case | f` passes the handler's result to a callable; "
         "combine patterns with `||` instead.");
     static_assert(
-        std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>
+        pat::base::has_pattern_tag_v<F>
             || traits::detail::is_handler_like_v<F>,
         "[Patternia.pipe]: the right side of | must be callable, "
         "such as a function, a lambda, a pointer to member or "

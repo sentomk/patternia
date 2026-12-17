@@ -7,9 +7,6 @@
 
 namespace ptn::detail::pat::base {
 
-  // Pattern identification base
-  struct pattern_tag;
-
   // The CRTP base class for all pattern implementations
   template <typename Derived>
   struct pattern_base;

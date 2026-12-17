@@ -48,12 +48,10 @@ namespace ptn::detail::pat::base {
   // `ptn::detail::pat::base` so ADL can find it for built-in
   // patterns even when user code stays fully qualified and does not
   // add `using namespace ptn;`.
-  template <
-      typename Pattern,
-      typename Handler,
-      std::enable_if_t<std::is_base_of_v<pat::base::pattern_tag,
-                                         std::decay_t<Pattern>>,
-                       int> = 0>
+  template <typename Pattern,
+            typename Handler,
+            std::enable_if_t<pat::base::has_pattern_tag_v<Pattern>,
+                             int> = 0>
   constexpr auto operator>>(Pattern &&pattern, Handler &&handler) {
     // `is<T>` and `alt<I>` are stored as their canonical_pattern
     // type so that dispatch and diagnostics recognize them.
