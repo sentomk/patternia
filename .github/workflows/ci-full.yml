@@ -197,3 +197,28 @@ jobs:
         with:
           name: test-log-${{ matrix.os }}-${{ matrix.compiler }}-cxx${{ matrix.std }}
           path: build/Testing/Temporary/LastTest.log
+
+  # Single summary gate for branch protection so adding, renaming, or
+  # removing matrix entries automatically stays protected without
+  # updating required_status_checks every time.
+  full-matrix:
+    name: CI Full Matrix
+    runs-on: ubuntu-24.04
+    needs: [changes, build-and-test]
+    if: always()
+    steps:
+      - name: Verify full matrix result
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          MATRIX_RESULT: ${{ needs.build-and-test.result }}
+        run: |
+          echo "changes: $CHANGES_RESULT"
+          echo "build-and-test: $MATRIX_RESULT"
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "changes job did not succeed ($CHANGES_RESULT)."
+            exit 1
+          fi
+          if [[ "$MATRIX_RESULT" != "success" && "$MATRIX_RESULT" != "skipped" ]]; then
+            echo "One or more matrix jobs failed ($MATRIX_RESULT)."
+            exit 1
+          fi
