@@ -68,7 +68,10 @@ PTN_SET_IF_UNDEFINED(PTN_MASTER_PROJECT ${_PTN_MASTER_PROJECT})
 option(PTN_INSTALL "Generate install/export targets" ${PTN_MASTER_PROJECT})
 option(PTN_BUILD_TESTS "Build unit tests" ${PTN_MASTER_PROJECT})
 option(PTN_BUILD_BENCHMARKS "Build benchmarks" ${PTN_MASTER_PROJECT})
-option(PTN_BUILD_SAMPLES "Build sample programs" ${PTN_MASTER_PROJECT})
+if(DEFINED PTN_BUILD_SAMPLES AND NOT DEFINED PTN_BUILD_EXAMPLES)
+  set(PTN_BUILD_EXAMPLES ${PTN_BUILD_SAMPLES})
+endif()
+option(PTN_BUILD_EXAMPLES "Build example programs" ${PTN_MASTER_PROJECT})
 option(PTN_BUILD_FUZZ "Build fuzz targets (requires Clang)" OFF)
 option(PTN_DEV_INDEX "Create local indexable target for IDEs (not installed)" ON)
 option(PTN_SKIP_COMPILER_CHECK "Skip compiler version check" OFF)
@@ -159,33 +162,41 @@ if(PTN_BUILD_BENCHMARKS)
   add_subdirectory(bench)
 endif()
 
-if(PTN_BUILD_SAMPLES)
-  add_executable(sample_fibo
-    samples/fibo.cpp
+if(PTN_BUILD_EXAMPLES)
+  add_executable(example_fibo
+    examples/fibo.cpp
   )
-  target_link_libraries(sample_fibo PRIVATE patternia)
+  target_link_libraries(example_fibo PRIVATE patternia)
 
-  add_executable(sample_packet
-    samples/handle_packet.cpp
+  add_executable(example_packet
+    examples/handle_packet.cpp
   )
-  target_link_libraries(sample_packet PRIVATE patternia)
+  target_link_libraries(example_packet PRIVATE patternia)
 
-  add_executable(sample_test
-    samples/test.cpp
+  add_executable(example_test
+    examples/test.cpp
   )
-  target_link_libraries(sample_test PRIVATE patternia)
+  target_link_libraries(example_test PRIVATE patternia)
 
-  add_executable(sample_variant
-    samples/variant_type_is.cpp
+  add_executable(example_variant
+    examples/variant_type_is.cpp
   )
-  target_link_libraries(sample_variant PRIVATE patternia)
+  target_link_libraries(example_variant PRIVATE patternia)
+
+  add_executable(example_brainfuck
+    examples/brainfuck/main.cpp
+  )
+  target_link_libraries(example_brainfuck PRIVATE patternia)
+  target_compile_definitions(example_brainfuck PRIVATE
+    PTN_BF_DEFAULT_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/brainfuck/tests"
+  )
 endif()
 
 # add_executable(json_parser
-#   samples/json_dispatch/parse_json_pred.hpp
-#   samples/json_dispatch/parse_json_handler.hpp
-#   samples/json_dispatch/parse_json.cpp
-#   samples/json_dispatch/main.cpp
+#   examples/json_dispatch/parse_json_pred.hpp
+#   examples/json_dispatch/parse_json_handler.hpp
+#   examples/json_dispatch/parse_json.cpp
+#   examples/json_dispatch/main.cpp
 # )
 # target_link_libraries(json_parser PRIVATE patternia)
 # find_package(nlohmann_json CONFIG REQUIRED)

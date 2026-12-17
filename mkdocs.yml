@@ -46,7 +46,7 @@ extra_css:
   - overrides/styles.css
 
 extra:
-  copyright: "© 2025 Patternia — express logic beautifully."
+  copyright: "© 2025–2026 Patternia — express logic beautifully."
 
 markdown_extensions:
   # basic extensions
@@ -76,17 +76,19 @@ markdown_extensions:
 nav:
   - Home: index.md
 
+  - Guide:
+      - Getting Started: guide/getting-started.md
+      - Installation: guide/installation.md
+      - Patterns Cookbook: guide/patterns-cookbook.md
+      - Common Mistakes: guide/common-mistakes.md
+      - Performance Tuning: guide/performance-tuning.md
+
   - Tutorials:
       - From Control Flow to Pattern Matching: tutorials/from-control-flow.md
       - Pattern Matching in Other Languages: tutorials/other-languages.md
       - Custom Predicate Guards: tutorials/predicate-guards.md
       - Example - Policy Constraint Matching: tutorials/policy-constraint.md
       - Example - Geometric Constraint Matching: tutorials/sphere-constraint.md
-
-  - Guide:
-      - Getting Started: guide/getting-started.md
-      - Installation: guide/installation.md
-      - Performance Tuning: guide/performance-tuning.md
 
   - API:
       - api.md

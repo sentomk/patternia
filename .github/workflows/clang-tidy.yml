@@ -52,14 +52,14 @@ jobs:
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DPTN_BUILD_TESTS=ON
 
-      - name: Run clang-tidy on tests and samples
+      - name: Run clang-tidy on tests and examples
         shell: bash
         run: |
           set -euo pipefail
           # WarningsAsErrors is set in .clang-tidy, so any finding
-          # fails the step. json_dispatch samples are excluded:
+          # fails the step. json_dispatch examples are excluded:
           # they need nlohmann/json which is not part of the build.
-          for f in tests/*.cpp samples/*.cpp; do
+          for f in tests/*.cpp examples/*.cpp; do
             echo "=== $f"
             clang-tidy-18 -p build "$f"
           done

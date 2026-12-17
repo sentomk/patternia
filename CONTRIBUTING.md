@@ -219,10 +219,11 @@ message follows this form:
 ## Development Setup
 
 ```bash
-git clone https://github.com/SentoMK/patternia.git
+git clone https://github.com/sentomk/patternia.git
 cd patternia
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPTN_BUILD_TESTS=ON -DPTN_BUILD_EXAMPLES=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
 ### Pinned formatter

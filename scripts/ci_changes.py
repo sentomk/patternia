@@ -32,7 +32,6 @@ import sys
 NON_CODE_PREFIXES = (
     "docs/",
     "ai/",
-    ".claude/",
     "packaging/",
     ".github/ISSUE_TEMPLATE/",
 )
