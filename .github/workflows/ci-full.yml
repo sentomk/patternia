@@ -80,7 +80,24 @@ jobs:
             cxx: clang++-18
             std: 26
 
+          # ===== macOS: Apple Clang =====
+          - os: macos-latest
+            compiler: apple-clang
+            std: 17
+          - os: macos-latest
+            compiler: apple-clang
+            std: 20
+          - os: macos-latest
+            compiler: apple-clang
+            std: 23
+          - os: macos-latest
+            compiler: apple-clang
+            std: 26
+
           # ===== Windows: MSVC =====
+          - os: windows-latest
+            compiler: msvc
+            std: 17
           - os: windows-latest
             compiler: msvc
             std: 20
@@ -97,10 +114,16 @@ jobs:
           # cmake that still understands its clang-cl.
           - os: windows-2022
             compiler: clang-cl
+            std: 17
+          - os: windows-2022
+            compiler: clang-cl
             std: 20
           - os: windows-2022
             compiler: clang-cl
             std: 23
+          - os: windows-2022
+            compiler: clang-cl
+            std: 26
 
     steps:
       - name: Checkout repository
@@ -165,6 +188,18 @@ jobs:
             -DPTN_BUILD_TESTS=ON \
             -DPTN_BUILD_BENCHMARKS=OFF \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DPTN_SKIP_COMPILER_CHECK=ON
+
+      # macOS: configure (Apple Clang)
+      - name: Configure CMake (macOS)
+        if: needs.changes.outputs.code == 'true' && runner.os == 'macOS'
+        run: |
+          clang++ --version
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=${{ matrix.std }} \
+            -DPTN_BUILD_TESTS=ON \
+            -DPTN_BUILD_BENCHMARKS=OFF \
             -DPTN_SKIP_COMPILER_CHECK=ON
 
       - name: Build
