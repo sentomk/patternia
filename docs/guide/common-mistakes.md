@@ -1,175 +1,205 @@
-## Common Mistakes
+# Common Mistakes
 
-This guide covers typical errors when using Patternia and explains what the compiler diagnostics mean.
+Typical mistakes when learning Patternia 1.0, what the compiler error means,
+and how to fix each one.
 
-## Passing a run-time value to `ptn::eq<V>` {#passing-runtime-value-to-val}
+---
 
-The `ptn::eq<V>` pattern is for compile-time constants. It allows the compiler to generate optimized jump tables or direct comparisons.
+## 1. Writing `0 >> 1` instead of `ptn::eq<0> >> 1`
 
-```cpp
-int main(int argc, char** argv) {
-  int target = std::atoi(argv[1]);
-  int x = 42;
-
-  // Error: target is not a constant expression
-  auto result = ptn::match(x) | on(
-    ptn::eq<target> >> true,
-    _ >> false
-  );
-}
-```
-
-> What the compiler says:
-> "non-type template argument is not a constant expression" or "the value of 'target' is not usable in a constant expression".
-
-**Fix:** Pass a run-time value in parentheses: `ptn::eq<>(v)`.
+In C++, `operator>>` cannot be overloaded when both operands are built-in
+types, so `0 >> 1` is parsed as a bit shift (`0`), not a Patternia case.
 
 ```cpp
-auto result = ptn::match(x) | on(
-  ptn::eq<>(target) >> true,
-  _ >> false
-);
-```
-
-## Missing wildcard fallback
-
-Patternia requires exhaustive matching. If you don't provide a catch-all case, the matcher won't compile because it cannot guarantee a return value for all possible inputs.
-
-```cpp
-int describe(int x) {
-  return ptn::match(x) | on(
-    ptn::eq<0> >> 0,
-    ptn::eq<1> >> 1
-    // Error: no fallback provided
-  );
-}
-```
-
-> What the compiler says:
-> "static_assert failed: match must be exhaustive" or a long error involving `unresolved_match` types.
-
-**Fix:** Add a wildcard `_` fallback.
-
-```cpp
-return ptn::match(x) | on(
-  ptn::eq<0> >> 0,
-  ptn::eq<1> >> 1,
-  _ >> -1
-);
-```
-
-## Lambda captures in PTN_ON
-
-The `PTN_ON` macro caches the entire matcher in a function-local static variable. This means any handlers inside it must be stateless.
-
-```cpp
-int search(int x, int limit) {
-  return ptn::match(x) | PTN_ON(
-    $[_ < limit] >> [] { return true; }, // Error: 'limit' cannot be captured
-    _ >> [] { return false; }
-  );
-}
-```
-
-> What the compiler says:
-> "a static variable cannot have a non-static data member as a capture" or "lambda in a static context cannot capture variables".
-
-**Fix:** Use the raw `on(...)` pipeline if you need captures, or pass state through a handler struct.
-
-```cpp
-return ptn::match(x) | on(
-  $[_ < limit] >> [] { return true; },
-  _ >> [] { return false; }
-);
-```
-
-## Misusing the binding wildcard `$` alone vs `$(pattern)`
-
-The `$` wildcard binds the entire subject to a handler argument. If you want to bind a specific sub-pattern or type, you must wrap it in `$(...)`.
-
-```cpp
-using Value = std::variant<int, std::string>;
-
-void process(Value v) {
-  ptn::match(v) | on(
-    // Wrong: $ alone matches everything and binds it as Value
-    $ >> [](int x) { /* ... */ }, 
-    
-    // Correct: $(ptn::is<int>) binds only when it's an int
-    $(ptn::is<int>) >> [](int x) { /* ... */ },
-    _ >> []{}
-  );
-}
-```
-
-> What the compiler says:
-> "no matching function for call to object of type '(lambda)'" because the handler expects `int` but `$` provides the original subject type.
-
-**Fix:** Use `$(pattern)` to bind specific patterns. Use `$` only when you want to bind the whole subject regardless of its internal structure.
-
-## Handler arity mismatch
-
-The number of arguments in your lambda handler must exactly match the number of bindings produced by the pattern.
-
-```cpp
-struct Point { int x; int y; };
-
-void move(Point p) {
-  ptn::match(p) | on(
-    $(ptn::has<&Point::x, &Point::y>) >> [](int x) { // Error: pattern binds 2 values, handler takes 1
-      std::cout << x << "\n";
-    },
-    _ >> []{}
-  );
-}
-```
-
-> What the compiler says:
-> "static_assert failed: handler arity does not match pattern bindings" or "too few arguments to function call".
-
-**Fix:** Match the handler parameters to the pattern bindings.
-
-```cpp
-$(ptn::has<&Point::x, &Point::y>) >> [](int x, int y) {
-  std::cout << x << ", " << y << "\n";
-}
-```
-
-## Return type inconsistency
-
-When using `ptn::match` as an expression, every case must return the same type (or types that share a common result type like a base class or `std::common_type`).
-
-```cpp
-auto result = ptn::match(x) | on(
-  ptn::eq<1> >> 100,      // Returns int
-  ptn::eq<2> >> "error",  // Returns const char*
+// Error: 0 >> 1 evaluates to int(0), which is not a case
+ptn::match(x) | on(
+  0 >> 1,
   _ >> 0
 );
 ```
 
-> What the compiler says:
-> "static_assert failed: all handlers must return the same type" or "no matching member function for call to 'apply'".
-
-**Fix:** Ensure all branches return compatible types. Use explicit casts or `std::string` constructors if the types must differ.
+**Fix:** Wrap the literal in `ptn::eq<0>` (compile-time constant) or
+`ptn::eq<>(v)` (runtime value):
 
 ```cpp
-auto result = ptn::match(x) | on(
-  ptn::eq<1> >> std::string("100"),
-  ptn::eq<2> >> std::string("error"),
-  _ >> std::string("0")
+ptn::match(x) | on(
+  ptn::eq<0> >> 1,
+  _          >> 0
 );
 ```
 
-Or name the result type once with `ptn::match<R>(x)`. Each handler's result
-then only has to convert to `R`:
+(Plain values *are* accepted inside patterns such as `ptn::any(0, 1)`,
+`ptn::some(0)`, `ptn::tup(0, _)`, and `ptn::has<&Point::x>(0)`.)
+
+---
+
+## 2. Passing a runtime variable to `ptn::eq<V>` {#passing-runtime-value-to-val}
+
+`ptn::eq<V>` takes a compile-time constant template argument.
 
 ```cpp
-std::string result = ptn::match<std::string>(x) | on(
-  ptn::eq<1> >> "100",
-  ptn::eq<2> >> "error",
-  _ >> "0"
+int target = get_target();
+// Error: 'target' is not a constant expression
+ptn::match(x) | on(ptn::eq<target> >> true, _ >> false);
+```
+
+**Fix:** Use `ptn::eq<>(target)` for runtime values:
+
+```cpp
+ptn::match(x) | on(ptn::eq<>(target) >> true, _ >> false);
+```
+
+---
+
+## 3. Non-exhaustive match (missing case or missing `_`)
+
+Every match must cover all possible values of its subject. For finite types
+(`std::variant`, `bool`, one-byte `enum class`, `std::optional`/pointers,
+checked `on<ptn::within<L, H>>`, and tuples/nested combinations of them),
+Patternia checks exhaustiveness at compile time and names the missing case in
+the diagnostic. For open types (`int`, `std::string`, wider enums), a total
+fallback (`_` or `$`) is required.
+
+```cpp
+enum class Color : std::uint8_t { Red, Green, Blue };
+
+// Error: missing case Color::Blue
+int code(Color c) {
+  return ptn::match(c) | on(
+    ptn::eq<Color::Red>   >> 1,
+    ptn::eq<Color::Green> >> 2
+  );
+}
+```
+
+Also note: runtime patterns (`ptn::eq<>(Color::Red)`) and guarded cases
+(`ptn::is<Circle>[...]`) never count as compile-time coverage.
+
+**Fix:** Handle every remaining case with static patterns (`ptn::eq<V>`,
+`ptn::range<L, H>`, `ptn::is<T>`, `ptn::some`/`ptn::none`), or add a trailing
+`_` fallback.
+
+---
+
+## 4. Redundant / unreachable case
+
+On any checkable subject, a case that earlier cases already cover is a
+compile-time error:
+
+```cpp
+// Error: second ptn::is<int> is unreachable
+ptn::match(v) | on(
+  ptn::is<int>         >> 1,
+  ptn::is<int>         >> 2,
+  ptn::is<std::string> >> 3
 );
 ```
 
-This is also how to return a `std::variant` whose alternatives have
-no common type.
+The same applies to enum aliases with identical underlying values. A trailing
+`_` or `$` after a complete list stays allowed.
+
+**Fix:** Remove the unreachable case, or place the more specific/guarded case
+before the broader one.
+
+---
+
+## 5. `[[` parsed as a C++ attribute in lambda guards
+
+Writing a lambda immediately inside `[...]` creates `[[`, which C++ parses as
+the start of an attribute:
+
+```cpp
+// Error: syntax error because `[[` starts an attribute
+pt($, $)[[](int x, int y) { return x == y; }] >> true
+```
+
+**Fix:** Wrap the lambda in parentheses:
+
+```cpp
+pt($, $)[([](int x, int y) { return x == y; })] >> true
+```
+
+---
+
+## 6. Mismatched branch return types
+
+When `ptn::match(x)` deduces its return type, all handlers must share a common
+type (`std::common_type`). Distinct `std::variant` alternatives or mixed
+`int` / `const char *` fail to deduce:
+
+```cpp
+// Error: no common type between Started and Stopped
+ptn::match(action) | on(
+  ptn::eq<Action::Start> >> Started{},
+  ptn::eq<Action::Stop>  >> Stopped{}
+);
+```
+
+**Fix:** Name the result type once with `ptn::match<R>(x)`:
+
+```cpp
+ptn::match<std::variant<Started, Stopped>>(action) | on(
+  ptn::eq<Action::Start> >> Started{},
+  ptn::eq<Action::Stop>  >> Stopped{}
+);
+```
+
+---
+
+## 7. Confusing `$` alone with narrowed handlers or `$(pattern)`
+
+- A non-binding pattern (`ptn::is<int>`, `ptn::some`) already passes the
+  narrowed value to a 1-argument handler — you do not need `$(...)` unless
+  attaching a guard like `$(ptn::is<int>)[_ > 0]` or binding both the whole
+  subject and subpatterns.
+- `$` alone matches **every** value and binds the entire subject (e.g. the
+  whole `std::variant`, not its `int` alternative).
+
+```cpp
+using Value = std::variant<int, std::string>;
+
+// Wrong: `$` binds `Value`, not `int`
+// $ >> [](int x) { ... }
+
+// Right: `ptn::is<int>` narrows directly to `int`
+ptn::match(v) | on(
+  ptn::is<int>         >> [](int x) { return x; },
+  ptn::is<std::string> >> [](const std::string &s) { return static_cast<int>(s.size()); }
+);
+```
+
+---
+
+## 8. Handler arity mismatch
+
+The lambda's parameter count must match the bindings produced by the pattern
+(left to right):
+
+```cpp
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
+
+// Error: pt($, $) binds 2 ints, handler takes 1
+// pt($, $) >> [](int x) { return x; }
+
+// Right: use `_` for slots you do not need, or accept both bindings
+pt($, _) >> [](int x) { return x; }
+pt($, $) >> [](int x, int y) { return x + y; }
+```
+
+---
+
+## 9. Capturing local variables inside `PTN_ON`
+
+`PTN_ON(...)` caches the case pack in a function-local `static` variable, so
+handlers and guards inside it cannot capture local variables.
+
+**Fix:** Use plain `on(...)` whenever a guard or handler captures local state.
+
+---
+
+## 10. `$` rejected under `-pedantic-errors` or `-fno-dollars-in-identifiers`
+
+`$` in identifiers is a common compiler extension, not standard C++.
+
+**Fix:** Define `PTN_NO_DOLLAR` before `#include <ptn/patternia.hpp>` and use
+`bnd` (`ptn::bnd`) instead of `$`.

@@ -23,5 +23,7 @@ inline auto is_small_array = [](const json &v) {
 };
 
 inline auto has_field(const std::string &key) {
-  return [=](const json &v) { return v.is_object() && v.contains(key); };
+  return [=](const json &v) {
+    return v.is_object() && v.contains(key);
+  };
 }

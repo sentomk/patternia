@@ -112,7 +112,7 @@ py -3 scripts/bench_compare.py \
 workflow starts with a `changes` job that runs it and exposes two outputs:
 
 - `code`: false only when every changed file is documentation, agent
-  instructions (`ai/`, `.claude/`) or packaging metadata (`packaging/`);
+  instructions (`ai/`) or packaging metadata (`packaging/`);
   see `NON_CODE_PREFIXES` and `NON_CODE_FILES` in the script.
 - `perf`: true when a changed file can affect benchmark results.
 

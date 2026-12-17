@@ -31,5 +31,5 @@ WarningsAsErrors: '*'
 # - bugprone-easily-swappable-parameters: fires pervasively on
 #   forwarding-reference machinery where parameter order is part
 #   of the DSL contract.
-# - bugprone-exception-escape: noisy on executable mains (samples),
+# - bugprone-exception-escape: noisy on executable mains (examples),
 #   irrelevant for a header-only library.
