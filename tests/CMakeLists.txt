@@ -22,7 +22,6 @@ set(PTN_TEST_SOURCES
   tests_combinator.cpp
   tests_match_flow.cpp
   tests_pipeline_match.cpp
-  tests_pred_pattern.cpp
   tests_public_api.cpp
   tests_terminal_semantics.cpp
   tests_type_pattern.cpp
@@ -48,8 +47,6 @@ set(PTN_TEST_SOURCES
   tests_unqualified.cpp
   tests_wildcard_guard.cpp
   tests_some_none.cpp
-  tests_lit_ci_deprecated.cpp
-  tests_rng_deprecated.cpp
 )
 
 # Tests of deprecated API silence the deprecation warning for their
@@ -62,9 +59,6 @@ else()
 endif()
 set_source_files_properties(
   tests_member_names.cpp
-  tests_lit_ci_deprecated.cpp
-  tests_rng_deprecated.cpp
-  tests_pred_pattern.cpp
   PROPERTIES
   COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
 # PTN_BIND declares names that some of its tests leave unused.
@@ -314,10 +308,6 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/tup_partial_not_exhaustive.cpp
   compile_fail/wildcard_guard_not_fallback.cpp
   compile_fail/wildcard_guard_not_coverage.cpp
-  compile_fail/lit_ci_deprecated.cpp
-  compile_fail/pred_deprecated.cpp
-  compile_fail/rng_deprecated.cpp
-  compile_fail/rng_mode_deprecated.cpp
   compile_fail/ptn_bind_deprecated.cpp
   compile_fail/has_get_deprecated.cpp
 )

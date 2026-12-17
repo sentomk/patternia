@@ -61,17 +61,6 @@ namespace ptn::detail::pat::mod {
   template <typename T>
   struct unbound_member_guard;
 
-  // Forward declare range predicate and related types
-  enum class range_mode : std::uint8_t;
-
-  struct closed_t;
-  struct open_t;
-  struct open_closed_t;
-  struct closed_open_t;
-
-  template <typename T>
-  struct range_predicate;
-
   // Forward declare binary predicate
   template <typename Op, typename RHS>
   struct binary_predicate;
