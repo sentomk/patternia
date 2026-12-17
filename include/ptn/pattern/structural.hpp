@@ -91,9 +91,9 @@ namespace ptn::detail::pat {
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
 
-      // Attaches one subpattern per listed member (experimental):
+      // Attaches one subpattern per listed member:
       //   has<&Point::x, &Point::y>(0, _)
-      // A plain value is treated as lit(value).
+      // A plain value is treated as eq<>(value).
       template <typename... Ps>
       constexpr auto operator()(Ps &&...ps) const;
     };

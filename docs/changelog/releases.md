@@ -10,6 +10,9 @@ v0.9.7 is v1.0.0. Several 0.9.x patch releases predate this rule and
 include new features; v0.9.4 also removed API. See the
 [versioning policy](https://github.com/sentomk/patternia/blob/main/CONTRIBUTING.md#versioning).
 
+## 1.0.x
+- [v1.0.0-rc.1](v1.0.0-rc.1.md) - December 2026 (Release Candidate)
+
 ## 0.9.x
 - [v0.9.7](v0.9.7.md) - November 2026 (Hotfix)
 - [v0.9.6](v0.9.6.md) - November 2026

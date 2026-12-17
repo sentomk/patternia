@@ -1,4 +1,4 @@
-// Patternia 0.9.7: single-header build.
+// Patternia 1.0.0: single-header build.
 // https://github.com/sentomk/patternia
 //
 // SPDX-License-Identifier: MIT
@@ -7066,9 +7066,9 @@ namespace ptn::detail::pat {
       template <typename Pred>
       constexpr auto operator[](Pred &&pred) const;
 
-      // Attaches one subpattern per listed member (experimental):
+      // Attaches one subpattern per listed member:
       //   has<&Point::x, &Point::y>(0, _)
-      // A plain value is treated as lit(value).
+      // A plain value is treated as eq<>(value).
       template <typename... Ps>
       constexpr auto operator()(Ps &&...ps) const;
     };
@@ -8258,7 +8258,7 @@ namespace ptn::detail::pat::base {
 
 // ---- begin ptn/pattern/tuple.hpp ----
 
-// Tuple pattern: `tup(ps...)` (experimental).
+// Tuple pattern: `tup(ps...)`.
 //
 // Matches a tuple-like subject element by element: std::tuple,
 // std::pair, std::array, or any type that provides std::tuple_size

@@ -96,7 +96,7 @@ a `switch` on `index()`. Other case lists, and variants with up to
 four alternatives, are evaluated in source order. See
 [Performance Tuning](guide/performance-tuning.md).
 
-### `ptn::match(a, b, ...)` (experimental) {#match-multiple}
+### `ptn::match(a, b, ...)` {#match-multiple}
 
 Matches several subjects together. Each case gives one subpattern per
 subject with [`ptn::tup(...)`](#tup):
@@ -860,7 +860,7 @@ Properties:
 - Unlisted members are ignored.
 - Validation happens at compile time.
 
-### `ptn::has<&T::member...>(p...)` (experimental) {#has-subpatterns}
+### `ptn::has<&T::member...>(p...)` {#has-subpatterns}
 
 Calling a `ptn::has<...>` pattern with one subpattern per listed member matches
 each member against its subpattern, in the order listed. A plain value is
@@ -926,8 +926,6 @@ Properties:
 - For an owned subject (`ptn::match(std::move(x))`), `$` passes each member as an
   rvalue, so a handler can take a move-only member by value. A subpattern or
   guard that fails consumes nothing, and later cases see the subject intact.
-- This form is experimental: its syntax may still change before v1.0
-  freezes it.
 
 ---
 
@@ -1008,7 +1006,7 @@ reference, including when the pointer itself is passed as an rvalue.
 
 ## Tuple matching {#tuple-matching}
 
-### `ptn::tup(p...)` (experimental) {#tup}
+### `ptn::tup(p...)` {#tup}
 
 `ptn::tup(p...)` matches a tuple-like subject element by element: each
 element against the subpattern at its position. A plain value is a literal,
@@ -1047,13 +1045,14 @@ ptn::match(entry) | ptn::on(
 - For an owned subject (`ptn::match(std::move(t))`), `ptn::bnd` passes each
   element as an rvalue, so a handler can take a move-only element by value.
   A subpattern or guard that fails consumes nothing.
-- `ptn::tup` matches every value, and so completes a match as its last case,
-  when each of its subpatterns does, such as `ptn::tup(ptn::_, ptn::bnd)`.
-  Coverage across several cases, such as `ptn::tup(0, _)` with `ptn::tup(_, 0)`, is
-  not analysed yet.
+- `ptn::tup` participates in compile-time exhaustiveness and redundancy
+  checking across element positions when elements have finite domains
+  (such as `bool`, `std::variant`, `std::optional`, pointers, and
+  one-byte enumerations), or when a trailing case matches every value
+  such as `ptn::tup(ptn::_, ptn::bnd)`. See
+  [Exhaustive matches](#exhaustive-matches).
 
-This form is experimental until v1.0. To match several subjects at once,
-see [`ptn::match(a, b, ...)`](#match-multiple).
+To match several subjects at once, see [`ptn::match(a, b, ...)`](#match-multiple).
 
 ---
 
@@ -1299,7 +1298,7 @@ below:
 - `ptn::has`
 - `ptn::is`, `ptn::alt`
 - `ptn::some`, `ptn::none`
-- `ptn::tup` (experimental)
+- `ptn::tup`
 - `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)
 
