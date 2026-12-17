@@ -1231,21 +1231,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#structured-binding-member-names" class="md-nav__link">
+  <a href="#member-subpatterns-in-ptn_on" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Structured-binding member names (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#ptn_bindtype-names-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PTN_BIND(Type, names...) (deprecated)
+        Member subpatterns in PTN_ON
       
     </span>
   </a>
@@ -2596,21 +2585,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#structured-binding-member-names" class="md-nav__link">
+  <a href="#member-subpatterns-in-ptn_on" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Structured-binding member names (deprecated)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#ptn_bindtype-names-deprecated" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        PTN_BIND(Type, names...) (deprecated)
+        Member subpatterns in PTN_ON
       
     </span>
   </a>
@@ -3399,7 +3377,7 @@ not change.</p>
 <li><code>f</code> receives one value, the handler's result, and is checked
   against it at compile time even when the case is never selected. A
   <code>void</code> handler has no result to pass on.</li>
-<li>After a bare placeholder, such as <code>_</code> or a member name, <code>f</code>
+<li>After a bare placeholder such as <code>_</code>, <code>f</code>
   receives the bound value itself rather than a copy: a <code>const</code>
   reference for a borrowed subject, an rvalue for an owned one. So
   <code>$(ptn::is&lt;T&gt;) &gt;&gt; _ | f</code> costs the same as <code>$(ptn::is&lt;T&gt;) &gt;&gt; f</code>.</li>
@@ -3655,39 +3633,7 @@ object.</p>
 </code></pre></div>
 <p>Use <code>_</code> when one binding is enough and the predicate reads clearly without an
 explicit name.</p>
-<h3 id="structured-binding-member-names">Structured-binding member names (deprecated)<a class="headerlink" href="#structured-binding-member-names" title="Permanent link">&para;</a></h3>
-<p>Decomposing a <code>ptn::has&lt;...&gt;</code> pattern, as in <code>auto [x, y] = pt;</code>, is deprecated
-and will be removed in v1.0. The declaration warns even if the
-names are unused. Use <a href="#has-subpatterns">member subpatterns</a> to test or
-bind each field where it is listed.</p>
-<h3 id="ptn_bindtype-names-deprecated"><code>PTN_BIND(Type, names...)</code> (deprecated)<a class="headerlink" href="#ptn_bindtype-names-deprecated" title="Permanent link">&para;</a></h3>
-<p>Member placeholders declared by <code>PTN_BIND</code> are deprecated and will be
-removed in v1.0. Referencing a declared name triggers the warning.
-Both ways of declaring placeholders use the same migration:</p>
-<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
-
-<span class="c1">// Before: choose either declaration for the old cases.</span>
-<span class="n">PTN_BIND</span><span class="p">(</span><span class="n">Point</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
-<span class="c1">// or: auto [x, y] = pt;</span>
-
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">pt</span><span class="p">[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">  </span><span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">),</span>
-<span class="w">  </span><span class="n">_</span><span class="w">                    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
-<span class="p">);</span>
-
-<span class="c1">// After</span>
-<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span>
-<span class="w">      </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
-<span class="p">);</span>
-</code></pre></div>
-<p>Use a literal for an exact value and <code>_</code> to ignore a field. Write a
-single-field guard at its slot, such as <code>pt($[_ &gt; 0], _)</code>. A lambda guard
-or handler receives the <code>$</code> bindings from left to right.</p>
-<h4 id="scope-and-cached-matchers">Scope and cached matchers<a class="headerlink" href="#scope-and-cached-matchers" title="Permanent link">&para;</a></h4>
+<h3 id="member-subpatterns-in-ptn_on">Member subpatterns in <code>PTN_ON</code><a class="headerlink" href="#member-subpatterns-in-ptn_on" title="Permanent link">&para;</a></h3>
 <p>Member subpatterns work inside <code>PTN_ON</code> in C++17. Write the pattern
 inline or give a function-local pattern static storage so the macro's
 captureless lambda can use it.</p>
@@ -4075,6 +4021,54 @@ also binds nothing:</p>
 </table>
 <p>A lambda inside <code>_[...]</code> needs its own parentheses, since C++ reads
 <code>[[</code> as the start of an attribute.</p>
+<p>Member names for <code>ptn::has&lt;...&gt;</code>: decomposing the pattern with
+<code>auto [x, y] = pt;</code>, and declaring names with
+<code>PTN_BIND(Type, names...)</code>. A structured binding picks its member by
+position, so <code>auto [y, x] = pt</code> silently swapped the names. Test or bind
+each field at its slot with <a href="#has-subpatterns">member subpatterns</a>, and
+combine several bindings in a lambda:</p>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="c1">// Before: either declaration</span>
+<span class="n">PTN_BIND</span><span class="p">(</span><span class="n">Point</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+<span class="c1">// or: auto [x, y] = pt;</span>
+
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">  </span><span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">),</span>
+<span class="w">  </span><span class="n">_</span><span class="w">                    </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
+<span class="p">);</span>
+
+<span class="c1">// After</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">  </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span>
+<span class="w">      </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
+<span class="p">);</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pt[x &gt; 0]</code></td>
+<td><code>pt($[_ &gt; 0], _)</code></td>
+</tr>
+<tr>
+<td><code>$(pt)[x &lt; y]</code></td>
+<td><code>pt($, $)[([](int x, int y) { return x &lt; y; })]</code></td>
+</tr>
+<tr>
+<td><code>$(pt) &gt;&gt; x * 10 + y</code></td>
+<td><code>pt($, $) &gt;&gt; [](int x, int y) { return x * 10 + y; }</code></td>
+</tr>
+</tbody>
+</table>
 <hr />
 <h2 id="namespace-summary">Namespace Summary<a class="headerlink" href="#namespace-summary" title="Permanent link">&para;</a></h2>
 <p>The public surface is available through <code>namespace ptn</code>, plus the macros listed
@@ -4088,13 +4082,12 @@ below:</p>
 <li><code>ptn::eq&lt;V&gt;</code>, <code>ptn::eq&lt;&gt;(x)</code>, <code>ptn::range&lt;L, H&gt;</code></li>
 <li><code>ptn::$</code>, <code>ptn::bnd</code></li>
 <li><code>ptn::_</code></li>
-<li><code>ptn::has</code> (structured-binding member names deprecated)</li>
+<li><code>ptn::has</code></li>
 <li><code>ptn::is</code>, <code>ptn::alt</code></li>
 <li><code>ptn::some</code>, <code>ptn::none</code></li>
 <li><code>ptn::tup</code> (experimental)</li>
 <li><code>ptn::any</code>, <code>ptn::all</code>, <code>ptn::neg</code></li>
 <li><code>PTN_ON</code> (macro)</li>
-<li><code>PTN_BIND</code> (deprecated compatibility macro)</li>
 </ul>
 <p>Use the names above directly under <code>ptn</code>. The pattern implementations,
 matching engine and metaprogramming helpers live under <code>ptn::detail</code>,

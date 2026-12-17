@@ -2794,17 +2794,17 @@ replaced by <code>ptn::eq&lt;V&gt;</code> and <code>ptn::eq&lt;&gt;(x)</code> (#
   expresses it and any other folding rule.</li>
 <li><strong>Removed.</strong> <code>ptn::pred(f)</code>. <code>_[f]</code> matches the same values, binds nothing, and uses the
   guard syntax (#163).</li>
-<li>Member names through a tuple-like <code>ptn::has&lt;...&gt;</code> (<code>auto [x, y] = pt</code>)
-  and <code>PTN_BIND</code>. A structured binding picks its member by position.
-  Writing <code>auto [y, x] = pt</code> or reordering the members of <code>pt</code>
-  silently swaps the names. <code>$</code> and <code>$[...]</code> in subpattern positions bind the slot
-  they are written in and need no block-scope declaration, so they
-  also work in <code>PTN_ON</code>:</li>
+<li><strong>Removed.</strong> Member names through a tuple-like <code>ptn::has&lt;...&gt;</code>
+  (<code>auto [x, y] = pt</code>) and <code>PTN_BIND</code>. A structured binding picks its
+  member by position. Writing <code>auto [y, x] = pt</code> or reordering the
+  members of <code>pt</code> silently swaps the names. <code>$</code> and <code>$[...]</code> in
+  subpattern positions bind the slot they are written in and need no
+  block-scope declaration, so they also work in <code>PTN_ON</code>:</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="n">pt</span><span class="p">[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w">   </span><span class="c1">// deprecated</span>
+<div class="highlight"><pre><span></span><code><span class="n">pt</span><span class="p">[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w">   </span><span class="c1">// removed</span>
 <span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">               </span><span class="c1">// subpattern literals</span>
 
-<span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w">                                  </span><span class="c1">// deprecated</span>
+<span class="n">$</span><span class="p">(</span><span class="n">pt</span><span class="p">)[</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">]</span><span class="w">                                  </span><span class="c1">// removed</span>
 <span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w">  </span><span class="c1">// lambda guard</span>
 </code></pre></div>
 <p>An expression handler that combines several member names, such as
@@ -3015,7 +3015,8 @@ they are not re-proposed without new motivation.</p>
   without adding another binding system.</li>
 <li><strong><code>PTN_BIND</code> <code>Type</code> validation</strong>: resolved without reflection —
   names now expand to <code>member_t&lt;&amp;Type::name&gt;</code>, so member checking
-  happens at declaration time (shipped in v0.9.4).</li>
+  happens at declaration time (shipped in v0.9.4). <code>PTN_BIND</code>
+  itself is removed in v1.0.</li>
 </ul>
 
 
