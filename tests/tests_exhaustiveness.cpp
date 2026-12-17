@@ -207,6 +207,33 @@ TEST(Exhaustiveness, ValuelessVariantStillReachesAFallback) {
             3);
 }
 
+TEST(Exhaustiveness, ValuelessElementOfASwitchedTuple) {
+  // Five alternatives: match(v, b) switches on v's, and a valueless
+  // v lands where no alternative is active.
+  using Five  = std::variant<int, Thrower, double, char, long>;
+  Five v      = 1;
+  bool thrown = false;
+  try {
+    Thrower t;
+    v = t;
+  } catch (const std::runtime_error &) {
+    thrown = true; // The failed copy left `v` without a value.
+  }
+  ASSERT_TRUE(thrown);
+  ASSERT_TRUE(v.valueless_by_exception());
+  auto pick = [](const Five &w, bool b) {
+    return match(w, b)
+           | on(tup(is<int>, _) >> 1,
+                tup(is<Thrower>, _) >> 2,
+                tup(is<double>, _) >> 3,
+                tup(_, eq<true>) >> 4,
+                _ >> 5);
+  };
+  EXPECT_EQ(pick(v, true), 4);
+  EXPECT_EQ(pick(v, false), 5);
+  EXPECT_EQ(pick(Five(2.0), false), 3);
+}
+
 TEST(Exhaustiveness, ValuelessVariantSkipsCasesWithSubpatterns) {
   // is<T>(p) and alt<I>(p) test the alternative first, so they
   // reject a valueless variant whatever their subpattern, guard or

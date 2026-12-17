@@ -980,6 +980,86 @@ PTN_PARITY_KERNEL parity::i64
   return sum;
 }
 
+// A peephole pass over adjacent IR nodes: ten alternatives each,
+// rules on pairs (#210).
+PTN_PARITY_KERNEL parity::i64
+                  ptn_tuple_nodes(const parity::Workload &w) {
+  using namespace parity;
+  i64 sum = 0;
+  for (std::size_t i = 0; i + 1 < w.nodes.size(); ++i) {
+    const Node &prev = w.nodes[i];
+    const Node &next = w.nodes[i + 1];
+    ptn::match(prev, next)
+        | on(
+            ptn::tup(ptn::is<Zero>, ptn::is<Zero>) >>
+                [&] { sum += 1; },
+            ptn::tup(ptn::is<Add>(ptn::has<&Add::n>($)),
+                     ptn::is<Add>(ptn::has<&Add::n>($)))
+                >> [&](int a, int b) { sum += a + b; },
+            ptn::tup(ptn::is<Add>(ptn::has<&Add::n>($)),
+                     ptn::is<Sub>(ptn::has<&Sub::n>($)))
+                >> [&](int a, int b) { sum += a - b; },
+            ptn::tup(ptn::is<Move>(ptn::has<&Move::n>($)),
+                     ptn::is<Move>(ptn::has<&Move::n>($)))
+                >> [&](int a, int b) { sum += a * b; },
+            ptn::tup(ptn::is<Loop>, ptn::is<End>) >>
+                [&] { sum -= 7; },
+            ptn::tup(ptn::is<Out>, _) >> [&] { sum ^= 3; },
+            ptn::tup(_, ptn::is<In>) >> [&] { sum += 2; },
+            _ >> [] {});
+  }
+  return sum;
+}
+
+PTN_PARITY_KERNEL parity::i64
+                  hand_tuple_nodes(const parity::Workload &w) {
+  using namespace parity;
+  i64 sum = 0;
+  for (std::size_t i = 0; i + 1 < w.nodes.size(); ++i) {
+    const Node &prev = w.nodes[i];
+    const Node &next = w.nodes[i + 1];
+    const bool  in = std::holds_alternative<In>(next);
+    switch (prev.index()) {
+    case 3: // Zero
+      if (std::holds_alternative<Zero>(next))
+        sum += 1;
+      else if (in)
+        sum += 2;
+      break;
+    case 0: { // Add
+      const int a = std::get_if<Add>(&prev)->n;
+      if (const Add *b = std::get_if<Add>(&next))
+        sum += a + b->n;
+      else if (const Sub *c = std::get_if<Sub>(&next))
+        sum += a - c->n;
+      else if (in)
+        sum += 2;
+      break;
+    }
+    case 2: // Move
+      if (const Move *b = std::get_if<Move>(&next))
+        sum += std::get_if<Move>(&prev)->n * b->n;
+      else if (in)
+        sum += 2;
+      break;
+    case 6: // Loop
+      if (std::holds_alternative<End>(next))
+        sum -= 7;
+      else if (in)
+        sum += 2;
+      break;
+    case 4: // Out
+      sum ^= 3;
+      break;
+    default:
+      if (in)
+        sum += 2;
+      break;
+    }
+  }
+  return sum;
+}
+
 // --- 18. A value split across cases inside a variant
 // ----------------------
 
@@ -1107,5 +1187,6 @@ PTN_PARITY_KERNEL parity::i64
   X(structural, ptn_structural, hand_structural)                    \
   X(tuple_ints, ptn_tuple_ints, hand_tuple_ints)                    \
   X(tuple_variants, ptn_tuple_variants, hand_tuple_variants)        \
+  X(tuple_nodes, ptn_tuple_nodes, hand_tuple_nodes)                 \
   X(nested_enum, ptn_nested_enum, hand_nested_enum)                 \
   X(strings, ptn_strings, hand_strings)
