@@ -101,6 +101,7 @@ nav:
 
   - Changelog:
       - Releases: changelog/releases.md
+      - v1.0.0-rc.1: changelog/v1.0.0-rc.1.md
       - v0.9.7: changelog/v0.9.7.md
       - v0.9.6: changelog/v0.9.6.md
       - v0.9.5: changelog/v0.9.5.md

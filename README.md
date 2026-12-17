@@ -358,9 +358,9 @@ storage if it appears inside the macro, or write the pattern inline.
 | `$`, `$(p)`, `ptn::bnd`, `ptn::bnd(p)` | Bind the whole subject, or the values exposed by subpattern `p`. |
 | `p[guard]` | Run `guard` after `p` matches and binds; failure falls through to the next case. |
 | `ptn::has<&T::m...>` | Describes a structural pattern over the listed data members. |
-| `ptn::has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. Experimental until v1.0. |
+| `ptn::has<&T::m...>(p...)` | Matches each listed member against a subpattern; `$` at a position binds that member. |
 | `ptn::some`, `ptn::some(p)`, `ptn::none` | Match present and empty states of an optional or pointer. `ptn::some(p)` tests the contained value. |
-| `ptn::tup(p...)` | Matches each element of a tuple, pair or array against a subpattern. Experimental until v1.0. |
+| `ptn::tup(p...)` | Matches each element of a tuple, pair or array against a subpattern. |
 | `ptn::is<T>`, `ptn::alt<I>` | `std::variant` alternative by type or by index, optionally with a subpattern. |
 | `ptn::any`, `ptn::all`, `ptn::neg` | Pattern combinators (`\|\|`, `&&`, `!`). |
 | `ptn::static_on`, `PTN_ON` | Cached case packs. |
@@ -382,8 +382,9 @@ The full reference is in the [API documentation](https://patternia.cc/api/).
   | MSVC | 19.30 (Visual Studio 2022) |
   | clang-cl | 18, with an MSVC 19.30+ toolset |
 
-CI builds and tests GCC 11/13 and Clang 14/16/18 on Linux (C++17 through
-C++26), and MSVC and clang-cl on Windows (C++20 through C++26).
+CI builds and tests GCC 11/13/14 and Clang 14/16/18 on Linux (C++17
+through C++26), Apple Clang on macOS (C++17 through C++26), and MSVC
+and clang-cl on Windows (C++17 through C++23).
 
 ## Installation
 

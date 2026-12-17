@@ -1,6 +1,6 @@
 #pragma once
 
-// Tuple pattern: `tup(ps...)` (experimental).
+// Tuple pattern: `tup(ps...)`.
 //
 // Matches a tuple-like subject element by element: std::tuple,
 // std::pair, std::array, or any type that provides std::tuple_size

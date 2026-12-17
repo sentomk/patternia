@@ -43,7 +43,7 @@ delivery dependencies, not claims that the planned APIs exist today.
 
 ## v1.0 — Stable API: result types, nested patterns, and exhaustiveness { data-toc-label="v1.0" }
 
-**Status:** In progress
+**Status:** Release candidate ([v1.0.0-rc.1](changelog/v1.0.0-rc.1.md))
 
 This release combines the handler sugar already on `main` with a
 smaller, more uniform binding surface, nested and multi-subject
@@ -155,7 +155,7 @@ changing what the handler receives: `pt(_[is_prime], 0)`. It replaces
 
 ### Subpatterns on members
 
-**Implemented (experimental).** See
+**Implemented.** See
 [`ptn::has<...>(p...)`](api.md#has-subpatterns).
 
 `ptn::has<...>` takes one subpattern per listed member, including single
@@ -171,13 +171,11 @@ ptn::match(p) | on(
 ```
 
 Patterns nest to any depth, and the bindings of the subpatterns are
-concatenated in the order they are written. The new nested and
-multi-subject patterns ship as an experimental API for one minor
-version before their syntax is frozen.
+concatenated in the order they are written.
 
 ### Subpattern bindings and inline guards
 
-**Implemented (experimental)** for member subpatterns. See
+**Implemented** for member subpatterns. See
 [`ptn::has<...>(p...)`](api.md#has-subpatterns).
 
 `$` (or `ptn::bnd`) can appear at any subpattern position. Each `$` binds
@@ -215,9 +213,8 @@ handlers, such as `ptn::some(ptn::is<Circle>(ptn::has<&Circle::r>(ptn::bnd)))[pt
 
 ### Tuple patterns and multiple subjects
 
-**Implemented (experimental).** See [`ptn::tup`](api.md#tup) and
-[`ptn::match(a, b, ...)`](api.md#match-multiple). Coverage across
-positions follows.
+**Implemented.** See [`ptn::tup`](api.md#tup) and
+[`ptn::match(a, b, ...)`](api.md#match-multiple).
 
 `ptn::tup(...)` matches a tuple-like subject element by element, and
 `ptn::match(a, b, ...)` matches several subjects together:
