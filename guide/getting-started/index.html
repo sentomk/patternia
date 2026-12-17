@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://patternia.cc/guide/getting-started/">
       
       
-        <link rel="prev" href="../../tutorials/sphere-constraint/">
+        <link rel="prev" href="../..">
       
       
         <link rel="next" href="../installation/">
@@ -236,26 +236,6 @@
   
   
   
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../tutorials/from-control-flow/" class="md-tabs__link">
-          
-  
-  
-  Tutorials
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
     
   
   
@@ -267,6 +247,26 @@
   
   
   Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/from-control-flow/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
 
         </a>
       </li>
@@ -428,6 +428,423 @@
       
   
   
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-try-it-in-10-seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Try It in 10 Seconds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-core-mental-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Core Mental Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-matching-values-intervals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Matching Values &amp; Intervals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-variants-compile-time-exhaustiveness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Variants &amp; Compile-Time Exhaustiveness
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-optionals-pointers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Optionals &amp; Pointers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-structs-tuples-multiple-subjects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Structs, Tuples &amp; Multiple Subjects
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Structs, Tuples &amp; Multiple Subjects">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#struct-members-ptnhastmp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Struct members: ptn::has&lt;&amp;T::m...&gt;(p...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuples-and-multiple-subjects-ptntup-ptnmatcha-b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuples and multiple subjects: ptn::tup(...) &amp; ptn::match(a, b, ...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-bindings-guards-expressions-return-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Bindings, Guards, Expressions &amp; Return Types
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Bindings, Guards, Expressions &amp; Return Types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bindings-and-guards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bindings and guards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explicit-result-types-and-handler-piping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explicit result types and handler piping
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-checked-domains-one-and-onptnwithinl-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Checked Domains: on&lt;E&gt; and on&lt;ptn::within&lt;L, H&gt;&gt;
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-owned-subjects-move-only-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Owned Subjects &amp; Move-Only Types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Next Steps
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../patterns-cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patterns Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../common-mistakes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common Mistakes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance-tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Tuning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
   
   
     
@@ -444,10 +861,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
             
   
   
@@ -465,8 +882,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -603,311 +1020,6 @@
     
   
     Example - Geometric Constraint Matching
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-    
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Guide
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Guide
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Getting Started
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Getting Started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Install
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#first-match" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        First Match
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#side-effects-and-returned-values" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Side Effects and Returned Values
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#binding" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Binding
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#guards" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Guards
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#structural-matching" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Structural Matching
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#variant-matching" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Variant Matching
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#cached-hot-paths" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cached Hot Paths
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Tests
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#next" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Next
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../installation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Installation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../performance-tuning/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Performance Tuning
   
 
     
@@ -1747,10 +1859,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#1-try-it-in-10-seconds" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install
+        1. Try It in 10 Seconds
       
     </span>
   </a>
@@ -1758,10 +1870,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#first-match" class="md-nav__link">
+  <a href="#2-core-mental-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        First Match
+        2. Core Mental Model
       
     </span>
   </a>
@@ -1769,10 +1881,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#side-effects-and-returned-values" class="md-nav__link">
+  <a href="#3-matching-values-intervals" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Side Effects and Returned Values
+        3. Matching Values &amp; Intervals
       
     </span>
   </a>
@@ -1780,10 +1892,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#binding" class="md-nav__link">
+  <a href="#4-variants-compile-time-exhaustiveness" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Binding
+        4. Variants &amp; Compile-Time Exhaustiveness
       
     </span>
   </a>
@@ -1791,10 +1903,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#guards" class="md-nav__link">
+  <a href="#5-optionals-pointers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Guards
+        5. Optionals &amp; Pointers
       
     </span>
   </a>
@@ -1802,10 +1914,88 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#structural-matching" class="md-nav__link">
+  <a href="#6-structs-tuples-multiple-subjects" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Structural Matching
+        6. Structs, Tuples &amp; Multiple Subjects
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Structs, Tuples &amp; Multiple Subjects">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#struct-members-ptnhastmp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Struct members: ptn::has&lt;&amp;T::m...&gt;(p...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tuples-and-multiple-subjects-ptntup-ptnmatcha-b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuples and multiple subjects: ptn::tup(...) &amp; ptn::match(a, b, ...)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-bindings-guards-expressions-return-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Bindings, Guards, Expressions &amp; Return Types
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Bindings, Guards, Expressions &amp; Return Types">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bindings-and-guards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bindings and guards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#explicit-result-types-and-handler-piping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Explicit result types and handler piping
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-checked-domains-one-and-onptnwithinl-h" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Checked Domains: on&lt;E&gt; and on&lt;ptn::within&lt;L, H&gt;&gt;
       
     </span>
   </a>
@@ -1813,10 +2003,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#variant-matching" class="md-nav__link">
+  <a href="#9-owned-subjects-move-only-types" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Variant Matching
+        9. Owned Subjects &amp; Move-Only Types
       
     </span>
   </a>
@@ -1824,32 +2014,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cached-hot-paths" class="md-nav__link">
+  <a href="#next-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cached Hot Paths
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Tests
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#next" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Next
+        Next Steps
       
     </span>
   </a>
@@ -1877,183 +2045,274 @@
 
 
 <h1 id="getting-started">Getting Started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/SentoMK/patternia.git
-<span class="nb">cd</span><span class="w"> </span>patternia
-cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DCMAKE_BUILD_TYPE<span class="o">=</span>Debug
-cmake<span class="w"> </span>--build<span class="w"> </span>build
-</code></pre></div>
-<p>Patternia is header-only.
-Including <code>ptn/patternia.hpp</code> is enough to use the library.</p>
+<p>This guide takes you from zero to idiomatic Patternia 1.0 in five minutes.</p>
 <hr />
-<h2 id="first-match">First Match<a class="headerlink" href="#first-match" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ptn/patternia.hpp&gt;</span>
+<h2 id="1-try-it-in-10-seconds">1. Try It in 10 Seconds<a class="headerlink" href="#1-try-it-in-10-seconds" title="Permanent link">&para;</a></h2>
+<p>The fastest way to test Patternia is the generated single header:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
+</code></pre></div>
+<p>Create <code>hello.cpp</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">"patternia.hpp"</span>
 
-<span class="kt">int</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdio&gt;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">5</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
-<span class="w">  </span><span class="p">);</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">15</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">      </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizzbuzz"</span><span class="p">,</span>
+<span class="w">      </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"fizz"</span><span class="p">,</span>
+<span class="w">      </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"buzz"</span><span class="p">,</span>
+<span class="w">      </span><span class="n">_</span><span class="w">              </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"number"</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">printf</span><span class="p">(</span><span class="s">"%2d -&gt; %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Read this as:</p>
+<p>Compile with any C++17 compiler:</p>
+<div class="highlight"><pre><span></span><code>c++<span class="w"> </span>-std<span class="o">=</span>c++17<span class="w"> </span>-O2<span class="w"> </span>hello.cpp<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./a.out
+</code></pre></div>
+<p>For CMake <code>FetchContent</code>, <code>find_package()</code>, CPM, or vcpkg, see
+<a href="../installation/">Installation</a>.</p>
+<hr />
+<h2 id="2-core-mental-model">2. Core Mental Model<a class="headerlink" href="#2-core-mental-model" title="Permanent link">&para;</a></h2>
+<p>Every match has the same pipeline shape:</p>
+<div class="highlight"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">subject</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">pattern_1</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handler_1</span><span class="p">,</span>
+<span class="w">  </span><span class="n">pattern_2</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">handler_2</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">fallback</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>Keep four rules in mind:</p>
 <ol>
-<li>Start matching <code>x</code>.</li>
-<li>Try the cases in order.</li>
-<li>Use <code>_</code> for the final fallback.</li>
+<li><strong>First match wins</strong>: cases are checked top to bottom; only the first
+   matching case runs its handler.</li>
+<li><strong>Matches are expressions</strong>: every handler returns a compatible type (or
+   all return <code>void</code>), and the match evaluates to the selected handler's
+   result.</li>
+<li><strong>Handlers can be values, lambdas, or expressions</strong>: <code>&gt;&gt; 42</code>,
+   <code>&gt;&gt; [](int x) { return x * 2; }</code>, and <code>&gt;&gt; (_ * 2)</code> are all valid.</li>
+<li><strong>Recommended import style</strong>: write <code>using namespace ptn::unqualified;</code>
+   inside a function or namespace to bring in only <code>on</code>, <code>_</code>, <code>$</code>, and <code>bnd</code>,
+   while keeping patterns qualified (<code>ptn::eq</code>, <code>ptn::is</code>, <code>ptn::has</code>,
+   <code>ptn::some</code>, <code>ptn::tup</code>). This prevents name clashes with local variables
+   and ADL (<code>using namespace ptn;</code> still works if you prefer it).</li>
 </ol>
 <hr />
-<h2 id="side-effects-and-returned-values">Side Effects and Returned Values<a class="headerlink" href="#side-effects-and-returned-values" title="Permanent link">&para;</a></h2>
-<p>Patternia matches are expressions.
-Handlers can return values or perform side effects.</p>
+<h2 id="3-matching-values-intervals">3. Matching Values &amp; Intervals<a class="headerlink" href="#3-matching-values-intervals" title="Permanent link">&para;</a></h2>
+<p>Use <code>ptn::eq&lt;V&gt;</code> for compile-time constants and <code>ptn::eq&lt;&gt;(v)</code> for runtime
+values. Dense <code>ptn::eq&lt;V&gt;</code> lists compile to a single <code>switch</code> / jump table:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
-<span class="kt">void</span><span class="w"> </span><span class="nf">log_value</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"one</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"two</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"other</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">http_class</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">custom_code</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">200</span><span class="o">&gt;</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"ok"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">404</span><span class="o">&gt;</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"not found"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">custom_code</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"custom"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="mi">600</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"server error"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">_</span><span class="w">                   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"other"</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">score</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
+<ul>
+<li><code>ptn::range&lt;L, H&gt;</code> matches the half-open integer interval <code>[L, H)</code>.</li>
+<li>In C++20 and later, <code>ptn::eq&lt;V&gt;</code> also accepts string literals
+  (<code>ptn::eq&lt;"GET"&gt;</code>) and floating-point / structural class-type constants.</li>
+<li>Combine patterns with <code>ptn::any(...)</code> / <code>||</code>, <code>ptn::all(...)</code> / <code>&amp;&amp;</code>, and
+  <code>ptn::neg(...)</code> / <code>!</code>. Plain values work directly inside combinators and
+  subpatterns: <code>(ptn::eq&lt;' '&gt; || '\t' || '\n') &gt;&gt; "space"</code>.</li>
+</ul>
 <hr />
-<h2 id="binding">Binding<a class="headerlink" href="#binding" title="Permanent link">&para;</a></h2>
-<p>Use <code>$</code> or <code>$(...)</code> when the handler needs data from the match.</p>
+<h2 id="4-variants-compile-time-exhaustiveness">4. Variants &amp; Compile-Time Exhaustiveness<a class="headerlink" href="#4-variants-compile-time-exhaustiveness" title="Permanent link">&para;</a></h2>
+<p>Use <code>ptn::is&lt;T&gt;</code> (by type) or <code>ptn::alt&lt;I&gt;</code> (by index) to match
+<code>std::variant</code>. When a pattern binds nothing explicitly, a 1-argument handler
+receives the <strong>narrowed value</strong> automatically — no <code>$(...)</code> wrapper needed:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
-<span class="kt">int</span><span class="w"> </span><span class="nf">identity</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="w">  </span><span class="p">);</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">Circle</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">Square</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">side</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="k">using</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Circle</span><span class="p">,</span><span class="w"> </span><span class="n">Square</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kt">double</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Circle</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">3.14159</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">Square</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">Square</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">side</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">q</span><span class="p">.</span><span class="n">side</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// complete: no `_` required</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Use <code>$</code> to bind the whole subject.
-Use <code>$(...)</code> to bind under a subpattern.</p>
+<p>If you later add <code>Triangle</code> to <code>Shape</code>, <code>area</code> fails to compile until you
+handle <code>ptn::is&lt;Triangle&gt;</code>. Duplicate or shadowed cases are also rejected at
+compile time.</p>
+<p>Compile-time exhaustiveness works for:</p>
+<ul>
+<li><code>std::variant&lt;Ts...&gt;</code> (by <code>ptn::is&lt;T&gt;</code> or <code>ptn::alt&lt;I&gt;</code>)</li>
+<li><code>bool</code> (<code>ptn::eq&lt;true&gt;</code>, <code>ptn::eq&lt;false&gt;</code>)</li>
+<li>One-byte enumerations (e.g. <code>enum class State : std::uint8_t</code>)</li>
+<li><code>std::optional&lt;T&gt;</code> and pointers (<code>ptn::some</code> and <code>ptn::none</code>)</li>
+<li>Tuples, multi-subject matches, and nested <code>is</code>/<code>alt</code>/<code>some</code> patterns</li>
+<li>Integers constrained with <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code></li>
+</ul>
 <hr />
-<h2 id="guards">Guards<a class="headerlink" href="#guards" title="Permanent link">&para;</a></h2>
-<p>Attach a guard with <code>[]</code>.</p>
+<h2 id="5-optionals-pointers">5. Optionals &amp; Pointers<a class="headerlink" href="#5-optionals-pointers" title="Permanent link">&para;</a></h2>
+<p><code>ptn::some</code> and <code>ptn::none</code> work uniformly on <code>std::optional</code>, raw pointers,
+<code>std::unique_ptr</code>, and <code>std::shared_ptr</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
-<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">bucket</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"small"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"other"</span>
-<span class="w">  </span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">unwrap_or_default</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="n">opt</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">opt</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">none</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// exhaustive</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>To compare fields in a structural guard, bind each field with <code>$</code> and
-receive its value as a lambda parameter:</p>
+<ul>
+<li><code>ptn::some</code> passes the contained value / pointee directly to a 1-argument
+  handler.</li>
+<li><code>ptn::some(subpattern)</code> tests the inner value against any nested pattern.</li>
+</ul>
+<hr />
+<h2 id="6-structs-tuples-multiple-subjects">6. Structs, Tuples &amp; Multiple Subjects<a class="headerlink" href="#6-structs-tuples-multiple-subjects" title="Permanent link">&para;</a></h2>
+<h3 id="struct-members-ptnhastmp">Struct members: <code>ptn::has&lt;&amp;T::m...&gt;(p...)</code><a class="headerlink" href="#struct-members-ptnhastmp" title="Permanent link">&para;</a></h3>
+<p>Bind a reusable structural matcher with <code>constexpr auto</code>, then pass one
+subpattern per listed member:</p>
 <div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
 
-<span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
-<span class="p">};</span>
-
+<span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
 <span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
 
-<span class="kt">bool</span><span class="w"> </span><span class="nf">on_unit_circle</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">locate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-
-<span class="kt">bool</span><span class="w"> </span><span class="nf">on_diagonal</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span>
+<span class="w">    </span><span class="n">pt</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                        </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"origin"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                 </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"positive x axis"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"diagonal"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">_</span><span class="w">                                               </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"elsewhere"</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
-<hr />
-<h2 id="structural-matching">Structural Matching<a class="headerlink" href="#structural-matching" title="Permanent link">&para;</a></h2>
-<p>Use <code>ptn::has&lt;&gt;</code> to describe object structure and <code>$(...)</code> to bind selected members.</p>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
-
-<span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
-<span class="p">};</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="o">&amp;</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<hr />
-<h2 id="variant-matching">Variant Matching<a class="headerlink" href="#variant-matching" title="Permanent link">&para;</a></h2>
-<p>Use <code>ptn::is&lt;T&gt;</code> for type-based dispatch and <code>ptn::alt&lt;I&gt;</code> for index-based dispatch.</p>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
-
-<span class="k">using</span><span class="w"> </span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">;</span>
-
-<span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Value</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"int"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="s">"str:"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"other"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<hr />
-<h2 id="cached-hot-paths">Cached Hot Paths<a class="headerlink" href="#cached-hot-paths" title="Permanent link">&para;</a></h2>
-<p>If the same case pack is reused on a hot path, cache it:</p>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">classify_fast</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PTN_ON</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Or:</p>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">classify_fast</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">static_on</span><span class="p">([]</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">      </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">      </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-<span class="w">      </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
-<span class="w">    </span><span class="p">);</span>
-<span class="w">  </span><span class="p">});</span>
-<span class="p">}</span>
-</code></pre></div>
-<hr />
-<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DPTN_BUILD_TESTS<span class="o">=</span>ON
-cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>ptn_tests
-ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class="w"> </span>--output-on-failure
-</code></pre></div>
-<hr />
-<h2 id="next">Next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Read the <a href="../../api/">API reference</a></li>
-<li>Read the <a href="../../design-overview/">design overview</a></li>
-<li>Continue with the tutorials under <code>docs/tutorials/</code></li>
+<li><code>$</code> (or <code>ptn::bnd</code>) in any slot binds that member; bindings arrive in the
+  handler left to right.</li>
+<li>Wrap a lambda guard in extra parentheses <code>[([](...){...})]</code> so C++ does not
+  parse <code>[[</code> as an attribute.</li>
+<li>Single-member checks need no separate syntax: <code>ptn::has&lt;&amp;Point::y&gt;(0)</code>.</li>
+</ul>
+<h3 id="tuples-and-multiple-subjects-ptntup-ptnmatcha-b">Tuples and multiple subjects: <code>ptn::tup(...)</code> &amp; <code>ptn::match(a, b, ...)</code><a class="headerlink" href="#tuples-and-multiple-subjects-ptntup-ptnmatcha-b" title="Permanent link">&para;</a></h3>
+<p>Match <code>std::tuple</code>, <code>std::pair</code>, <code>std::array</code>, or multiple subjects at once:</p>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">combine</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">lhs</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">rhs</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">lhs</span><span class="p">,</span><span class="w"> </span><span class="n">rhs</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">true</span><span class="o">&gt;</span><span class="p">,</span><span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">true</span><span class="o">&gt;</span><span class="p">)</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">true</span><span class="o">&gt;</span><span class="p">,</span><span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">true</span><span class="o">&gt;</span><span class="p">)</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">tup</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="nb">false</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="p">);</span><span class="w">   </span><span class="c1">// exhaustive across both positions</span>
+<span class="p">}</span>
+</code></pre></div>
+<hr />
+<h2 id="7-bindings-guards-expressions-return-types">7. Bindings, Guards, Expressions &amp; Return Types<a class="headerlink" href="#7-bindings-guards-expressions-return-types" title="Permanent link">&para;</a></h2>
+<h3 id="bindings-and-guards">Bindings and guards<a class="headerlink" href="#bindings-and-guards" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>$</code> binds the whole subject; <code>$(p)</code> matches <code>p</code> and binds its exposed value.</li>
+<li><code>ptn::bnd</code> is the standard C++ spelling of <code>$</code> for <code>-pedantic-errors</code> or
+  <code>-fno-dollars-in-identifiers</code> builds (define <code>PTN_NO_DOLLAR</code> to disable <code>$</code>
+  completely).</li>
+<li><code>$[cond]</code> matches, binds, and checks <code>cond</code>; <code>_[cond]</code> checks <code>cond</code>
+  without binding anything.</li>
+<li>Single-binding expression handlers avoid lambda boilerplate:</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">clamp_positive</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<span class="w">    </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span>
+<span class="w">    </span><span class="n">_</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="explicit-result-types-and-handler-piping">Explicit result types and handler piping<a class="headerlink" href="#explicit-result-types-and-handler-piping" title="Permanent link">&para;</a></h3>
+<p>When branches return different types convertible to a target <code>R</code> (such as
+<code>std::variant</code> alternatives or <code>std::string</code>), name <code>R</code> once on <code>ptn::match&lt;R&gt;</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Celsius</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+
+<span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="nf">label</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"ok"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">_</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"error"</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="n">Celsius</span><span class="w"> </span><span class="nf">to_celsius</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">_</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">to</span><span class="o">&lt;</span><span class="n">Celsius</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>ptn::to&lt;T&gt;</code> constructs <code>T</code> from the case's bindings.</li>
+<li><code>case | f</code> pipes the handler's result into <code>f</code> without copying bound values.</li>
+</ul>
+<hr />
+<h2 id="8-checked-domains-one-and-onptnwithinl-h">8. Checked Domains: <code>on&lt;E&gt;</code> and <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code><a class="headerlink" href="#8-checked-domains-one-and-onptnwithinl-h" title="Permanent link">&para;</a></h2>
+<p>When a value comes from outside the type system (an integer protocol code or
+score), declare its valid domain directly on <code>on&lt;...&gt;</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Status</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">Retry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">Failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">describe_status</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">raw_code</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">raw_code</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Ok</span><span class="o">&gt;</span><span class="w">     </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"ok"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Retry</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Status</span><span class="o">::</span><span class="n">Failed</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"failed"</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">grade</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="o">&lt;</span><span class="n">ptn</span><span class="o">::</span><span class="n">within</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;&gt;</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"retry"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">range</span><span class="o">&lt;</span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">101</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"pass"</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Both domains validate input <strong>before</strong> dispatch and throw <code>ptn::bad_domain</code>
+(derived from <code>std::out_of_range</code>, or call <code>std::abort</code> without exceptions) if
+the input is out of domain.</p>
+<hr />
+<h2 id="9-owned-subjects-move-only-types">9. Owned Subjects &amp; Move-Only Types<a class="headerlink" href="#9-owned-subjects-move-only-types" title="Permanent link">&para;</a></h2>
+<p>Lvalues are borrowed (<code>const T &amp;</code>). Rvalues (<code>ptn::match(std::move(x))</code> or
+<code>ptn::match(make_value())</code>) are owned by the match context: patterns and
+guards inspect them by <code>const &amp;</code>, rejected cases leave them untouched, and
+only the winning handler receives rvalue bindings:</p>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">ptn</span><span class="o">::</span><span class="nn">unqualified</span><span class="p">;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">consume</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">unique_ptr</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ptr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">ptr</span><span class="p">))</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="p">(</span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">some</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">none</span><span class="w">           </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<hr />
+<h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><a href="../patterns-cookbook/">Patterns Cookbook</a></strong> — Real-world recipes (ASTs,
+  state machines, nested structs, move-only pipelines, strict builds).</li>
+<li><strong><a href="../common-mistakes/">Common Mistakes</a></strong> — Fast fixes for common compiler
+  diagnostics.</li>
+<li><strong><a href="../performance-tuning/">Performance Tuning</a></strong> — Keep matches compiled to
+  a single <code>switch</code> and cache hot case packs with <code>PTN_ON</code>.</li>
+<li><strong><a href="../../api/">API Reference</a></strong> — Full specification of every pattern and
+  utility.</li>
+<li><strong><a href="https://github.com/sentomk/patternia/tree/main/examples/brainfuck">Brainfuck Compiler Example</a></strong> —
+  A complete multi-pass compiler written in Patternia 1.0.</li>
 </ul>
 
 
@@ -2090,7 +2349,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../../tutorials/sphere-constraint/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Example - Geometric Constraint Matching">
+          <a href="../.." class="md-footer__link md-footer__link--prev" aria-label="Previous: Home">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2100,7 +2359,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build<span class=
                 Previous
               </span>
               <div class="md-ellipsis">
-                Example - Geometric Constraint Matching
+                Home
               </div>
             </div>
           </a>

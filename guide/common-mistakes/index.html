@@ -15,6 +15,10 @@
         <link rel="canonical" href="https://patternia.cc/guide/common-mistakes/">
       
       
+        <link rel="prev" href="../patterns-cookbook/">
+      
+      
+        <link rel="next" href="../performance-tuning/">
       
       
         
@@ -25,7 +29,7 @@
     
     
       
-        <title>Common mistakes - Patternia</title>
+        <title>Common Mistakes - Patternia</title>
       
     
     
@@ -111,7 +115,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Common mistakes
+              Common Mistakes
             
           </span>
         </div>
@@ -232,15 +236,17 @@
   
   
   
+    
+  
   
     
     
-      <li class="md-tabs__item">
-        <a href="../../tutorials/from-control-flow/" class="md-tabs__link">
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../getting-started/" class="md-tabs__link">
           
   
   
-  Tutorials
+  Guide
 
         </a>
       </li>
@@ -256,11 +262,11 @@
     
     
       <li class="md-tabs__item">
-        <a href="../getting-started/" class="md-tabs__link">
+        <a href="../../tutorials/from-control-flow/" class="md-tabs__link">
           
   
   
-  Guide
+  Tutorials
 
         </a>
       </li>
@@ -422,6 +428,367 @@
       
   
   
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../patterns-cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patterns Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common Mistakes
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Common Mistakes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-writing-0-1-instead-of-ptneq0-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Writing 0 &gt;&gt; 1 instead of ptn::eq&lt;0&gt; &gt;&gt; 1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passing-runtime-value-to-val" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Passing a runtime variable to ptn::eq&lt;V&gt;
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-non-exhaustive-match-missing-case-or-missing-_" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Non-exhaustive match (missing case or missing _)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-redundant-unreachable-case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Redundant / unreachable case
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-parsed-as-a-c-attribute-in-lambda-guards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. [[ parsed as a C++ attribute in lambda guards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-mismatched-branch-return-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Mismatched branch return types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-confusing-alone-with-narrowed-handlers-or-pattern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Confusing $ alone with narrowed handlers or $(pattern)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-handler-arity-mismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Handler arity mismatch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-capturing-local-variables-inside-ptn_on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Capturing local variables inside PTN_ON
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-rejected-under-pedantic-errors-or-fno-dollars-in-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. $ rejected under -pedantic-errors or -fno-dollars-in-identifiers
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance-tuning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Tuning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
   
   
     
@@ -438,10 +805,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
         
           
-          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
             
   
   
@@ -459,8 +826,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_2">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -597,149 +964,6 @@
     
   
     Example - Geometric Constraint Matching
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Guide
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Guide
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../getting-started/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Getting Started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../installation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Installation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../performance-tuning/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Performance Tuning
   
 
     
@@ -1569,6 +1793,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -1577,10 +1803,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#common-mistakes" class="md-nav__link">
+  <a href="#1-writing-0-1-instead-of-ptneq0-1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Common Mistakes
+        1. Writing 0 &gt;&gt; 1 instead of ptn::eq&lt;0&gt; &gt;&gt; 1
       
     </span>
   </a>
@@ -1591,7 +1817,7 @@
   <a href="#passing-runtime-value-to-val" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Passing a run-time value to ptn::eq&lt;V&gt;
+        2. Passing a runtime variable to ptn::eq&lt;V&gt;
       
     </span>
   </a>
@@ -1599,10 +1825,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#missing-wildcard-fallback" class="md-nav__link">
+  <a href="#3-non-exhaustive-match-missing-case-or-missing-_" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Missing wildcard fallback
+        3. Non-exhaustive match (missing case or missing _)
       
     </span>
   </a>
@@ -1610,10 +1836,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#lambda-captures-in-ptn_on" class="md-nav__link">
+  <a href="#4-redundant-unreachable-case" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Lambda captures in PTN_ON
+        4. Redundant / unreachable case
       
     </span>
   </a>
@@ -1621,10 +1847,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#misusing-the-binding-wildcard-alone-vs-pattern" class="md-nav__link">
+  <a href="#5-parsed-as-a-c-attribute-in-lambda-guards" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Misusing the binding wildcard $ alone vs $(pattern)
+        5. [[ parsed as a C++ attribute in lambda guards
       
     </span>
   </a>
@@ -1632,10 +1858,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#handler-arity-mismatch" class="md-nav__link">
+  <a href="#6-mismatched-branch-return-types" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Handler arity mismatch
+        6. Mismatched branch return types
       
     </span>
   </a>
@@ -1643,10 +1869,43 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#return-type-inconsistency" class="md-nav__link">
+  <a href="#7-confusing-alone-with-narrowed-handlers-or-pattern" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Return type inconsistency
+        7. Confusing $ alone with narrowed handlers or $(pattern)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-handler-arity-mismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Handler arity mismatch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-capturing-local-variables-inside-ptn_on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Capturing local variables inside PTN_ON
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-rejected-under-pedantic-errors-or-fno-dollars-in-identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. $ rejected under -pedantic-errors or -fno-dollars-in-identifiers
       
     </span>
   </a>
@@ -1673,144 +1932,147 @@
   
 
 
-  <h1>Common mistakes</h1>
-
-<h2 id="common-mistakes">Common Mistakes<a class="headerlink" href="#common-mistakes" title="Permanent link">&para;</a></h2>
-<p>This guide covers typical errors when using Patternia and explains what the compiler diagnostics mean.</p>
-<h2 id="passing-runtime-value-to-val">Passing a run-time value to <code>ptn::eq&lt;V&gt;</code><a class="headerlink" href="#passing-runtime-value-to-val" title="Permanent link">&para;</a></h2>
-<p>The <code>ptn::eq&lt;V&gt;</code> pattern is for compile-time constants. It allows the compiler to generate optimized jump tables or direct comparisons.</p>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="o">**</span><span class="w"> </span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">atoi</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
-<span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
-
-<span class="w">  </span><span class="c1">// Error: target is not a constant expression</span>
-<span class="w">  </span><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">target</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"non-type template argument is not a constant expression" or "the value of 'target' is not usable in a constant expression".</p>
-</blockquote>
-<p><strong>Fix:</strong> Pass a run-time value in parentheses: <code>ptn::eq&lt;&gt;(v)</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span>
-<span class="p">);</span>
-</code></pre></div>
-<h2 id="missing-wildcard-fallback">Missing wildcard fallback<a class="headerlink" href="#missing-wildcard-fallback" title="Permanent link">&para;</a></h2>
-<p>Patternia requires exhaustive matching. If you don't provide a catch-all case, the matcher won't compile because it cannot guarantee a return value for all possible inputs.</p>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span>
-<span class="w">    </span><span class="c1">// Error: no fallback provided</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"static_assert failed: match must be exhaustive" or a long error involving <code>unresolved_match</code> types.</p>
-</blockquote>
-<p><strong>Fix:</strong> Add a wildcard <code>_</code> fallback.</p>
-<div class="highlight"><pre><span></span><code><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">-1</span>
-<span class="p">);</span>
-</code></pre></div>
-<h2 id="lambda-captures-in-ptn_on">Lambda captures in PTN_ON<a class="headerlink" href="#lambda-captures-in-ptn_on" title="Permanent link">&para;</a></h2>
-<p>The <code>PTN_ON</code> macro caches the entire matcher in a function-local static variable. This means any handlers inside it must be stateless.</p>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">limit</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PTN_ON</span><span class="p">(</span>
-<span class="w">    </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">limit</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="c1">// Error: 'limit' cannot be captured</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"a static variable cannot have a non-static data member as a capture" or "lambda in a static context cannot capture variables".</p>
-</blockquote>
-<p><strong>Fix:</strong> Use the raw <code>on(...)</code> pipeline if you need captures, or pass state through a handler struct.</p>
-<div class="highlight"><pre><span></span><code><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">$</span><span class="p">[</span><span class="n">_</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">limit</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<span class="p">);</span>
-</code></pre></div>
-<h2 id="misusing-the-binding-wildcard-alone-vs-pattern">Misusing the binding wildcard <code>$</code> alone vs <code>$(pattern)</code><a class="headerlink" href="#misusing-the-binding-wildcard-alone-vs-pattern" title="Permanent link">&para;</a></h2>
-<p>The <code>$</code> wildcard binds the entire subject to a handler argument. If you want to bind a specific sub-pattern or type, you must wrap it in <code>$(...)</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">;</span>
-
-<span class="kt">void</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">Value</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="c1">// Wrong: $ alone matches everything and binds it as Value</span>
-<span class="w">    </span><span class="n">$</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span><span class="w"> </span>
-
-<span class="w">    </span><span class="c1">// Correct: $(ptn::is&lt;int&gt;) binds only when it's an int</span>
-<span class="w">    </span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]{}</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"no matching function for call to object of type '(lambda)'" because the handler expects <code>int</code> but <code>$</code> provides the original subject type.</p>
-</blockquote>
-<p><strong>Fix:</strong> Use <code>$(pattern)</code> to bind specific patterns. Use <code>$</code> only when you want to bind the whole subject regardless of its internal structure.</p>
-<h2 id="handler-arity-mismatch">Handler arity mismatch<a class="headerlink" href="#handler-arity-mismatch" title="Permanent link">&para;</a></h2>
-<p>The number of arguments in your lambda handler must exactly match the number of bindings produced by the pattern.</p>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">Point</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
-
-<span class="kt">void</span><span class="w"> </span><span class="nf">move</span><span class="p">(</span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">    </span><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// Error: pattern binds 2 values, handler takes 1</span>
-<span class="w">      </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[]{}</span>
-<span class="w">  </span><span class="p">);</span>
-<span class="p">}</span>
-</code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"static_assert failed: handler arity does not match pattern bindings" or "too few arguments to function call".</p>
-</blockquote>
-<p><strong>Fix:</strong> Match the handler parameters to the pattern bindings.</p>
-<div class="highlight"><pre><span></span><code><span class="n">$</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">", "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
-<span class="p">}</span>
-</code></pre></div>
-<h2 id="return-type-inconsistency">Return type inconsistency<a class="headerlink" href="#return-type-inconsistency" title="Permanent link">&para;</a></h2>
-<p>When using <code>ptn::match</code> as an expression, every case must return the same type (or types that share a common result type like a base class or <code>std::common_type</code>).</p>
-<div class="highlight"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w">      </span><span class="c1">// Returns int</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"error"</span><span class="p">,</span><span class="w">  </span><span class="c1">// Returns const char*</span>
+<h1 id="common-mistakes">Common Mistakes<a class="headerlink" href="#common-mistakes" title="Permanent link">&para;</a></h1>
+<p>Typical mistakes when learning Patternia 1.0, what the compiler error means,
+and how to fix each one.</p>
+<hr />
+<h2 id="1-writing-0-1-instead-of-ptneq0-1">1. Writing <code>0 &gt;&gt; 1</code> instead of <code>ptn::eq&lt;0&gt; &gt;&gt; 1</code><a class="headerlink" href="#1-writing-0-1-instead-of-ptneq0-1" title="Permanent link">&para;</a></h2>
+<p>In C++, <code>operator&gt;&gt;</code> cannot be overloaded when both operands are built-in
+types, so <code>0 &gt;&gt; 1</code> is parsed as a bit shift (<code>0</code>), not a Patternia case.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Error: 0 &gt;&gt; 1 evaluates to int(0), which is not a case</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="mi">0</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
 <span class="p">);</span>
 </code></pre></div>
-<blockquote>
-<p>What the compiler says:
-"static_assert failed: all handlers must return the same type" or "no matching member function for call to 'apply'".</p>
-</blockquote>
-<p><strong>Fix:</strong> Ensure all branches return compatible types. Use explicit casts or <code>std::string</code> constructors if the types must differ.</p>
-<div class="highlight"><pre><span></span><code><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"100"</span><span class="p">),</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"error"</span><span class="p">),</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="p">(</span><span class="s">"0"</span><span class="p">)</span>
+<p><strong>Fix:</strong> Wrap the literal in <code>ptn::eq&lt;0&gt;</code> (compile-time constant) or
+<code>ptn::eq&lt;&gt;(v)</code> (runtime value):</p>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="n">_</span><span class="w">          </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">0</span>
 <span class="p">);</span>
 </code></pre></div>
-<p>Or name the result type once with <code>ptn::match&lt;R&gt;(x)</code>. Each handler's result
-then only has to convert to <code>R</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"100"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"error"</span><span class="p">,</span>
-<span class="w">  </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="s">"0"</span>
+<p>(Plain values <em>are</em> accepted inside patterns such as <code>ptn::any(0, 1)</code>,
+<code>ptn::some(0)</code>, <code>ptn::tup(0, _)</code>, and <code>ptn::has&lt;&amp;Point::x&gt;(0)</code>.)</p>
+<hr />
+<h2 id="passing-runtime-value-to-val">2. Passing a runtime variable to <code>ptn::eq&lt;V&gt;</code><a class="headerlink" href="#passing-runtime-value-to-val" title="Permanent link">&para;</a></h2>
+<p><code>ptn::eq&lt;V&gt;</code> takes a compile-time constant template argument.</p>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_target</span><span class="p">();</span>
+<span class="c1">// Error: 'target' is not a constant expression</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">target</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+</code></pre></div>
+<p><strong>Fix:</strong> Use <code>ptn::eq&lt;&gt;(target)</code> for runtime values:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+</code></pre></div>
+<hr />
+<h2 id="3-non-exhaustive-match-missing-case-or-missing-_">3. Non-exhaustive match (missing case or missing <code>_</code>)<a class="headerlink" href="#3-non-exhaustive-match-missing-case-or-missing-_" title="Permanent link">&para;</a></h2>
+<p>Every match must cover all possible values of its subject. For finite types
+(<code>std::variant</code>, <code>bool</code>, one-byte <code>enum class</code>, <code>std::optional</code>/pointers,
+checked <code>on&lt;ptn::within&lt;L, H&gt;&gt;</code>, and tuples/nested combinations of them),
+Patternia checks exhaustiveness at compile time and names the missing case in
+the diagnostic. For open types (<code>int</code>, <code>std::string</code>, wider enums), a total
+fallback (<code>_</code> or <code>$</code>) is required.</p>
+<div class="highlight"><pre><span></span><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Color</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint8_t</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Red</span><span class="p">,</span><span class="w"> </span><span class="n">Green</span><span class="p">,</span><span class="w"> </span><span class="n">Blue</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// Error: missing case Color::Blue</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">code</span><span class="p">(</span><span class="n">Color</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Color</span><span class="o">::</span><span class="n">Red</span><span class="o">&gt;</span><span class="w">   </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Color</span><span class="o">::</span><span class="n">Green</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Also note: runtime patterns (<code>ptn::eq&lt;&gt;(Color::Red)</code>) and guarded cases
+(<code>ptn::is&lt;Circle&gt;[...]</code>) never count as compile-time coverage.</p>
+<p><strong>Fix:</strong> Handle every remaining case with static patterns (<code>ptn::eq&lt;V&gt;</code>,
+<code>ptn::range&lt;L, H&gt;</code>, <code>ptn::is&lt;T&gt;</code>, <code>ptn::some</code>/<code>ptn::none</code>), or add a trailing
+<code>_</code> fallback.</p>
+<hr />
+<h2 id="4-redundant-unreachable-case">4. Redundant / unreachable case<a class="headerlink" href="#4-redundant-unreachable-case" title="Permanent link">&para;</a></h2>
+<p>On any checkable subject, a case that earlier cases already cover is a
+compile-time error:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Error: second ptn::is&lt;int&gt; is unreachable</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">3</span>
 <span class="p">);</span>
 </code></pre></div>
-<p>This is also how to return a <code>std::variant</code> whose alternatives have
-no common type.</p>
+<p>The same applies to enum aliases with identical underlying values. A trailing
+<code>_</code> or <code>$</code> after a complete list stays allowed.</p>
+<p><strong>Fix:</strong> Remove the unreachable case, or place the more specific/guarded case
+before the broader one.</p>
+<hr />
+<h2 id="5-parsed-as-a-c-attribute-in-lambda-guards">5. <code>[[</code> parsed as a C++ attribute in lambda guards<a class="headerlink" href="#5-parsed-as-a-c-attribute-in-lambda-guards" title="Permanent link">&para;</a></h2>
+<p>Writing a lambda immediately inside <code>[...]</code> creates <code>[[</code>, which C++ parses as
+the start of an attribute:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Error: syntax error because `[[` starts an attribute</span>
+<span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span>
+</code></pre></div>
+<p><strong>Fix:</strong> Wrap the lambda in parentheses:</p>
+<div class="highlight"><pre><span></span><code><span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)[([](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">})]</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nb">true</span>
+</code></pre></div>
+<hr />
+<h2 id="6-mismatched-branch-return-types">6. Mismatched branch return types<a class="headerlink" href="#6-mismatched-branch-return-types" title="Permanent link">&para;</a></h2>
+<p>When <code>ptn::match(x)</code> deduces its return type, all handlers must share a common
+type (<code>std::common_type</code>). Distinct <code>std::variant</code> alternatives or mixed
+<code>int</code> / <code>const char *</code> fail to deduce:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Error: no common type between Started and Stopped</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Started</span><span class="p">{},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Stop</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Stopped</span><span class="p">{}</span>
+<span class="p">);</span>
+</code></pre></div>
+<p><strong>Fix:</strong> Name the result type once with <code>ptn::match&lt;R&gt;(x)</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="n">Started</span><span class="p">,</span><span class="w"> </span><span class="n">Stopped</span><span class="o">&gt;&gt;</span><span class="p">(</span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Start</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Started</span><span class="p">{},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">eq</span><span class="o">&lt;</span><span class="n">Action</span><span class="o">::</span><span class="n">Stop</span><span class="o">&gt;</span><span class="w">  </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">Stopped</span><span class="p">{}</span>
+<span class="p">);</span>
+</code></pre></div>
+<hr />
+<h2 id="7-confusing-alone-with-narrowed-handlers-or-pattern">7. Confusing <code>$</code> alone with narrowed handlers or <code>$(pattern)</code><a class="headerlink" href="#7-confusing-alone-with-narrowed-handlers-or-pattern" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A non-binding pattern (<code>ptn::is&lt;int&gt;</code>, <code>ptn::some</code>) already passes the
+  narrowed value to a 1-argument handler — you do not need <code>$(...)</code> unless
+  attaching a guard like <code>$(ptn::is&lt;int&gt;)[_ &gt; 0]</code> or binding both the whole
+  subject and subpatterns.</li>
+<li><code>$</code> alone matches <strong>every</strong> value and binds the entire subject (e.g. the
+  whole <code>std::variant</code>, not its <code>int</code> alternative).</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="n">Value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">variant</span><span class="o">&lt;</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="c1">// Wrong: `$` binds `Value`, not `int`</span>
+<span class="c1">// $ &gt;&gt; [](int x) { ... }</span>
+
+<span class="c1">// Right: `ptn::is&lt;int&gt;` narrows directly to `int`</span>
+<span class="n">ptn</span><span class="o">::</span><span class="n">match</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">on</span><span class="p">(</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w">         </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="n">ptn</span><span class="o">::</span><span class="n">is</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="n">size</span><span class="p">());</span><span class="w"> </span><span class="p">}</span>
+<span class="p">);</span>
+</code></pre></div>
+<hr />
+<h2 id="8-handler-arity-mismatch">8. Handler arity mismatch<a class="headerlink" href="#8-handler-arity-mismatch" title="Permanent link">&para;</a></h2>
+<p>The lambda's parameter count must match the bindings produced by the pattern
+(left to right):</p>
+<div class="highlight"><pre><span></span><code><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">pt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ptn</span><span class="o">::</span><span class="n">has</span><span class="o">&lt;&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Point</span><span class="o">::</span><span class="n">y</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="c1">// Error: pt($, $) binds 2 ints, handler takes 1</span>
+<span class="c1">// pt($, $) &gt;&gt; [](int x) { return x; }</span>
+
+<span class="c1">// Right: use `_` for slots you do not need, or accept both bindings</span>
+<span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="n">pt</span><span class="p">(</span><span class="n">$</span><span class="p">,</span><span class="w"> </span><span class="n">$</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<hr />
+<h2 id="9-capturing-local-variables-inside-ptn_on">9. Capturing local variables inside <code>PTN_ON</code><a class="headerlink" href="#9-capturing-local-variables-inside-ptn_on" title="Permanent link">&para;</a></h2>
+<p><code>PTN_ON(...)</code> caches the case pack in a function-local <code>static</code> variable, so
+handlers and guards inside it cannot capture local variables.</p>
+<p><strong>Fix:</strong> Use plain <code>on(...)</code> whenever a guard or handler captures local state.</p>
+<hr />
+<h2 id="10-rejected-under-pedantic-errors-or-fno-dollars-in-identifiers">10. <code>$</code> rejected under <code>-pedantic-errors</code> or <code>-fno-dollars-in-identifiers</code><a class="headerlink" href="#10-rejected-under-pedantic-errors-or-fno-dollars-in-identifiers" title="Permanent link">&para;</a></h2>
+<p><code>$</code> in identifiers is a common compiler extension, not standard C++.</p>
+<p><strong>Fix:</strong> Define <code>PTN_NO_DOLLAR</code> before <code>#include &lt;ptn/patternia.hpp&gt;</code> and use
+<code>bnd</code> (<code>ptn::bnd</code>) instead of <code>$</code>.</p>
 
 
 
@@ -1841,6 +2103,44 @@ no common type.</p>
       
         <footer class="md-footer">
   
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../patterns-cookbook/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Patterns Cookbook">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Patterns Cookbook
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../performance-tuning/" class="md-footer__link md-footer__link--next" aria-label="Next: Performance Tuning">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Performance Tuning
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
     
   
   <div class="md-footer-meta md-typeset">
