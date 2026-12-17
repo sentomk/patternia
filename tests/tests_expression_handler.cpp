@@ -16,8 +16,11 @@ namespace {
   };
 
   constexpr auto point = has<&Point::x, &Point::y>;
-  constexpr ptn::detail::pat::mod::member_t<&Point::x> px{};
-  constexpr ptn::detail::pat::mod::member_t<&Point::y> py{};
+  // Positional placeholders for the two bindings of $(point). Only
+  // the first one (_) is public; tests use the internal type to
+  // cover expressions over several bindings.
+  constexpr ptn::detail::pat::mod::arg_t<0> px{};
+  constexpr ptn::detail::pat::mod::arg_t<1> py{};
 
   // This pattern owns its bound string in a temporary tuple rather
   // than borrowing storage from the subject.
@@ -87,18 +90,20 @@ TEST(ExpressionHandler, BarePlaceholderAndStoredExpression) {
   EXPECT_EQ(match(n) | cases, 9);
 }
 
-TEST(ExpressionHandler, StructuralNamesFollowMemberOrder) {
+// Structural bindings are positional: they follow the order of the
+// members listed in has<...>, skipping _ign slots.
+TEST(ExpressionHandler, StructuralBindingsFollowListedOrder) {
   Point p{3, 4};
   EXPECT_EQ(match(p) | on($(point) >> (px * px + py * py), _ >> 0),
             25);
   EXPECT_EQ(match(p)
                 | on($(has<&Point::y, _ign, &Point::x>) >> (px - py),
                      _ >> 0),
-            -1);
+            1);
   EXPECT_EQ(match(p) | on($(point) >> px, _ >> 0), 3);
 }
 
-TEST(ExpressionHandler, GuardAndHandlerResolveIndependently) {
+TEST(ExpressionHandler, GuardAndHandlerEvaluateIndependently) {
   auto  cases = on($(point)[px > 0] >> (px - py),
                   $(point) >> (px * px + py * py),
                   _ >> 0);
@@ -108,7 +113,7 @@ TEST(ExpressionHandler, GuardAndHandlerResolveIndependently) {
   EXPECT_EQ(match(p) | cases, 25);
 }
 
-TEST(ExpressionHandler, ChainedGuardsKeepMemberResolution) {
+TEST(ExpressionHandler, ChainedGuardsKeepBindings) {
   Point p{3, 4};
   EXPECT_EQ(
       match(p) | on($(point)[px > 0][py > 0] >> (py - px), _ >> 0),
@@ -191,7 +196,7 @@ TEST(ExpressionHandler, VariantBindingAndFallback) {
   EXPECT_EQ(match(value) | cases, -1);
 }
 
-TEST(ExpressionHandler, TypeSubpatternResolvesMembers) {
+TEST(ExpressionHandler, TypeSubpatternBindsMembers) {
   std::variant<int, Point> value = Point{3, 4};
   EXPECT_EQ(
       match(value) | on(is<Point>($(point)) >> (px + py), _ >> 0),

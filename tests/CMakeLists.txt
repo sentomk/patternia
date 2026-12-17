@@ -25,7 +25,6 @@ set(PTN_TEST_SOURCES
   tests_public_api.cpp
   tests_terminal_semantics.cpp
   tests_type_pattern.cpp
-  tests_named_placeholder.cpp
   tests_handler_forms.cpp
   tests_expression_handler.cpp
   tests_explicit_result.cpp
@@ -33,7 +32,6 @@ set(PTN_TEST_SOURCES
   tests_dispatch_fallback.cpp
   tests_dispatch_metadata.cpp
   tests_move_matching.cpp
-  tests_member_names.cpp
   tests_header_first.cpp
   tests_bnd.cpp
   tests_narrowed_handler.cpp
@@ -48,28 +46,6 @@ set(PTN_TEST_SOURCES
   tests_wildcard_guard.cpp
   tests_some_none.cpp
 )
-
-# Tests of deprecated API silence the deprecation warning for their
-# own file only, so it stays visible everywhere else. A source file
-# property applies to every target built from the file.
-if(MSVC)
-  set(_ptn_no_deprecation_warning /wd4996)
-else()
-  set(_ptn_no_deprecation_warning -Wno-deprecated-declarations)
-endif()
-set_source_files_properties(
-  tests_member_names.cpp
-  PROPERTIES
-  COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
-# PTN_BIND declares names that some of its tests leave unused.
-if(MSVC)
-  set_source_files_properties(tests_named_placeholder.cpp PROPERTIES
-    COMPILE_OPTIONS "${_ptn_no_deprecation_warning}")
-else()
-  set_source_files_properties(tests_named_placeholder.cpp PROPERTIES
-    COMPILE_OPTIONS
-    "${_ptn_no_deprecation_warning};-Wno-unused-variable")
-endif()
 
 # Users build with warnings on, and a header-only library warns in
 # their code: the suites are built with GCC's and Clang's -Wall
@@ -162,19 +138,6 @@ target_link_libraries(ptn_tests_no_dollar PRIVATE
 )
 gtest_discover_tests(ptn_tests_no_dollar TEST_PREFIX "no_dollar.")
 
-# Exercise static structured bindings even when the main suite is
-# built with the project's C++17 default.
-if("cxx_std_20" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
-  add_executable(ptn_member_names_cpp20 tests_member_names.cpp)
-  target_compile_features(ptn_member_names_cpp20 PRIVATE cxx_std_20)
-  target_link_libraries(ptn_member_names_cpp20 PRIVATE
-    patternia
-    GTest::gtest
-    GTest::gtest_main
-  )
-  gtest_discover_tests(ptn_member_names_cpp20 TEST_PREFIX "cxx20.")
-endif()
-
 set(PTN_COMPILE_FAIL_CASES
   compile_fail/owned_guard_cannot_consume.cpp
   compile_fail/owned_mixed_void_results.cpp
@@ -224,8 +187,6 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/narrowed_handler_owned_mismatch.cpp
   compile_fail/narrowed_handler_borrowed_cannot_move.cpp
   compile_fail/narrowed_handler_combinator_keeps_subject.cpp
-  compile_fail/expression_handler_foreign_member.cpp
-  compile_fail/expression_handler_non_structural_member.cpp
   compile_fail/expression_handler_out_of_range.cpp
   compile_fail/chained_when_removed.cpp
   compile_fail/chained_otherwise_removed.cpp
@@ -238,6 +199,8 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/indexed_placeholder_removed.cpp
   compile_fail/ptn_let_removed.cpp
   compile_fail/ptn_where_removed.cpp
+  compile_fail/ptn_bind_removed.cpp
+  compile_fail/has_structured_binding_removed.cpp
   compile_fail/double_wildcard_alias_removed.cpp
   compile_fail/has_factory_removed.cpp
   compile_fail/lit_v_factory_removed.cpp
@@ -256,21 +219,6 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/on_pipeline_dollar_not_last.cpp
   compile_fail/on_pipeline_wildcard_before_dollar.cpp
   compile_fail/eq_requires_compile_time_constant.cpp
-  compile_fail/member_placeholder_not_in_pattern.cpp
-  compile_fail/member_placeholder_non_structural.cpp
-  compile_fail/member_names_foreign_pattern.cpp
-  compile_fail/member_names_ignored_member.cpp
-  compile_fail/member_names_non_structural.cpp
-  compile_fail/ptn_bind_unknown_member.cpp
-  compile_fail/member_names_local_ptn_on.cpp
-  compile_fail/member_names_whole_alternative_handler.cpp
-  compile_fail/member_names_whole_alternative_guard.cpp
-  compile_fail/has_get_out_of_range.cpp
-  compile_fail/has_get_empty.cpp
-  compile_fail/has_get_ignored.cpp
-  compile_fail/has_tuple_element_out_of_range.cpp
-  compile_fail/has_tuple_element_empty.cpp
-  compile_fail/has_tuple_element_ignored.cpp
   compile_fail/has_subpattern_count_mismatch.cpp
   compile_fail/has_subpattern_ignored_slot.cpp
   compile_fail/has_subpattern_unknown_member.cpp
@@ -308,8 +256,6 @@ set(PTN_COMPILE_FAIL_CASES
   compile_fail/tup_partial_not_exhaustive.cpp
   compile_fail/wildcard_guard_not_fallback.cpp
   compile_fail/wildcard_guard_not_coverage.cpp
-  compile_fail/ptn_bind_deprecated.cpp
-  compile_fail/has_get_deprecated.cpp
 )
 
 if(CMAKE_CXX_STANDARD LESS 20)

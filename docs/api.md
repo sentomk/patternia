@@ -523,7 +523,7 @@ ptn::match(code) | on(
 - `f` receives one value, the handler's result, and is checked
   against it at compile time even when the case is never selected. A
   `void` handler has no result to pass on.
-- After a bare placeholder, such as `_` or a member name, `f`
+- After a bare placeholder such as `_`, `f`
   receives the bound value itself rather than a copy: a `const`
   reference for a borrowed subject, an rvalue for an owned one. So
   `$(ptn::is<T>) >> _ | f` costs the same as `$(ptn::is<T>) >> f`.
@@ -810,46 +810,7 @@ $[_ > 5]
 Use `_` when one binding is enough and the predicate reads clearly without an
 explicit name.
 
-### Structured-binding member names (deprecated) {#structured-binding-member-names}
-
-Decomposing a `ptn::has<...>` pattern, as in `auto [x, y] = pt;`, is deprecated
-and will be removed in v1.0. The declaration warns even if the
-names are unused. Use [member subpatterns](#has-subpatterns) to test or
-bind each field where it is listed.
-
-### `PTN_BIND(Type, names...)` (deprecated)
-
-Member placeholders declared by `PTN_BIND` are deprecated and will be
-removed in v1.0. Referencing a declared name triggers the warning.
-Both ways of declaring placeholders use the same migration:
-
-```cpp
-constexpr auto pt = ptn::has<&Point::x, &Point::y>;
-
-// Before: choose either declaration for the old cases.
-PTN_BIND(Point, x, y);
-// or: auto [x, y] = pt;
-
-ptn::match(p) | on(
-  pt[x == 0 && y == 0] >> 0,
-  $(pt)[x == y]        >> (x + y),
-  _                    >> -1
-);
-
-// After
-ptn::match(p) | on(
-  pt(0, 0) >> 0,
-  pt($, $)[([](int x, int y) { return x == y; })] >>
-      [](int x, int y) { return x + y; },
-  _ >> -1
-);
-```
-
-Use a literal for an exact value and `_` to ignore a field. Write a
-single-field guard at its slot, such as `pt($[_ > 0], _)`. A lambda guard
-or handler receives the `$` bindings from left to right.
-
-#### Scope and cached matchers
+### Member subpatterns in `PTN_ON`
 
 Member subpatterns work inside `PTN_ON` in C++17. Write the pattern
 inline or give a function-local pattern static storage so the macro's
@@ -1285,6 +1246,41 @@ also binds nothing:
 A lambda inside `_[...]` needs its own parentheses, since C++ reads
 `[[` as the start of an attribute.
 
+Member names for `ptn::has<...>`: decomposing the pattern with
+`auto [x, y] = pt;`, and declaring names with
+`PTN_BIND(Type, names...)`. A structured binding picks its member by
+position, so `auto [y, x] = pt` silently swapped the names. Test or bind
+each field at its slot with [member subpatterns](#has-subpatterns), and
+combine several bindings in a lambda:
+
+```cpp
+constexpr auto pt = ptn::has<&Point::x, &Point::y>;
+
+// Before: either declaration
+PTN_BIND(Point, x, y);
+// or: auto [x, y] = pt;
+
+ptn::match(p) | on(
+  pt[x == 0 && y == 0] >> 0,
+  $(pt)[x == y]        >> (x + y),
+  _                    >> -1
+);
+
+// After
+ptn::match(p) | on(
+  pt(0, 0) >> 0,
+  pt($, $)[([](int x, int y) { return x == y; })] >>
+      [](int x, int y) { return x + y; },
+  _ >> -1
+);
+```
+
+| Before | After |
+|---|---|
+| `pt[x > 0]` | `pt($[_ > 0], _)` |
+| `$(pt)[x < y]` | `pt($, $)[([](int x, int y) { return x < y; })]` |
+| `$(pt) >> x * 10 + y` | `pt($, $) >> [](int x, int y) { return x * 10 + y; }` |
+
 ---
 
 ## Namespace Summary {#namespace-summary}
@@ -1300,13 +1296,12 @@ below:
 - `ptn::eq<V>`, `ptn::eq<>(x)`, `ptn::range<L, H>`
 - `ptn::$`, `ptn::bnd`
 - `ptn::_`
-- `ptn::has` (structured-binding member names deprecated)
+- `ptn::has`
 - `ptn::is`, `ptn::alt`
 - `ptn::some`, `ptn::none`
 - `ptn::tup` (experimental)
 - `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)
-- `PTN_BIND` (deprecated compatibility macro)
 
 Use the names above directly under `ptn`. The pattern implementations,
 matching engine and metaprogramming helpers live under `ptn::detail`,

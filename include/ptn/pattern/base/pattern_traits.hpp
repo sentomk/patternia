@@ -122,9 +122,6 @@ namespace ptn::detail::pat::traits {
   template <std::size_t I>
   struct is_arg_expr<mod::arg_t<I>> : std::true_type {};
 
-  template <auto M>
-  struct is_arg_expr<mod::member_t<M>> : std::true_type {};
-
   template <typename T>
   struct is_arg_expr<mod::val_t<T>> : std::true_type {};
 

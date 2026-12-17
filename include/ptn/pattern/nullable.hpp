@@ -147,8 +147,4 @@ namespace ptn::detail::pat::base {
       : narrowed_subject<
             canonical_pattern_t<pat::detail::some_factory>,
             S> {};
-
-  template <typename Sub>
-  struct guard_resolver<pat::detail::some_pattern<Sub>>
-      : guard_resolver<Sub> {};
 } // namespace ptn::detail::pat::base
