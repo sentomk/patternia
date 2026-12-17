@@ -91,8 +91,7 @@ namespace ptn::detail::pat {
         sizeof...(Patterns) > 0,
         "[Patternia.any]: requires at least one sub-pattern.");
     static_assert(
-        ((std::is_base_of_v<base::pattern_tag,
-                            std::decay_t<Patterns>>
+        ((base::has_pattern_tag_v<Patterns>
           || base::is_plain_value_v<Patterns>)
          && ...),
         "[Patternia.any]: every argument must be a pattern or a "
@@ -110,8 +109,7 @@ namespace ptn::detail::pat {
         sizeof...(Patterns) > 0,
         "[Patternia.all]: requires at least one sub-pattern.");
     static_assert(
-        ((std::is_base_of_v<base::pattern_tag,
-                            std::decay_t<Patterns>>
+        ((base::has_pattern_tag_v<Patterns>
           || base::is_plain_value_v<Patterns>)
          && ...),
         "[Patternia.all]: every argument must be a pattern or a "
@@ -131,19 +129,19 @@ namespace ptn::detail::pat::base {
     // predicate: `&&` / `||` between guard predicates keep their
     // existing pred_and / pred_or meaning.
     template <typename L, typename R>
-    inline constexpr bool pattern_pair_v =
-        std::is_base_of_v<pattern_tag, std::decay_t<L>>
-        && std::is_base_of_v<pattern_tag, std::decay_t<R>>
-        && !pat::traits::is_guard_predicate_v<std::decay_t<L>>
-        && !pat::traits::is_guard_predicate_v<std::decay_t<R>>;
+    inline constexpr bool
+        pattern_pair_v = has_pattern_tag_v<L> && has_pattern_tag_v<R>
+                         && !pat::traits::is_guard_predicate_v<
+                             std::decay_t<L>>
+                         && !pat::traits::is_guard_predicate_v<
+                             std::decay_t<R>>;
 
     // A pattern on the left and a plain value on the right, which
     // any / all treat as lit(value): `lit(' ') || '\n'`. Only the
     // right operand may be a plain value.
     template <typename L, typename R>
     inline constexpr bool
-        pattern_value_pair_v = std::is_base_of_v<pattern_tag,
-                                                 std::decay_t<L>>
+        pattern_value_pair_v = has_pattern_tag_v<L>
                                && !pat::traits::is_guard_predicate_v<
                                    std::decay_t<L>>
                                && is_plain_value_v<R>;

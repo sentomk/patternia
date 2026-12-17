@@ -23,8 +23,7 @@ namespace ptn::detail::pat::base {
   // Patterns and callables are excluded.
   template <typename T>
   inline constexpr bool
-      is_plain_value_v = !std::is_base_of_v<pattern_tag,
-                                            std::decay_t<T>>
+      is_plain_value_v = !has_pattern_tag_v<T>
                          && (std::is_arithmetic_v<std::decay_t<T>>
                              || std::is_enum_v<std::decay_t<T>>
                              || std::is_convertible_v<

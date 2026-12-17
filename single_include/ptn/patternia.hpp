@@ -49,9 +49,6 @@
 
 namespace ptn::detail::pat::base {
 
-  // Pattern identification base
-  struct pattern_tag;
-
   // The CRTP base class for all pattern implementations
   template <typename Derived>
   struct pattern_base;
@@ -157,19 +154,31 @@ namespace ptn::detail::pat::base {
 
 namespace ptn::detail::pat::base {
 
-  // Marker tag for Patternia patterns.
+  // Trait: true when T derives from pattern_base<...>.
   //
-  // This empty struct is used as a base class to mark types as
-  // patterns. Pattern detection traits check for inheritance from
-  // this type.
-  struct pattern_tag {};
+  // Detected via a nested type alias instead of a shared empty base
+  // class: a common empty base prevents empty-base optimization
+  // whenever one pattern holds another (in `tup`, `has`, `is<T>(p)`,
+  // `some(p)`, combinators, or `std::tuple` under `libc++`), adding
+  // leading padding that can defeat SROA.
+  template <typename T, typename = void>
+  struct has_pattern_tag : std::false_type {};
+
+  template <typename T>
+  struct has_pattern_tag<T, std::void_t<typename T::ptn_pattern_tag>>
+      : std::true_type {};
+
+  template <typename T>
+  inline constexpr bool
+      has_pattern_tag_v = has_pattern_tag<std::decay_t<T>>::value;
 
   // CRTP base class for all pattern types.
   //
   // Template parameter:
   //   Derived: The derived pattern type (CRTP).
   template <typename Derived>
-  struct pattern_base : pattern_tag {
+  struct pattern_base {
+    using ptn_pattern_tag = void;
 
     static constexpr pattern_kind kind = pattern_kind::unknown;
 
@@ -277,12 +286,12 @@ namespace ptn::detail::pat::traits {
   // Trait: determines whether P acts as a Pattern.
   //
   // A type is considered a pattern if it inherits from
-  // base::pattern_tag OR has a .match(Subject) method.
+  // base::pattern_base<...> OR has a .match(Subject) method.
   template <typename P>
-  struct is_pattern : std::integral_constant<
-                          bool,
-                          std::is_base_of_v<base::pattern_tag, P>
-                              || has_match_method_v<P>> {};
+  struct is_pattern
+      : std::integral_constant<bool,
+                               base::has_pattern_tag_v<P>
+                                   || has_match_method_v<P>> {};
 
   // Convenience variable template for is_pattern<P>::value.
   template <typename P>
@@ -2896,8 +2905,7 @@ namespace ptn::detail::core::dsl::detail {
 
   template <typename F>
   inline constexpr bool
-      is_pipe_operand_v = !std::is_base_of_v<pat::base::pattern_tag,
-                                             std::decay_t<F>>
+      is_pipe_operand_v = !pat::base::has_pattern_tag_v<F>
                           && traits::detail::is_handler_like_v<F>;
 
   // `case | f`.
@@ -2905,12 +2913,12 @@ namespace ptn::detail::core::dsl::detail {
   constexpr auto operator|(case_expr<Pattern, Handler> current,
                            F                         &&f) {
     static_assert(
-        !std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>,
+        !pat::base::has_pattern_tag_v<F>,
         "[Patternia.pipe]: the right side of | is a pattern. "
         "`case | f` passes the handler's result to a callable; "
         "combine patterns with `||` instead.");
     static_assert(
-        std::is_base_of_v<pat::base::pattern_tag, std::decay_t<F>>
+        pat::base::has_pattern_tag_v<F>
             || traits::detail::is_handler_like_v<F>,
         "[Patternia.pipe]: the right side of | must be callable, "
         "such as a function, a lambda, a pointer to member or "
@@ -6957,8 +6965,7 @@ namespace ptn::detail::pat::base {
   // Patterns and callables are excluded.
   template <typename T>
   inline constexpr bool
-      is_plain_value_v = !std::is_base_of_v<pattern_tag,
-                                            std::decay_t<T>>
+      is_plain_value_v = !has_pattern_tag_v<T>
                          && (std::is_arithmetic_v<std::decay_t<T>>
                              || std::is_enum_v<std::decay_t<T>>
                              || std::is_convertible_v<
@@ -8517,8 +8524,7 @@ namespace ptn::detail::pat {
         sizeof...(Patterns) > 0,
         "[Patternia.any]: requires at least one sub-pattern.");
     static_assert(
-        ((std::is_base_of_v<base::pattern_tag,
-                            std::decay_t<Patterns>>
+        ((base::has_pattern_tag_v<Patterns>
           || base::is_plain_value_v<Patterns>)
          && ...),
         "[Patternia.any]: every argument must be a pattern or a "
@@ -8536,8 +8542,7 @@ namespace ptn::detail::pat {
         sizeof...(Patterns) > 0,
         "[Patternia.all]: requires at least one sub-pattern.");
     static_assert(
-        ((std::is_base_of_v<base::pattern_tag,
-                            std::decay_t<Patterns>>
+        ((base::has_pattern_tag_v<Patterns>
           || base::is_plain_value_v<Patterns>)
          && ...),
         "[Patternia.all]: every argument must be a pattern or a "
@@ -8557,19 +8562,19 @@ namespace ptn::detail::pat::base {
     // predicate: `&&` / `||` between guard predicates keep their
     // existing pred_and / pred_or meaning.
     template <typename L, typename R>
-    inline constexpr bool pattern_pair_v =
-        std::is_base_of_v<pattern_tag, std::decay_t<L>>
-        && std::is_base_of_v<pattern_tag, std::decay_t<R>>
-        && !pat::traits::is_guard_predicate_v<std::decay_t<L>>
-        && !pat::traits::is_guard_predicate_v<std::decay_t<R>>;
+    inline constexpr bool
+        pattern_pair_v = has_pattern_tag_v<L> && has_pattern_tag_v<R>
+                         && !pat::traits::is_guard_predicate_v<
+                             std::decay_t<L>>
+                         && !pat::traits::is_guard_predicate_v<
+                             std::decay_t<R>>;
 
     // A pattern on the left and a plain value on the right, which
     // any / all treat as lit(value): `lit(' ') || '\n'`. Only the
     // right operand may be a plain value.
     template <typename L, typename R>
     inline constexpr bool
-        pattern_value_pair_v = std::is_base_of_v<pattern_tag,
-                                                 std::decay_t<L>>
+        pattern_value_pair_v = has_pattern_tag_v<L>
                                && !pat::traits::is_guard_predicate_v<
                                    std::decay_t<L>>
                                && is_plain_value_v<R>;
@@ -8683,7 +8688,7 @@ namespace ptn::detail::pat::base {
   template <
       typename P,
       std::enable_if_t<
-          std::is_base_of_v<pattern_tag, std::decay_t<P>>
+          has_pattern_tag_v<P>
               && !pat::traits::is_guard_predicate_v<std::decay_t<P>>,
           int> = 0>
   constexpr auto operator!(P &&p) {
@@ -12281,12 +12286,10 @@ namespace ptn::detail::pat::base {
   // `ptn::detail::pat::base` so ADL can find it for built-in
   // patterns even when user code stays fully qualified and does not
   // add `using namespace ptn;`.
-  template <
-      typename Pattern,
-      typename Handler,
-      std::enable_if_t<std::is_base_of_v<pat::base::pattern_tag,
-                                         std::decay_t<Pattern>>,
-                       int> = 0>
+  template <typename Pattern,
+            typename Handler,
+            std::enable_if_t<pat::base::has_pattern_tag_v<Pattern>,
+                             int> = 0>
   constexpr auto operator>>(Pattern &&pattern, Handler &&handler) {
     // `is<T>` and `alt<I>` are stored as their canonical_pattern
     // type so that dispatch and diagnostics recognize them.
@@ -12531,8 +12534,7 @@ namespace ptn::detail::pat::detail {
   // compared.
   template <typename P>
   constexpr auto eq_subpattern(P &&p) {
-    if constexpr (std::is_base_of_v<base::pattern_tag,
-                                    std::decay_t<P>>) {
+    if constexpr (base::has_pattern_tag_v<P>) {
       return std::decay_t<P>(std::forward<P>(p));
     }
     else {

@@ -84,6 +84,11 @@ ARM_PREINDEX_RE = re.compile(r"\[sp,\s*#?-(\d+)\]!")
 X86_STACK_DEST_RE = re.compile(r",\s*-?\w*\(%r[sb]p[^)]*\)$")
 X86_NO_WRITE_RE = re.compile(r"^(v?p?cmp|v?p?test|v?u?comis|bt\b)")
 ARM_STORE_RE = re.compile(r"^(str|stp|stur)[bh]?\s.*\[(sp|x29)\b")
+# AArch64 saves the frame pointer and link register (`stp x29, x30,
+# [sp, ...]`) before calling an allowed cold helper such as
+# `domain_violation`. That is the ABI prologue equivalent of x86
+# `pushq %rbp`, which X86_STACK_DEST_RE does not count as a stack write.
+ARM_FRAME_SAVE_RE = re.compile(r"^stp\s+x29,\s*x30,\s*\[sp\b")
 
 
 def compile_to_assembly(args: argparse.Namespace) -> str:
@@ -182,7 +187,7 @@ def stack_stores(found: list[str]) -> list[str]:
     """Instructions that write to the stack."""
     stores = []
     for text in found:
-        if ARM_STORE_RE.match(text):
+        if ARM_STORE_RE.match(text) and not ARM_FRAME_SAVE_RE.match(text):
             stores.append(text)
         elif X86_STACK_DEST_RE.search(text) and not X86_NO_WRITE_RE.match(
             text

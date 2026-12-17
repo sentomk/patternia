@@ -18,8 +18,7 @@ namespace ptn::detail::pat::detail {
   // compared.
   template <typename P>
   constexpr auto eq_subpattern(P &&p) {
-    if constexpr (std::is_base_of_v<base::pattern_tag,
-                                    std::decay_t<P>>) {
+    if constexpr (base::has_pattern_tag_v<P>) {
       return std::decay_t<P>(std::forward<P>(p));
     }
     else {

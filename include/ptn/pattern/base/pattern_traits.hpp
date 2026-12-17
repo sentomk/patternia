@@ -37,12 +37,12 @@ namespace ptn::detail::pat::traits {
   // Trait: determines whether P acts as a Pattern.
   //
   // A type is considered a pattern if it inherits from
-  // base::pattern_tag OR has a .match(Subject) method.
+  // base::pattern_base<...> OR has a .match(Subject) method.
   template <typename P>
-  struct is_pattern : std::integral_constant<
-                          bool,
-                          std::is_base_of_v<base::pattern_tag, P>
-                              || has_match_method_v<P>> {};
+  struct is_pattern
+      : std::integral_constant<bool,
+                               base::has_pattern_tag_v<P>
+                                   || has_match_method_v<P>> {};
 
   // Convenience variable template for is_pattern<P>::value.
   template <typename P>

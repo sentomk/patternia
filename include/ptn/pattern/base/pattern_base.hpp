@@ -60,19 +60,31 @@ namespace ptn::detail::pat::base {
 
 namespace ptn::detail::pat::base {
 
-  // Marker tag for Patternia patterns.
+  // Trait: true when T derives from pattern_base<...>.
   //
-  // This empty struct is used as a base class to mark types as
-  // patterns. Pattern detection traits check for inheritance from
-  // this type.
-  struct pattern_tag {};
+  // Detected via a nested type alias instead of a shared empty base
+  // class: a common empty base prevents empty-base optimization
+  // whenever one pattern holds another (in `tup`, `has`, `is<T>(p)`,
+  // `some(p)`, combinators, or `std::tuple` under `libc++`), adding
+  // leading padding that can defeat SROA.
+  template <typename T, typename = void>
+  struct has_pattern_tag : std::false_type {};
+
+  template <typename T>
+  struct has_pattern_tag<T, std::void_t<typename T::ptn_pattern_tag>>
+      : std::true_type {};
+
+  template <typename T>
+  inline constexpr bool
+      has_pattern_tag_v = has_pattern_tag<std::decay_t<T>>::value;
 
   // CRTP base class for all pattern types.
   //
   // Template parameter:
   //   Derived: The derived pattern type (CRTP).
   template <typename Derived>
-  struct pattern_base : pattern_tag {
+  struct pattern_base {
+    using ptn_pattern_tag = void;
 
     static constexpr pattern_kind kind = pattern_kind::unknown;
 
