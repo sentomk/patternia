@@ -261,17 +261,6 @@ namespace ptn::detail::pat::mod {
   template <typename T>
   struct unbound_member_guard;
 
-  // Forward declare range predicate and related types
-  enum class range_mode : std::uint8_t;
-
-  struct closed_t;
-  struct open_t;
-  struct open_closed_t;
-  struct closed_open_t;
-
-  template <typename T>
-  struct range_predicate;
-
   // Forward declare binary predicate
   template <typename Op, typename RHS>
   struct binary_predicate;
@@ -2792,119 +2781,6 @@ namespace ptn::detail::pat::mod {
     }
   };
 
-  // Range modes for interval predicates.
-  enum class range_mode : std::uint8_t {
-    closed,
-    open,
-    open_closed,
-    closed_open
-  };
-
-  // Range mode type tags.
-  struct closed_t {};
-  struct open_t {};
-  struct open_closed_t {};
-  struct closed_open_t {};
-
-  // Range mode constants. Deprecated together with rng, removed in
-  // v1.0.
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr closed_t closed{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr open_t open{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr open_closed_t open_closed{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr closed_open_t closed_open{};
-
-  // Range predicate for interval checking.
-  template <typename T>
-  struct range_predicate : traits::guard_predicate_tag {
-    T          lo;
-    T          hi;
-    range_mode mode;
-
-    template <typename U>
-    constexpr bool operator()(U &&v) const {
-      switch (mode) {
-      case range_mode::closed:
-        return lo <= v && v <= hi;
-      case range_mode::open:
-        return lo < v && v < hi;
-      case range_mode::open_closed:
-        return lo < v && v <= hi;
-      case range_mode::closed_open:
-        return lo <= v && v < hi;
-      }
-      return false;
-    }
-  };
-
-  // Creates closed range predicate [lo, hi].
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ >= lo && _ <= "
-      "hi].")]]
-  constexpr auto rng(T lo, T hi) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::closed};
-  }
-
-  // Creates open range predicate (lo, hi).
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  constexpr auto rng(T lo, T hi, open_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::open};
-  }
-
-  // Creates open-closed range predicate (lo, hi].
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ > lo && _ <= hi].")]]
-  constexpr auto rng(T lo, T hi, open_closed_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::open_closed};
-  }
-
-  // Creates closed-open range predicate [lo, hi).
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ >= lo && _ < hi].")]]
-  constexpr auto rng(T lo, T hi, closed_open_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::closed_open};
-  }
-
   // Pattern wrapper that applies a predicate guard to an inner
   // pattern.
   template <typename Inner, typename Pred>
@@ -2945,7 +2821,7 @@ namespace ptn::detail::pat::mod {
       }
       else {
         // Callable guard: lambda or custom functor.
-        // Also handles binary_predicate and range_predicate via
+        // Also handles binary_predicate via
         // tuple expansion for single-element bindings.
         return static_cast<bool>(
             detail::invoke_from_tuple(pred, bound));
@@ -2986,14 +2862,6 @@ namespace ptn::detail::pat::base {
                                   Subject>
       : narrowed_subject<std::decay_t<Inner>, Subject> {};
 } // namespace ptn::detail::pat::base
-
-// Compatibility with the deprecated range helper until v1.0.
-namespace ptn::pat::mod {
-  using ptn::detail::pat::mod::closed;
-  using ptn::detail::pat::mod::closed_open;
-  using ptn::detail::pat::mod::open;
-  using ptn::detail::pat::mod::open_closed;
-} // namespace ptn::pat::mod
 // ---- end ptn/pattern/modifiers/guard.hpp ----
 
 namespace ptn::detail::core::dsl::detail {
@@ -3037,7 +2905,7 @@ namespace ptn::detail::core::dsl::detail {
         }
       }
       else {
-        // Unary predicates such as rng use the same calling
+        // Unary predicates use the same calling
         // convention as guards, receiving the bound value directly.
         return predicate(std::forward<Args>(args)...);
       }
@@ -7020,9 +6888,9 @@ namespace ptn::detail::core::common {
 
 // ---- begin ptn/pattern/lit.hpp ----
 
-// Literal value patterns: the public `eq<>` and the deprecated
-// `lit_ci()`. `lit()` and `val<>` stay as the implementation of `eq`
-// and are no longer exported from `ptn`.
+// Literal value patterns: the public `eq<>`. `lit()` and `val<>`
+// stay as the implementation of `eq` and are not exported from
+// `ptn`.
 //
 // This file provides factory functions to create patterns that match
 // against specific literal values. It includes both public API and
@@ -7076,39 +6944,6 @@ namespace ptn::detail::pat {
       using store_t = std::decay_t<decltype(V)>;
 
       inline static constexpr store_t value = V;
-    };
-
-    // Case-insensitive ASCII comparator for string-like values.
-    //
-    // Performs ASCII-only case folding (`A-Z` -> `a-z`) and compares
-    // characters one-by-one.
-    struct iequal_ascii {
-      static constexpr char tolower_ascii(char c) {
-        return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
-      }
-
-      constexpr bool operator()(std::string_view a,
-                                std::string_view b) const noexcept {
-        if (a.size() != b.size()) {
-          return false;
-        }
-        for (std::size_t i = 0; i < a.size(); ++i) {
-          if (tolower_ascii(a[i]) != tolower_ascii(b[i])) {
-            return false;
-          }
-        }
-        return true;
-      }
-
-      template <typename A,
-                typename B,
-                typename = std::enable_if_t<
-                    std::is_convertible_v<A, std::string_view>
-                    && std::is_convertible_v<B, std::string_view>>>
-      constexpr bool operator()(A const &a,
-                                B const &b) const noexcept {
-        return (*this)(std::string_view(a), std::string_view(b));
-      }
     };
 
     // A pattern that matches a subject by comparing it with a stored
@@ -7399,21 +7234,6 @@ namespace ptn::detail::pat {
     inline constexpr auto eq = detail::make_eq<V>();
   } // namespace cxx17
 #endif
-
-  // Deprecated, removed in v1.0: ASCII-only case folding is a domain
-  // choice that a guard such as `_[f]` lets the caller make
-  // explicitly.
-  template <typename V>
-  [[deprecated("[Patternia.lit_ci]: deprecated, removed in v1.0. "
-               "Use a guard with your own comparison instead, "
-               "e.g. _[is_hello] with is_hello(std::string_view).")]]
-  constexpr auto lit_ci(V &&v) {
-    using store_t = detail::literal_store_t<V>;
-    core::common::static_assert_literal_store_type<store_t>();
-
-    return detail::literal_pattern<store_t, detail::iequal_ascii>(
-        store_t(std::forward<V>(v)), detail::iequal_ascii{});
-  }
 
 } // namespace ptn::detail::pat
 
@@ -13065,99 +12885,6 @@ namespace ptn::detail::core::dsl {
 // --- All Pattern Modules ---
 // Includes all public pattern factories.
 
-// ---- begin ptn/pattern/pred.hpp ----
-
-// Public API and implementation for predicate patterns
-// (`pred(callable)`).
-//
-// This file provides a factory function to create patterns that
-// match against a subject by applying an arbitrary unary predicate.
-// The predicate is evaluated during the match phase rather than as a
-// post-bind guard.
-//
-// Usage:
-//   match(x) | on(
-//     pred([](int v) { return v % 2 == 0; }) >> "even",
-//     _ >> "odd"
-//   );
-
-#include <tuple>
-#include <type_traits>
-#include <utility>
-
-
-namespace ptn::detail::pat {
-
-  namespace detail {
-
-    // A pattern that matches a subject by invoking a stored unary
-    // predicate.
-    //
-    // The predicate must be callable with the subject value and
-    // return a type convertible to bool. No values are bound by this
-    // pattern.
-    template <typename Callable>
-    struct pred_pattern
-        : base::pattern_base<pred_pattern<Callable>> {
-      Callable fn;
-
-      template <typename F,
-                typename = std::enable_if_t<
-                    !std::is_same_v<std::decay_t<F>, pred_pattern>>>
-      constexpr explicit pred_pattern(F &&f)
-          : fn(std::forward<F>(f)) {
-      }
-
-      // Matches when the stored predicate returns true for the
-      // subject.
-      template <typename Subject>
-      constexpr bool match(Subject &&subj) const noexcept(noexcept(
-          static_cast<bool>(fn(std::forward<Subject>(subj))))) {
-        return static_cast<bool>(fn(std::forward<Subject>(subj)));
-      }
-
-      // Binds no values.
-      template <typename Subject>
-      constexpr auto bind(const Subject & /*subj*/) const noexcept {
-        return std::tuple<>{};
-      }
-    };
-
-  } // namespace detail
-
-  // Returns a pattern that succeeds when the callable returns true
-  // for the matched subject.
-  //
-  // The callable must be a unary function (or function object)
-  // accepting the subject type and returning a value convertible to
-  // bool.
-  //
-  // Deprecated, removed in v1.0: `_[f]` matches the same values and
-  // binds nothing, with the guard syntax (#163).
-  template <typename Callable>
-  [[deprecated("[Patternia.pred]: deprecated, removed in v1.0. "
-               "Use _[f] instead, e.g. _[is_even] for "
-               "pred(is_even).")]]
-  constexpr auto pred(Callable &&fn) {
-    return detail::pred_pattern<std::decay_t<Callable>>(
-        std::forward<Callable>(fn));
-  }
-
-} // namespace ptn::detail::pat
-
-// --- Binding Contract Declaration ---
-
-namespace ptn::detail::pat::base {
-
-  template <typename Callable, typename Subject>
-  struct default_binding_args<pat::detail::pred_pattern<Callable>,
-                              Subject> {
-    using type = std::tuple<>;
-  };
-
-} // namespace ptn::detail::pat::base
-// ---- end ptn/pattern/pred.hpp ----
-
 // ---- begin ptn/pattern/wildcard_guard.hpp ----
 
 // `_[cond]`: a guard on the wildcard, which binds nothing.
@@ -13357,7 +13084,6 @@ namespace ptn {
   using ptn::detail::core::dsl::detail::within;
 
   using ptn::detail::pat::eq;
-  using ptn::detail::pat::lit_ci;
   using ptn::detail::pat::range;
 
   using ptn::detail::pat::bnd;
@@ -13370,7 +13096,6 @@ namespace ptn {
   // Guard utilities.
   using ptn::detail::pat::mod::operator&&;
   using ptn::detail::pat::mod::operator||;
-  using ptn::detail::pat::mod::rng;
 
   // Structural matching utilities.
   using ptn::detail::pat::_ign;
@@ -13384,9 +13109,6 @@ namespace ptn {
   using ptn::detail::pat::none;
   using ptn::detail::pat::some;
   using ptn::detail::pat::tup;
-
-  // Predicate pattern utility.
-  using ptn::detail::pat::pred;
 
   // Negation pattern utility.
   using ptn::detail::pat::neg;

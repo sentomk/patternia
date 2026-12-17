@@ -47,7 +47,7 @@ namespace ptn::detail::core::dsl::detail {
         }
       }
       else {
-        // Unary predicates such as rng use the same calling
+        // Unary predicates use the same calling
         // convention as guards, receiving the bound value directly.
         return predicate(std::forward<Args>(args)...);
       }

@@ -28,7 +28,7 @@
 
 // --- All Pattern Modules ---
 // Includes all public pattern factories.
-#include "ptn/pattern/lit.hpp"             // lit, val, lit_ci
+#include "ptn/pattern/lit.hpp"             // eq
 #include "ptn/pattern/bind.hpp"            // $, $(...)
 #include "ptn/pattern/wildcard.hpp"        // wildcard
 #include "ptn/pattern/modifiers/guard.hpp" // guard
@@ -37,7 +37,6 @@
 #include "ptn/pattern/type.hpp"            // is<T>, alt<I>
 #include "ptn/pattern/nullable.hpp"        // some, none
 #include "ptn/pattern/tuple.hpp"           // tup
-#include "ptn/pattern/pred.hpp"            // pred
 #include "ptn/pattern/negation.hpp"        // neg
 #include "ptn/pattern/wildcard_guard.hpp"  // _[cond]
 #include "ptn/pattern/eq.hpp"              // eq<V>(p), eq<>(p)
@@ -52,7 +51,6 @@ namespace ptn {
   using ptn::detail::core::dsl::detail::within;
 
   using ptn::detail::pat::eq;
-  using ptn::detail::pat::lit_ci;
   using ptn::detail::pat::range;
 
   using ptn::detail::pat::bnd;
@@ -65,7 +63,6 @@ namespace ptn {
   // Guard utilities.
   using ptn::detail::pat::mod::operator&&;
   using ptn::detail::pat::mod::operator||;
-  using ptn::detail::pat::mod::rng;
 
   // Structural matching utilities.
   using ptn::detail::pat::_ign;
@@ -79,9 +76,6 @@ namespace ptn {
   using ptn::detail::pat::none;
   using ptn::detail::pat::some;
   using ptn::detail::pat::tup;
-
-  // Predicate pattern utility.
-  using ptn::detail::pat::pred;
 
   // Negation pattern utility.
   using ptn::detail::pat::neg;

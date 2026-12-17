@@ -692,35 +692,6 @@ Replaced by [`ptn::eq`](#eq) and removed before v1.0 (#167):
 Each pair is the same pattern, so the change does not affect what a
 match does or how it compiles.
 
-### `ptn::lit_ci(value)` (deprecated) {#lit_civalue-deprecated}
-
-Deprecated, removed in v1.0. Using it warns at compile time.
-
-Runtime ASCII case-insensitive string match. It folds only `A`-`Z`, which
-is rarely the comparison a program needs for text, so the comparison is left
-to the caller. Use a guard with your own comparison instead:
-
-```cpp
-// Before
-ptn::match(s) | on(
-  ptn::lit_ci("hello") >> 1,
-  _ >> 0
-);
-
-// After
-bool iequals(std::string_view a, std::string_view b) {
-  return a.size() == b.size()
-      && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
-           return std::tolower(static_cast<unsigned char>(x))
-               == std::tolower(static_cast<unsigned char>(y));
-         });
-}
-
-ptn::match(s) | on(
-  _[([](std::string_view v) { return iequals(v, "hello"); })] >> 1,
-  _ >> 0
-);
-```
 
 ---
 
@@ -884,29 +855,6 @@ Member subpatterns work inside `PTN_ON` in C++17. Write the pattern
 inline or give a function-local pattern static storage so the macro's
 captureless lambda can use it.
 
-### `ptn::rng(lo, hi, mode)` (deprecated) {#rnglo-hi-mode-deprecated}
-
-Deprecated, removed in v1.0, together with its mode tags
-`pat::mod::closed`, `open`, `open_closed` and `closed_open`. Using any of them
-warns at compile time.
-
-`ptn::rng` was a range helper for single-bound-value guards. For constant
-bounds, write [`ptn::range<L, H>`](#range), which is half-open and counts
-as coverage in `on<ptn::within<L, H>>`. Otherwise write the comparison
-as a guard expression:
-
-| Before | After |
-|---|---|
-| `$[ptn::rng(0, 10)]` | `$[_ >= 0 && _ <= 10]` |
-| `$[ptn::rng(0, 10, pat::mod::open)]` | `$[_ > 0 && _ < 10]` |
-| `$[ptn::rng(0, 10, pat::mod::open_closed)]` | `$[_ > 0 && _ <= 10]` |
-| `$[ptn::rng(0, 10, pat::mod::closed_open)]` | `$[_ >= 0 && _ < 10]` |
-| `$ >> ptn::rng(0, 10)` | `$ >> (_ >= 0 && _ <= 10)` |
-
-A guard does not count as coverage for exhaustiveness checking. For a static
-interval that does, the roadmap plans `range<L, H>`.
-
-Use a callable for domain logic involving several bound values.
 
 ### Migration from positional guard APIs
 
@@ -987,7 +935,7 @@ A lambda guard needs the extra parentheses: C++ reads `[[` as the start of
 an attribute.
 
 Subpatterns nest to any depth and may be any pattern, including `ptn::is<T>`,
-`ptn::any`, `ptn::neg` and `ptn::pred`:
+`ptn::any`, `ptn::neg` and a guard `_[f]`:
 
 ```cpp
 constexpr auto order = ptn::has<&Order::sku, &Order::qty, &Order::unit>;
@@ -1148,54 +1096,6 @@ see [`ptn::match(a, b, ...)`](#match-multiple).
 
 ---
 
-## Predicate Pattern {#predicate-pattern}
-
-### `ptn::pred(f)` (deprecated) {#pred}
-
-Deprecated, removed in v1.0. Using it warns at compile time.
-[`_[f]`](#wildcard-guard) matches the same values and also binds nothing:
-
-| Before | After |
-|---|---|
-| `ptn::pred(is_even)` | `_[is_even]` |
-| `ptn::pred([](int v) { return v > 0; })` | `_[_ > 0]` or `_[([](int v) { return v > 0; })]` |
-| `pt(ptn::pred(is_prime), 0)` | `pt(_[is_prime], 0)` |
-| `ptn::any(ptn::pred(f), 0)`, `!ptn::pred(f)` | `ptn::any(_[f], 0)`, `!_[f]` |
-| `$(ptn::pred(f))` | `$[f]` |
-
-A lambda inside `_[...]` needs its own parentheses, since C++ reads `[[` as
-the start of an attribute.
-
-Matches when `f(subject)` returns a value that converts to `true`.
-
-```cpp
-constexpr auto even = ptn::pred([](int v) { return v % 2 == 0; });
-
-ptn::match(x) | on(
-  even >> "even",
-  _ >> "odd"
-);
-```
-
-Properties:
-
-- Non-binding. A handler that takes no arguments is called with none; a
-  handler that takes the value receives it, as for any non-binding pattern:
-  `even >> [](int v) { return v / 2; }`. Use `$(ptn::pred(f))` to bind the value
-  explicitly.
-- `f` is called during matching, with the value at the pattern's position:
-  the subject, or the alternative or member when `ptn::pred` is nested, as in
-  `ptn::is<Circle>(ptn::pred([](const Circle &c) { return c.r > 0; }))`.
-- `f` receives the value as a `const` lvalue, so it takes it by `const`
-  reference or by copy. This also holds for an owned subject
-  (`ptn::match(std::move(x))`): `ptn::pred` never moves from it, and a failed match
-  leaves it available for later cases.
-- `ptn::pred(f)` matches the same values as [`_[f]`](#wildcard-guard), which also
-  binds nothing. Guards work inside `ptn::any`, `ptn::all` and `ptn::neg` and at nested
-  positions too: `ptn::any($[_ > 0], 0)`, `!_[is_prime]`.
-
----
-
 ## Pattern Combinators {#pattern-combinators}
 
 ### `ptn::any(ps...)` {#anyps}
@@ -1335,6 +1235,58 @@ reference.
 
 ---
 
+## Removed in v1.0 {#removed}
+
+These were deprecated in v0.9 and are gone in v1.0. Each has a
+replacement that matches the same values.
+
+`ptn::rng(lo, hi, mode)` and its mode tags `pat::mod::closed`, `open`,
+`open_closed` and `closed_open`. For constant bounds, write
+[`ptn::range<L, H>`](#range), which is half-open and counts as coverage
+in [`on<ptn::within<L, H>>`](#on-within). Otherwise write a guard
+expression:
+
+| Before | After |
+|---|---|
+| `$[ptn::rng(0, 10)]` | `$[_ >= 0 && _ <= 10]` |
+| `$[ptn::rng(0, 10, pat::mod::open)]` | `$[_ > 0 && _ < 10]` |
+| `$[ptn::rng(0, 10, pat::mod::open_closed)]` | `$[_ > 0 && _ <= 10]` |
+| `$[ptn::rng(0, 10, pat::mod::closed_open)]` | `$[_ >= 0 && _ < 10]` |
+| `$ >> ptn::rng(0, 10)` | `$ >> (_ >= 0 && _ <= 10)` |
+
+`ptn::lit_ci(value)`, an ASCII-only case-insensitive comparison. Write
+the comparison a program needs in a guard:
+
+```cpp
+// Before
+ptn::match(s) | on(ptn::lit_ci("hello") >> 1, _ >> 0);
+
+// After
+bool is_hello(std::string_view s) {
+  return s.size() == 5
+      && std::equal(s.begin(), s.end(), "hello", [](char x, char y) {
+           return std::tolower(static_cast<unsigned char>(x)) == y;
+         });
+}
+ptn::match(s) | on(_[is_hello] >> 1, _ >> 0);
+```
+
+`ptn::pred(f)`. [`_[f]`](#wildcard-guard) matches the same values and
+also binds nothing:
+
+| Before | After |
+|---|---|
+| `ptn::pred(is_even)` | `_[is_even]` |
+| `ptn::pred([](int v) { return v > 0; })` | `_[_ > 0]` or `_[([](int v) { return v > 0; })]` |
+| `pt(ptn::pred(is_prime), 0)` | `pt(_[is_prime], 0)` |
+| `ptn::any(ptn::pred(f), 0)`, `!ptn::pred(f)` | `ptn::any(_[f], 0)`, `!_[f]` |
+| `$(ptn::pred(f))` | `$[f]` |
+
+A lambda inside `_[...]` needs its own parentheses, since C++ reads
+`[[` as the start of an attribute.
+
+---
+
 ## Namespace Summary {#namespace-summary}
 
 The public surface is available through `namespace ptn`, plus the macros listed
@@ -1346,14 +1298,12 @@ below:
 - `ptn::bad_domain`
 - `ptn::to<T>`, `case | f`
 - `ptn::eq<V>`, `ptn::eq<>(x)`, `ptn::range<L, H>`
-- `ptn::lit_ci` (deprecated)
 - `ptn::$`, `ptn::bnd`
-- `ptn::_`, `ptn::rng` (deprecated)
+- `ptn::_`
 - `ptn::has` (structured-binding member names deprecated)
 - `ptn::is`, `ptn::alt`
 - `ptn::some`, `ptn::none`
 - `ptn::tup` (experimental)
-- `ptn::pred` (deprecated)
 - `ptn::any`, `ptn::all`, `ptn::neg`
 - `PTN_ON` (macro)
 - `PTN_BIND` (deprecated compatibility macro)
@@ -1362,8 +1312,7 @@ Use the names above directly under `ptn`. The pattern implementations,
 matching engine and metaprogramming helpers live under `ptn::detail`,
 which is not part of the API and may change in any release. v1.0 has no
 interface for writing patterns of your own; see the roadmap's
-[Exploring](roadmap.md#exploring) section. The deprecated range mode
-tags remain available under `ptn::pat::mod` until v1.0.
+[Exploring](roadmap.md#exploring) section.
 
 Configuration switch, defined by the user before including Patternia:
 

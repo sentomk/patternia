@@ -1,8 +1,8 @@
 #pragma once
 
-// Literal value patterns: the public `eq<>` and the deprecated
-// `lit_ci()`. `lit()` and `val<>` stay as the implementation of `eq`
-// and are no longer exported from `ptn`.
+// Literal value patterns: the public `eq<>`. `lit()` and `val<>`
+// stay as the implementation of `eq` and are not exported from
+// `ptn`.
 //
 // This file provides factory functions to create patterns that match
 // against specific literal values. It includes both public API and
@@ -58,39 +58,6 @@ namespace ptn::detail::pat {
       using store_t = std::decay_t<decltype(V)>;
 
       inline static constexpr store_t value = V;
-    };
-
-    // Case-insensitive ASCII comparator for string-like values.
-    //
-    // Performs ASCII-only case folding (`A-Z` -> `a-z`) and compares
-    // characters one-by-one.
-    struct iequal_ascii {
-      static constexpr char tolower_ascii(char c) {
-        return (c >= 'A' && c <= 'Z') ? char(c - 'A' + 'a') : c;
-      }
-
-      constexpr bool operator()(std::string_view a,
-                                std::string_view b) const noexcept {
-        if (a.size() != b.size()) {
-          return false;
-        }
-        for (std::size_t i = 0; i < a.size(); ++i) {
-          if (tolower_ascii(a[i]) != tolower_ascii(b[i])) {
-            return false;
-          }
-        }
-        return true;
-      }
-
-      template <typename A,
-                typename B,
-                typename = std::enable_if_t<
-                    std::is_convertible_v<A, std::string_view>
-                    && std::is_convertible_v<B, std::string_view>>>
-      constexpr bool operator()(A const &a,
-                                B const &b) const noexcept {
-        return (*this)(std::string_view(a), std::string_view(b));
-      }
     };
 
     // A pattern that matches a subject by comparing it with a stored
@@ -381,21 +348,6 @@ namespace ptn::detail::pat {
     inline constexpr auto eq = detail::make_eq<V>();
   } // namespace cxx17
 #endif
-
-  // Deprecated, removed in v1.0: ASCII-only case folding is a domain
-  // choice that a guard such as `_[f]` lets the caller make
-  // explicitly.
-  template <typename V>
-  [[deprecated("[Patternia.lit_ci]: deprecated, removed in v1.0. "
-               "Use a guard with your own comparison instead, "
-               "e.g. _[is_hello] with is_hello(std::string_view).")]]
-  constexpr auto lit_ci(V &&v) {
-    using store_t = detail::literal_store_t<V>;
-    core::common::static_assert_literal_store_type<store_t>();
-
-    return detail::literal_pattern<store_t, detail::iequal_ascii>(
-        store_t(std::forward<V>(v)), detail::iequal_ascii{});
-  }
 
 } // namespace ptn::detail::pat
 

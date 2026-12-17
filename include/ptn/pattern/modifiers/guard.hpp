@@ -678,119 +678,6 @@ namespace ptn::detail::pat::mod {
     }
   };
 
-  // Range modes for interval predicates.
-  enum class range_mode : std::uint8_t {
-    closed,
-    open,
-    open_closed,
-    closed_open
-  };
-
-  // Range mode type tags.
-  struct closed_t {};
-  struct open_t {};
-  struct open_closed_t {};
-  struct closed_open_t {};
-
-  // Range mode constants. Deprecated together with rng, removed in
-  // v1.0.
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr closed_t closed{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr open_t open{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr open_closed_t open_closed{};
-  [[deprecated(
-      "[Patternia.rng]: range mode tags are deprecated, "
-      "removed in v1.0, together with rng. Use a "
-      "guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  inline constexpr closed_open_t closed_open{};
-
-  // Range predicate for interval checking.
-  template <typename T>
-  struct range_predicate : traits::guard_predicate_tag {
-    T          lo;
-    T          hi;
-    range_mode mode;
-
-    template <typename U>
-    constexpr bool operator()(U &&v) const {
-      switch (mode) {
-      case range_mode::closed:
-        return lo <= v && v <= hi;
-      case range_mode::open:
-        return lo < v && v < hi;
-      case range_mode::open_closed:
-        return lo < v && v <= hi;
-      case range_mode::closed_open:
-        return lo <= v && v < hi;
-      }
-      return false;
-    }
-  };
-
-  // Creates closed range predicate [lo, hi].
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ >= lo && _ <= "
-      "hi].")]]
-  constexpr auto rng(T lo, T hi) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::closed};
-  }
-
-  // Creates open range predicate (lo, hi).
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ > lo && _ < hi].")]]
-  constexpr auto rng(T lo, T hi, open_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::open};
-  }
-
-  // Creates open-closed range predicate (lo, hi].
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ > lo && _ <= hi].")]]
-  constexpr auto rng(T lo, T hi, open_closed_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::open_closed};
-  }
-
-  // Creates closed-open range predicate [lo, hi).
-  // Deprecated, removed in v1.0.
-  template <typename T>
-  [[deprecated(
-      "[Patternia.rng]: deprecated, removed in v1.0. "
-      "Use a guard expression instead, e.g. $[_ >= lo && _ < hi].")]]
-  constexpr auto rng(T lo, T hi, closed_open_t) {
-    return range_predicate<std::decay_t<T>>{{},
-                                            std::forward<T>(lo),
-                                            std::forward<T>(hi),
-                                            range_mode::closed_open};
-  }
-
   // Pattern wrapper that applies a predicate guard to an inner
   // pattern.
   template <typename Inner, typename Pred>
@@ -831,7 +718,7 @@ namespace ptn::detail::pat::mod {
       }
       else {
         // Callable guard: lambda or custom functor.
-        // Also handles binary_predicate and range_predicate via
+        // Also handles binary_predicate via
         // tuple expansion for single-element bindings.
         return static_cast<bool>(
             detail::invoke_from_tuple(pred, bound));
@@ -872,11 +759,3 @@ namespace ptn::detail::pat::base {
                                   Subject>
       : narrowed_subject<std::decay_t<Inner>, Subject> {};
 } // namespace ptn::detail::pat::base
-
-// Compatibility with the deprecated range helper until v1.0.
-namespace ptn::pat::mod {
-  using ptn::detail::pat::mod::closed;
-  using ptn::detail::pat::mod::closed_open;
-  using ptn::detail::pat::mod::open;
-  using ptn::detail::pat::mod::open_closed;
-} // namespace ptn::pat::mod

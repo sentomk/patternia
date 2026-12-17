@@ -149,8 +149,9 @@ now has one job: selecting parts of a value to bind.
 
 `_[cond]` matches a value that satisfies `cond` and binds nothing, as
 `$[cond]` does with a binding. It tests a member or element without
-changing what the handler receives: `pt(_[is_prime], 0)`. `ptn::pred(f)`
-says the same as `_[f]` and is deprecated (#163).
+changing what the handler receives: `pt(_[is_prime], 0)`. It replaces
+`ptn::pred(f)`, which was removed in v1.0 (#163; see
+[Removed in v1.0](api.md#removed)).
 
 ### Subpatterns on members
 
@@ -524,18 +525,19 @@ flag-style enumerations with `_`.
 
 ### Removed in v1.0
 
-The API below warns as deprecated on `main` and is removed before the
-v1.0 release. `ptn::val<V>` and `ptn::lit(x)` were removed without a
-warning first, replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
+The API below was deprecated in v0.9 and is removed before the v1.0
+release; [Removed in v1.0](api.md#removed) gives the replacements.
+`ptn::val<V>` and `ptn::lit(x)` were removed without a warning first,
+replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
 
-- `ptn::rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
+- **Removed.** `ptn::rng(lo, hi, mode)` and its four mode tags (`closed`, `open`,
   `open_closed`, `closed_open`). Guard expressions (`$[_ >= 0 && _ <= 10]`)
   already express runtime interval checks, and `ptn::range<L, H>` covers
   static intervals that participate in exhaustiveness.
-- `ptn::lit_ci(value)`. Its ASCII-only case folding is a domain choice;
+- **Removed.** `ptn::lit_ci(value)`. Its ASCII-only case folding is a domain choice;
   a guard such as `_[f]` with a comparison the caller writes
   expresses it and any other folding rule.
-- `ptn::pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
+- **Removed.** `ptn::pred(f)`. `_[f]` matches the same values, binds nothing, and uses the
   guard syntax (#163).
 - Member names through a tuple-like `ptn::has<...>` (`auto [x, y] = pt`)
   and `PTN_BIND`. A structured binding picks its member by position.
@@ -554,7 +556,7 @@ warning first, replaced by `ptn::eq<V>` and `ptn::eq<>(x)` (#167).
 
   An expression handler that combines several member names, such as
   `$(pt) >> x * 10 + y`, becomes a lambda handler.
-- `ptn::pat::base`: the base classes and traits Patternia's own patterns
+- **Removed.** `ptn::pat::base`: the base classes and traits Patternia's own patterns
   are built on (`pattern_base`, `binding_pattern_base`, `binding_args`,
   `narrowed_subject`). They move to `ptn::detail` without a deprecation
   period, as the rest of the implementation did. A supported interface
