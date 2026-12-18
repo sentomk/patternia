@@ -212,3 +212,22 @@ timing that each pair computes the same result.
 
 Add a scenario by writing both kernels in `parity_kernels.hpp` and
 listing them in `PTN_PARITY_SCENARIOS`.
+
+## Coverage reporting
+
+`scripts/coverage_report.py` turns LLVM source-based coverage output
+(`llvm-cov export -format=lcov` and `llvm-cov export -format=text
+-summary-only`) plus an optional pull-request diff into:
+
+- `coverage-summary.json` (schema v1 totals and per-file uncovered patch
+  lines, uploaded as the `coverage-report` artifact for Yanogawa and
+  published as `summary.json` on the `coverage-data` orphan branch)
+- `badge.json` (Shields.io endpoint badge JSON)
+- `README.md` (summary written to `$GITHUB_STEP_SUMMARY` and
+  `coverage-data/README.md`)
+
+Run its unit tests with:
+
+```bash
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+```

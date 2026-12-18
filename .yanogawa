@@ -1,8 +1,16 @@
 ---
-ignore_base_statuses:
-  - codecov/*
+generated_paths:
+  - single_include/**
+  - docs/assets/*.svg
+  - examples/json_dispatch/repo.json
+coverage_artifact: coverage-report
+coverage_file: coverage-summary.json
+coverage_baseline_branch: coverage-data
+coverage_baseline_path: summary.json
+coverage_check_name: Yanogawa / Coverage
+coverage_informational: true
 ---
 
-Codecov is informational rather than a hard requirement.
+Coverage is informational rather than a hard requirement.
 Ignore coverage drops on docs-only, build, CI, or refactor-only PRs.
 If a PR introduces substantial core logic or fixes a non-trivial bug with severely inadequate unit tests, request changes instead of approving.
