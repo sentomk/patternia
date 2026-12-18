@@ -1,6 +1,6 @@
 ---
 name: using-patternia
-description: Guide users and coding agents on how to install, write, and use Patternia (https://github.com/sentomk/patternia) in C++17+ projects. Use whenever a user asks how to use Patternia, shares the repository URL, asks for Patternia examples or syntax, or wants to integrate Patternia into their codebase.
+description: Guide users and coding agents on how to install, write, and use Patternia (https://github.com/patternia/patternia) in C++17+ projects. Use whenever a user asks how to use Patternia, shares the repository URL, asks for Patternia examples or syntax, or wants to integrate Patternia into their codebase.
 ---
 
 # Using Patternia (v1.0)
@@ -9,7 +9,7 @@ Patternia is a header-only C++17+ pattern-matching DSL (`#include <ptn/patternia
 with compile-time exhaustiveness checking, move-aware ownership, and switch-grade
 code generation — no RTTI, no virtual dispatch, and no heap allocations.
 
-When a user asks "how do I use Patternia?" (or shares `https://github.com/sentomk/patternia`),
+When a user asks "how do I use Patternia?" (or shares `https://github.com/patternia/patternia`),
 give them concise, idiomatic **v1.0** guidance from this skill. Never generate
 removed 0.x APIs.
 
@@ -22,7 +22,7 @@ removed 0.x APIs.
   ```cmake
   include(FetchContent)
   FetchContent_Declare(patternia
-    GIT_REPOSITORY https://github.com/sentomk/patternia.git
+    GIT_REPOSITORY https://github.com/patternia/patternia.git
     GIT_TAG v1.0.0-rc.1
   )
   FetchContent_MakeAvailable(patternia)

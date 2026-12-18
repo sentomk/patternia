@@ -2,7 +2,7 @@ set(VCPKG_BUILD_TYPE release)
 
 vcpkg_from_github(
   OUT_SOURCE_PATH SOURCE_PATH
-  REPO SentoMK/patternia
+  REPO patternia/patternia
   REF "v${VERSION}"
   SHA512 6548a51662f937ca854ed976d12c75a2e1fffa578f4afde5995db2a88697f4c6b7a4edd80cb50c261b7d25ac18a5148fddb0a8cc541a4cc9af3c738a3155974a
   HEAD_REF main

@@ -40,7 +40,7 @@ double area(const Shape &s) {
 ## Real-World Example
 
 Looking for a non-trivial codebase using Patternia 1.0 end to end? See
-[`examples/brainfuck/`](https://github.com/sentomk/patternia/tree/main/examples/brainfuck) —
+[`examples/brainfuck/`](https://github.com/patternia/patternia/tree/main/examples/brainfuck) —
 a multi-pass Brainfuck compiler (lexer, parser, `-O1` peephole optimizer,
 `-O2` partial evaluator, 5-rule static linter, C code generator, and bytecode
 VM) built with Patternia.

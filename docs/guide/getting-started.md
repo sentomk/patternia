@@ -9,7 +9,7 @@ This guide takes you from zero to idiomatic Patternia 1.0 in five minutes.
 The fastest way to test Patternia is the generated single header:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
+curl -LO https://raw.githubusercontent.com/patternia/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
 ```
 
 Create `hello.cpp`:
@@ -326,5 +326,5 @@ int consume(std::unique_ptr<int> ptr) {
   a single `switch` and cache hot case packs with `PTN_ON`.
 - **[API Reference](../api.md)** — Full specification of every pattern and
   utility.
-- **[Brainfuck Compiler Example](https://github.com/sentomk/patternia/tree/main/examples/brainfuck)** —
+- **[Brainfuck Compiler Example](https://github.com/patternia/patternia/tree/main/examples/brainfuck)** —
   A complete multi-pass compiler written in Patternia 1.0.

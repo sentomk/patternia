@@ -2,7 +2,7 @@
   "name": "patternia",
   "version": "0.9.7",
   "description": "Header-only pattern matching library for modern C++",
-  "homepage": "https://github.com/SentoMK/patternia",
+  "homepage": "https://github.com/patternia/patternia",
   "license": "MIT",
   "dependencies": [
     {

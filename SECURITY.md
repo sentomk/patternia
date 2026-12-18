@@ -38,7 +38,7 @@ Application-level security issues are **out of scope**.
 If you believe you have found a security issue in Patternia, please report it via:
 
 - **GitHub Security Advisories**  
-  https://github.com/sentomk/patternia/security/advisories
+  https://github.com/patternia/patternia/security/advisories
 
 Please include:
 

@@ -6,7 +6,7 @@ when **contributing to this repository**.
 ## Using Patternia (User-Facing Skills)
 
 If a user shares this repository (e.g. "How do I use
-`https://github.com/sentomk/patternia`?") or asks you to integrate, write,
+`https://github.com/patternia/patternia`?") or asks you to integrate, write,
 migrate, or optimize Patternia code, load the matching skill under
 `ai/skills/<name>/SKILL.md` first:
 

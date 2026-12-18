@@ -51,7 +51,7 @@ def project_version() -> str:
 def banner(version: str) -> str:
     return f"""\
 // Patternia {version}: single-header build.
-// https://github.com/sentomk/patternia
+// https://github.com/patternia/patternia
 //
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 sentomk. See LICENSE in the repository.
