@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "totals": {
+    "lines": {
+      "covered": 2431,
+      "count": 3605,
+      "percent": 67.4341
+    },
+    "regions": {
+      "covered": 1316,
+      "count": 1881,
+      "percent": 69.9628
+    },
+    "functions": {
+      "covered": 306,
+      "count": 332,
+      "percent": 92.1687
+    }
+  },
+  "sha": "c6ffe0670e76273225cb50d72ba238d014f28c4e"
+}
