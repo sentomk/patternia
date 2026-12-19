@@ -219,7 +219,7 @@ message follows this form:
 ## Development Setup
 
 ```bash
-git clone https://github.com/sentomk/patternia.git
+git clone https://github.com/patternia/patternia.git
 cd patternia
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPTN_BUILD_TESTS=ON -DPTN_BUILD_EXAMPLES=ON
 cmake --build build --parallel

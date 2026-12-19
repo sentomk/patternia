@@ -15,10 +15,10 @@
 <div align="center">
 
 [![C++17+](https://img.shields.io/badge/C%2B%2B-17%2B-blue.svg?style=flat-square&logo=c%2B%2B&logoColor=white)](https://isocpp.org/)
-[![Build](https://github.com/sentomk/patternia/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square)](https://github.com/sentomk/patternia/actions)
-[![License](https://img.shields.io/github/license/sentomk/patternia?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/github/v/release/sentomk/patternia?style=flat-square&color=orange)](https://github.com/sentomk/patternia/releases)
-[![Coverage](https://img.shields.io/codecov/c/github/sentomk/patternia?style=flat-square&branch=main)](https://codecov.io/gh/sentomk/patternia)
+[![Build](https://github.com/patternia/patternia/actions/workflows/ci.yml/badge.svg?branch=main&style=flat-square)](https://github.com/patternia/patternia/actions)
+[![License](https://img.shields.io/github/license/patternia/patternia?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/github/v/release/patternia/patternia?style=flat-square&color=orange)](https://github.com/patternia/patternia/releases)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/patternia/patternia/coverage-data/badge.json&style=flat-square)](https://github.com/patternia/patternia/blob/coverage-data/README.md)
 [![Docs](https://img.shields.io/badge/docs-online-blue?style=flat-square)](https://patternia.cc)
 
 </div>
@@ -159,14 +159,14 @@ Measured time per match in nanoseconds (v0.9.6, Apple M5 Pro, Apple Clang 17, `-
 | Protocol router (variant with guards) | 0.89 | 0.83 (`if` chain) | 1.00 |
 | Packet classification (struct members, guards) | 1.15 | 1.56 (`switch`) | — |
 
-See the [Performance Tuning Guide](https://patternia.cc/guide/performance-tuning/), [Performance Notes](https://patternia.cc/performance/), and the live [CI benchmark report](https://github.com/sentomk/patternia/blob/bench-charts/latest.md).
+See the [Performance Tuning Guide](https://patternia.cc/guide/performance-tuning/), [Performance Notes](https://patternia.cc/performance/), and the live [CI benchmark report](https://github.com/patternia/patternia/blob/bench-charts/latest.md).
 
 ## Quick Install
 
 ### Single Header
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
+curl -LO https://raw.githubusercontent.com/patternia/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
 ```
 
 ### CMake `FetchContent`
@@ -174,7 +174,7 @@ curl -LO https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_
 ```cmake
 include(FetchContent)
 FetchContent_Declare(patternia
-  GIT_REPOSITORY https://github.com/sentomk/patternia.git
+  GIT_REPOSITORY https://github.com/patternia/patternia.git
   GIT_TAG v1.0.0-rc.1
 )
 FetchContent_MakeAvailable(patternia)

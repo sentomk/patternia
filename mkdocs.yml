@@ -3,8 +3,8 @@ site_url: https://patternia.cc/
 site_author: Y.F. Guo
 site_description: "Patternia — expressive pattern matching for modern C++."
 
-repo_name: sentomk/patternia
-repo_url: https://github.com/sentomk/patternia
+repo_name: patternia/patternia
+repo_url: https://github.com/patternia/patternia
 
 theme:
   name: material

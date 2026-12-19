@@ -11,7 +11,7 @@ Choose whichever integration matches your project.
 Download it next to your source and include it directly:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
+curl -LO https://raw.githubusercontent.com/patternia/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
 ```
 
 ```cpp
@@ -44,7 +44,7 @@ c++ -std=c++17 -O2 main.cpp && ./a.out
 ```cmake
 include(FetchContent)
 FetchContent_Declare(patternia
-  GIT_REPOSITORY https://github.com/sentomk/patternia.git
+  GIT_REPOSITORY https://github.com/patternia/patternia.git
   GIT_TAG v1.0.0-rc.1
 )
 FetchContent_MakeAvailable(patternia)
@@ -55,7 +55,7 @@ target_link_libraries(your_target PRIVATE patternia::patternia)
 With **CPM.cmake**:
 
 ```cmake
-CPMAddPackage("gh:sentomk/patternia@1.0.0-rc.1")
+CPMAddPackage("gh:patternia/patternia@1.0.0-rc.1")
 target_link_libraries(your_target PRIVATE patternia::patternia)
 ```
 
@@ -89,7 +89,7 @@ target_link_libraries(your_target PRIVATE patternia::patternia)
 ## 4. System Install & `find_package()`
 
 ```bash
-git clone https://github.com/sentomk/patternia.git
+git clone https://github.com/patternia/patternia.git
 cmake -S patternia -B patternia/build \
   -DPTN_BUILD_TESTS=OFF \
   -DPTN_BUILD_BENCHMARKS=OFF \
@@ -107,7 +107,7 @@ target_link_libraries(your_target PRIVATE patternia::patternia)
 ## 5. Git Submodule
 
 ```bash
-git submodule add https://github.com/sentomk/patternia.git extern/patternia
+git submodule add https://github.com/patternia/patternia.git extern/patternia
 ```
 
 ```cmake

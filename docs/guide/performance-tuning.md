@@ -132,7 +132,7 @@ ptn::match<std::string>(x) | on(ptn::eq<0> >> "zero", _ >> "a long default text"
 ```
 
 In the measurements for
-[issue #132](https://github.com/sentomk/patternia/issues/132), a
+[issue #132](https://github.com/patternia/patternia/issues/132), a
 fallback returning a stored `Outcome` took 4.0 ns per call with Apple
 Clang 17 and 2.6 ns with GCC 13; `_ >> Ignored{} | ptn::to<Outcome>` took
 1.4 and 2.1 ns, the same as a hand-written `std::get_if`. A stored
@@ -177,12 +177,12 @@ python3 scripts/check_codegen.py --compiler g++ --include include \
 To check a match of your own, put it in an `extern "C" int
 ptn_codegen_probe(...)` function, optionally with the hand-written
 equivalent as `ptn_codegen_reference`, and run the script on it. See
-[`scripts/README.md`](https://github.com/sentomk/patternia/blob/main/scripts/README.md).
+[`scripts/README.md`](https://github.com/patternia/patternia/blob/main/scripts/README.md).
 
 ## Benchmarks
 
 The benchmark report is published on the
-[`bench-charts` branch](https://github.com/sentomk/patternia/blob/bench-charts/latest.md)
+[`bench-charts` branch](https://github.com/patternia/patternia/blob/bench-charts/latest.md)
 after every push to `main` (GCC 13 on a GitHub-hosted x86-64 runner).
 It normalizes each scenario to the fastest implementation, and
 Patternia is not the fastest in every scenario. Pull requests get a

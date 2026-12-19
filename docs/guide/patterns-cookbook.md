@@ -87,7 +87,7 @@ Op simplify(const Op &op) {
 For a full multi-pass compiler using this exact pattern (lexer, parser, `-O1`
 peephole optimizer, `-O2` partial evaluator, static linter, C codegen, and
 bytecode VM), see
-[`examples/brainfuck/bf_ptn.hpp`](https://github.com/sentomk/patternia/blob/main/examples/brainfuck/bf_ptn.hpp).
+[`examples/brainfuck/bf_ptn.hpp`](https://github.com/patternia/patternia/blob/main/examples/brainfuck/bf_ptn.hpp).
 
 ---
 

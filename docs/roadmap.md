@@ -24,7 +24,7 @@ Each version has one status:
 | **Exploring** | Not scheduled. Needs a design decision or user demand first. |
 
 Feedback on any item is welcome in
-[GitHub issues](https://github.com/sentomk/patternia/issues).
+[GitHub issues](https://github.com/patternia/patternia/issues).
 
 ---
 
