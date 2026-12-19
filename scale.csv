@@ -1,0 +1,13 @@
+base_name,scenario,impl,mean_ns,median_ns,stddev_ns,cv_pct,is_patternia,fastest_impl,fastest_mean_ns,impl_vs_fastest_pct,impl_vs_patternia_pct,patternia_impl,patternia_mean_ns,patternia_rank,patternia_vs_fastest_pct,patternia_status
+BM_PatterniaPipe_ScaleN16/min_time:0.500/repeats:20,ScaleN16,PatterniaPipe,0.914211,0.917544,0.008144,0.8908,yes,SwitchIndex,0.911047,0.3474,0.0000,PatterniaPipe,0.914211,2,0.3474,close
+BM_PatterniaPipe_ScaleN32/min_time:0.500/repeats:20,ScaleN32,PatterniaPipe,0.905269,0.903916,0.002917,0.3222,yes,SwitchIndex,0.902767,0.2772,0.0000,PatterniaPipe,0.905269,2,0.2772,close
+BM_PatterniaPipe_ScaleN4/min_time:0.500/repeats:20,ScaleN4,PatterniaPipe,0.938912,0.937100,0.005732,0.6104,yes,SwitchIndex,0.897468,4.6179,0.0000,PatterniaPipe,0.938912,2,4.6179,close
+BM_PatterniaPipe_ScaleN8/min_time:0.500/repeats:20,ScaleN8,PatterniaPipe,0.820182,0.819953,0.003908,0.4765,yes,PatterniaPipe,0.820182,0.0000,0.0000,PatterniaPipe,0.820182,1,0.0000,fastest
+BM_StdVisit_ScaleN16/min_time:0.500/repeats:20,ScaleN16,StdVisit,5.032302,5.351481,0.790752,15.7135,no,SwitchIndex,0.911047,452.3649,450.4529,PatterniaPipe,0.914211,2,0.3474,close
+BM_StdVisit_ScaleN32/min_time:0.500/repeats:20,ScaleN32,StdVisit,6.771235,6.594395,0.431987,6.3797,no,SwitchIndex,0.902767,650.0531,647.9800,PatterniaPipe,0.905269,2,0.2772,close
+BM_StdVisit_ScaleN4/min_time:0.500/repeats:20,ScaleN4,StdVisit,0.953528,0.952933,0.002123,0.2226,no,SwitchIndex,0.897468,6.2464,1.5567,PatterniaPipe,0.938912,2,4.6179,close
+BM_StdVisit_ScaleN8/min_time:0.500/repeats:20,ScaleN8,StdVisit,0.853995,0.853454,0.005498,0.6438,no,PatterniaPipe,0.820182,4.1226,4.1226,PatterniaPipe,0.820182,1,0.0000,fastest
+BM_SwitchIndex_ScaleN16/min_time:0.500/repeats:20,ScaleN16,SwitchIndex,0.911047,0.913086,0.007845,0.8611,no,SwitchIndex,0.911047,0.0000,-0.3462,PatterniaPipe,0.914211,2,0.3474,close
+BM_SwitchIndex_ScaleN32/min_time:0.500/repeats:20,ScaleN32,SwitchIndex,0.902767,0.902057,0.002439,0.2702,no,SwitchIndex,0.902767,0.0000,-0.2764,PatterniaPipe,0.905269,2,0.2772,close
+BM_SwitchIndex_ScaleN4/min_time:0.500/repeats:20,ScaleN4,SwitchIndex,0.897468,0.896532,0.004147,0.4620,no,SwitchIndex,0.897468,0.0000,-4.4140,PatterniaPipe,0.938912,2,4.6179,close
+BM_SwitchIndex_ScaleN8/min_time:0.500/repeats:20,ScaleN8,SwitchIndex,0.935791,0.934759,0.002373,0.2536,no,PatterniaPipe,0.820182,14.0955,14.0955,PatterniaPipe,0.820182,1,0.0000,fastest
