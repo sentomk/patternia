@@ -17,6 +17,9 @@ on:
     # leave those checks unreported and block the merge (see PR #45).
     # Instead the jobs run and the `changes` job turns their steps off.
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -77,6 +80,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: needs.changes.outputs.code == 'true'
+        with:
+          fetch-depth: 2
+
+      - name: Test coverage report script
+        if: needs.changes.outputs.code == 'true'
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 
       - name: Install LLVM tools
         if: needs.changes.outputs.code == 'true'
@@ -125,13 +134,22 @@ jobs:
             -output coverage.profdata \
             -sparse
 
-          # Export lcov-format text for Codecov.
+          # Export lcov-format line hits for patch coverage calculation.
           llvm-cov-18 export \
             -format=lcov \
             -instr-profile=coverage.profdata \
             -ignore-filename-regex='(_deps|/usr/|tests/)' \
             build/tests/ptn_tests \
             > coverage.info
+
+          # Export structured summary totals (lines, regions, functions).
+          llvm-cov-18 export \
+            -format=text \
+            -summary-only \
+            -instr-profile=coverage.profdata \
+            -ignore-filename-regex='(_deps|/usr/|tests/)' \
+            build/tests/ptn_tests \
+            > coverage-llvm-summary.json
 
           # Summary for the CI log.
           llvm-cov-18 report \
@@ -140,10 +158,90 @@ jobs:
             -ignore-filename-regex='(_deps|/usr/|tests/)' \
             build/tests/ptn_tests
 
-      - name: Upload to Codecov
+      - name: Build coverage report
         if: needs.changes.outputs.code == 'true'
-        uses: codecov/codecov-action@v5
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          IS_PR: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          mkdir -p coverage_out
+          args=(
+            --lcov coverage.info
+            --llvm-summary coverage-llvm-summary.json
+            --repo-root "$GITHUB_WORKSPACE"
+            --sha "$HEAD_SHA"
+            --summary-out coverage_out/coverage-summary.json
+            --badge-out coverage_out/badge.json
+            --markdown-out coverage_out/README.md
+          )
+          if [ "$IS_PR" = "1" ]; then
+            args+=(--git-diff-base HEAD^1 --git-diff-head HEAD)
+            if [ -n "$BASE_SHA" ]; then
+              args+=(--base-sha "$BASE_SHA")
+            fi
+          fi
+          python3 scripts/coverage_report.py "${args[@]}"
+          cat coverage_out/README.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report artifact
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage.info
-          fail_ci_if_error: false
+          name: coverage-report
+          path: coverage_out/coverage-summary.json
+          retention-days: 14
+
+      - name: Upload coverage publish bundle (main)
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-publish
+          path: coverage_out/
+          retention-days: 1
+
+  publish-coverage:
+    runs-on: ubuntu-24.04
+    needs: [changes, coverage]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.code == 'true'
+    permissions:
+      contents: write
+    steps:
+      - name: Download coverage publish bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-publish
+          path: coverage_out
+
+      # The orphan branch keeps no history: each run replaces it with a
+      # single commit holding the latest baseline summary, badge JSON, and
+      # Markdown report.
+      - name: Publish coverage data to the coverage-data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/coverage-data"
+          rm -rf "$out"
+          mkdir -p "$out"
+          cp coverage_out/coverage-summary.json "$out/summary.json"
+          cp coverage_out/badge.json "$out/badge.json"
+          cp coverage_out/README.md "$out/README.md"
+          printf '{"sha":"%s","run_id":"%s","generated":"%s"}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > "$out/meta.json"
+          cd "$out"
+          git init -q -b coverage-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "ci: publish coverage data for ${GITHUB_SHA::7}"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin coverage-data
