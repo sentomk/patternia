@@ -188,13 +188,13 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/sentomk/patternia" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/patternia/patternia" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    sentomk/patternia
+    patternia/patternia
   </div>
 </a>
       </div>
@@ -384,13 +384,13 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/sentomk/patternia" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/patternia/patternia" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    sentomk/patternia
+    patternia/patternia
   </div>
 </a>
     </div>
@@ -1873,7 +1873,7 @@ Choose whichever integration matches your project.</p>
 <h2 id="1-single-header-fastest-way-to-try">1. Single Header (Fastest Way to Try)<a class="headerlink" href="#1-single-header-fastest-way-to-try" title="Permanent link">&para;</a></h2>
 <p><code>single_include/ptn/patternia.hpp</code> bundles the entire library into one file.
 Download it next to your source and include it directly:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/sentomk/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://raw.githubusercontent.com/patternia/patternia/v1.0.0-rc.1/single_include/ptn/patternia.hpp
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1">// main.cpp</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">"patternia.hpp"</span>
@@ -1899,7 +1899,7 @@ Download it next to your source and include it directly:</p>
 <h2 id="2-cmake-fetchcontent-recommended-for-cmake-projects">2. CMake <code>FetchContent</code> (Recommended for CMake Projects)<a class="headerlink" href="#2-cmake-fetchcontent-recommended-for-cmake-projects" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nb">include</span><span class="p">(</span><span class="s">FetchContent</span><span class="p">)</span>
 <span class="nb">FetchContent_Declare</span><span class="p">(</span><span class="s">patternia</span>
-<span class="w">  </span><span class="s">GIT_REPOSITORY</span><span class="w"> </span><span class="s">https://github.com/sentomk/patternia.git</span>
+<span class="w">  </span><span class="s">GIT_REPOSITORY</span><span class="w"> </span><span class="s">https://github.com/patternia/patternia.git</span>
 <span class="w">  </span><span class="s">GIT_TAG</span><span class="w"> </span><span class="s">v1.0.0-rc.1</span>
 <span class="p">)</span>
 <span class="nb">FetchContent_MakeAvailable</span><span class="p">(</span><span class="s">patternia</span><span class="p">)</span>
@@ -1907,7 +1907,7 @@ Download it next to your source and include it directly:</p>
 <span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">your_target</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">patternia::patternia</span><span class="p">)</span>
 </code></pre></div>
 <p>With <strong>CPM.cmake</strong>:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">CPMAddPackage</span><span class="p">(</span><span class="s2">"gh:sentomk/patternia@1.0.0-rc.1"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="nb">CPMAddPackage</span><span class="p">(</span><span class="s2">"gh:patternia/patternia@1.0.0-rc.1"</span><span class="p">)</span>
 <span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">your_target</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">patternia::patternia</span><span class="p">)</span>
 </code></pre></div>
 <hr />
@@ -1926,7 +1926,7 @@ Download it next to your source and include it directly:</p>
 </code></pre></div>
 <hr />
 <h2 id="4-system-install-find_package">4. System Install &amp; <code>find_package()</code><a class="headerlink" href="#4-system-install-find_package" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/sentomk/patternia.git
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/patternia/patternia.git
 cmake<span class="w"> </span>-S<span class="w"> </span>patternia<span class="w"> </span>-B<span class="w"> </span>patternia/build<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DPTN_BUILD_TESTS<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-DPTN_BUILD_BENCHMARKS<span class="o">=</span>OFF<span class="w"> </span><span class="se">\</span>
@@ -1938,7 +1938,7 @@ cmake<span class="w"> </span>--install<span class="w"> </span>patternia/build<sp
 </code></pre></div>
 <hr />
 <h2 id="5-git-submodule">5. Git Submodule<a class="headerlink" href="#5-git-submodule" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>submodule<span class="w"> </span>add<span class="w"> </span>https://github.com/sentomk/patternia.git<span class="w"> </span>extern/patternia
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>submodule<span class="w"> </span>add<span class="w"> </span>https://github.com/patternia/patternia.git<span class="w"> </span>extern/patternia
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nb">add_subdirectory</span><span class="p">(</span><span class="s">extern/patternia</span><span class="p">)</span>
 <span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">your_target</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">patternia::patternia</span><span class="p">)</span>
